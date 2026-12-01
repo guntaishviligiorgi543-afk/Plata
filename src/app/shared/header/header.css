@@ -1,4 +1,7 @@
-﻿:host {
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: block;
   padding: clamp(12px, 3vw, 32px);
   color: #242348;
@@ -28,44 +31,24 @@
   backdrop-filter: blur(22px) saturate(160%);
 }
 
-.upperHeaderContent,
-.bottomHeaderContent,
-.auth,
 .routerlinks,
-.navlinks,
-.authLinks {
+.navlinks {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.upperHeaderContent,
-.bottomHeaderContent,
-.auth,
-.routerlinks,
-.authLinks {
-  flex-wrap: wrap;
-}
-
 .logo {
   margin: 0 6px 0 0;
-  font-size: 1.65rem;
+  font-size: clamp(1.875rem, 3vw, 2.5rem);
   font-weight: 800;
   letter-spacing: -0.06em;
 }
 
-.searchInput {
-  flex: 1 1 150px;
-  min-width: 0;
-}
-
-input,
-select,
 button,
+a.iconButton,
 .routerlinks a,
-.navlinks a,
-.auth > div {
-  box-sizing: border-box;
+.navlinks a {
   min-height: 42px;
   padding: 8px 13px;
   border: 1px solid rgb(255 255 255 / 86%);
@@ -77,21 +60,8 @@ button,
   color: inherit;
   font: inherit;
 }
-
-input {
-  width: 100%;
-}
-
-input::placeholder {
-  color: #514d6c;
-}
-
-button,
-select {
-  cursor: pointer;
-}
-
-.iconButton {
+.iconButton,
+a.iconButton {
   display: grid;
   width: 42px;
   padding: 0;
@@ -108,11 +78,6 @@ select {
   text-decoration: none;
 }
 
-.auth p,
-.bottomHeaderContent p {
-  margin: 0;
-}
-
 button:hover,
 a:hover {
   background: rgb(255 255 255 / 85%);
@@ -121,14 +86,6 @@ a:hover {
 :where(a, button, input, select):focus-visible {
   outline: 2px solid #54439e;
   outline-offset: 2px;
-}
-
-.bottomHeaderContent {
-  justify-content: space-between;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgb(255 255 255 / 85%);
-  font-size: 0.875rem;
 }
 
 .routerlinks a {
@@ -159,22 +116,40 @@ a:hover {
   background: rgb(36 35 72 / 14%);
 }
 
-.cartPanelHeader > div,
-.favPanelHeader > div,
 .burHeader,
-.cartbtns,
-.favBtns,
-.quantityFormater {
+.shoppingPanelHeader,
+.shoppingItems li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.cartPanelHeader > div,
-.favPanelHeader > div,
-.burHeader {
-  justify-content: space-between;
+.shoppingPanel {
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(370px, 100%);
+  margin: 0 0 0 auto;
+  border-radius: 24px 0 0 24px;
+}
+
+.shoppingPanelHeader h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.shoppingItems {
+  padding: 0;
+  list-style: none;
+}
+
+.shoppingItems li {
+  padding-block: 10px;
+  border-bottom: 1px solid #c9c0db;
+}
+
+.shoppingItems a {
+  color: inherit;
 }
 
 .navlinks {
@@ -183,22 +158,57 @@ a:hover {
   margin-top: 12px;
 }
 
-.cartItem,
-.favitem,
-.cartFooter,
-.favFooter {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #fff;
+.logo {
+  text-decoration: none;
+  color: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .header {
+    animation: header-appear 850ms ease-out;
+  }
 }
 
-@media (max-width: 600px) {
-  .header {
-    border-radius: 22px;
+@keyframes header-appear {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
   }
 
-  .searchInput {
-    order: 1;
-    flex-basis: 100%;
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (hover: hover) {
+  .header .iconButton:hover {
+    color: #35145c;
+  }
+
+  .header .iconButton:hover svg {
+    transform: scale(1.22);
+  }
+
+  .header :is(.routerlinks, .navlinks) a:hover {
+    background: #e6dcfa;
+    color: inherit;
+  }
+
+  .header :is(.routerlinks, .navlinks) a:hover span {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header .iconButton svg,
+  .header :is(.routerlinks, .navlinks) a span {
+    transition: transform 180ms ease;
+  }
+
+  .header .iconButton,
+  .header :is(.routerlinks, .navlinks) a {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease;
   }
 }

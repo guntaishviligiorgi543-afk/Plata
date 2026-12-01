@@ -1,1 +1,31 @@
-<p>allproducts works!</p>
+<main>
+  <h1>Buy tech</h1>
+  <p>Demo listings</p>
+  @if (query() || category()) {
+    <p>
+      @if (query()) {
+        Search: {{ query() }}
+      }
+      @if (category()) {
+        Category: {{ categoryTitle() }}
+      }
+    </p>
+  }
+  <ul>
+    @for (listing of results(); track listing.id) {
+      <li>
+        <a [routerLink]="['/details', listing.id]">
+          <div class="productImagePlaceholder" aria-hidden="true"></div>
+          <h2>{{ listing.title }}</h2>
+          <strong>{{ listing.price | number }} GEL</strong>
+          <p>{{ listing.condition }} · {{ listing.city }}</p>
+        </a>
+      </li>
+    } @empty {
+      <li>No listings found</li>
+    }
+  </ul>
+  @if (query() || category() || !results().length) {
+    <a routerLink="/allproducts">Clear filters</a>
+  }
+</main>

@@ -1,1 +1,31 @@
-<p>details works!</p>
+<main>
+  @if (listing(); as device) {
+    <h1>{{ device.title }}</h1>
+    <p>Demo listings</p>
+    <div class="productImagePlaceholder" aria-hidden="true"></div>
+    @if (device.type !== 'Trade') {
+      <p>
+        <strong>{{ device.price | number }} GEL</strong>
+      </p>
+    }
+    <p>{{ device.condition }} · {{ device.city }}</p>
+    @if (device.type !== 'Sale') {
+      <p>{{ device.wanted ? 'Looking for ' + device.wanted : 'Open to offers' }}</p>
+    }
+    @if (device.status === 'Available') {
+      <div class="listingActions">
+        @if (device.type !== 'Trade') {
+          <button type="button" (click)="saved.toggle('cart', device.id)">
+            {{ inCart() ? 'Remove from cart' : 'Add to cart' }}
+          </button>
+        }
+        <button type="button" (click)="saved.toggle('favorites', device.id)">
+          {{ isFavorite() ? 'Remove from favorites' : 'Add to favorites' }}
+        </button>
+      </div>
+    }
+  } @else {
+    <h1>{{ id() ? 'Listing not found' : 'Listing details' }}</h1>
+  }
+  <a routerLink="/allproducts">Browse listings</a>
+</main>

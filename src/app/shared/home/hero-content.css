@@ -1,0 +1,130 @@
+.slideOverlay {
+  position: absolute;
+  inset: 0 48px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.slideContent {
+  grid-area: 1 / 1;
+  align-self: end;
+  opacity: 0;
+  transition:
+    opacity 300ms ease,
+    box-shadow 240ms ease;
+  --content-radius: clamp(18px, 3vw, 30px);
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 33rem);
+  padding: clamp(16px, 3vw, 38px);
+  border-radius: var(--content-radius);
+  background:
+    radial-gradient(ellipse at top left, rgb(255 255 255 / 17%), transparent 70%),
+    linear-gradient(145deg, rgb(38 32 57 / 28%), rgb(20 18 38 / 39%));
+  color: white;
+  text-align: center;
+  box-shadow:
+    inset 0 6px 18px rgb(255 255 255 / 8%),
+    0 14px 34px rgb(8 6 23 / 24%);
+  -webkit-backdrop-filter: blur(32px) saturate(140%);
+  backdrop-filter: blur(32px) saturate(140%);
+}
+
+.slideContent.isActive {
+  opacity: 1;
+}
+
+.slideContent.isActive .slideAction {
+  pointer-events: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .slideContent.isActive {
+    pointer-events: auto;
+  }
+
+  .slideContent.isActive:hover {
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--action-color) 65%, white),
+      inset 0 0 36px color-mix(in srgb, var(--action-color) 55%, transparent),
+      0 0 12px var(--action-color),
+      0 0 36px color-mix(in srgb, var(--action-color) 75%, transparent);
+  }
+}
+
+.slideComet {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 0 5px var(--action-color));
+  pointer-events: none;
+}
+
+.slideComet span {
+  --trail-offset: calc(var(--segment) * 2.9px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--action-color);
+  opacity: calc(1 - var(--segment) / 18);
+  offset-path: inset(1px round var(--content-radius));
+  offset-distance: calc(0% - var(--trail-offset));
+  offset-rotate: 0deg;
+  animation: slideComet 6s linear infinite;
+}
+
+@keyframes slideComet {
+  to {
+    offset-distance: calc(100% - var(--trail-offset));
+  }
+}
+
+.slideContent h2 {
+  font-family: 'Luckiest Guy', cursive;
+  font-weight: 400;
+  margin: 0;
+  font-size: clamp(1.55rem, 4vw, 3.5rem);
+  line-height: 1.05;
+}
+
+.slideContent p {
+  max-width: 35ch;
+  margin: 12px auto 20px;
+  color: #f5f1ff;
+  line-height: 1.5;
+}
+
+.slideAction {
+  display: inline-grid;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 9px 20px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 58%);
+  border-radius: 999px;
+  background: var(--action-color);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slideContent {
+    transition: none;
+  }
+
+  .slideComet span {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .slideOverlay {
+    bottom: 48px;
+  }
+}

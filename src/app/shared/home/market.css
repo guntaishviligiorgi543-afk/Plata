@@ -1,0 +1,47 @@
+.marketTabs,
+.trendGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.marketTabs button {
+  min-height: 44px;
+  border: 1px solid #b4a5d3;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: #43346f;
+  font: inherit;
+}
+
+.marketTabs button[aria-pressed='true'] {
+  background: #57369c;
+  color: #fff;
+}
+
+.marketTabs button:focus-visible {
+  outline-color: #57369c;
+}
+
+.trendGrid {
+  padding: 0;
+  margin: 14px 0 0;
+}
+
+.trendGrid li {
+  display: flex;
+  flex: 1 1 180px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid white;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 75%);
+}
+
+.trendGrid span {
+  color: #17655b;
+  font-weight: 700;
+}

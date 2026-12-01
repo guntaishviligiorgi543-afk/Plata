@@ -23,6 +23,7 @@ export const routes: Routes = [
   { path: 'chat', component: Chat },
   { path: 'checkout', component: Checkout },
   { path: 'contact', component: Contact },
+  { path: 'details/:id', component: Details },
   { path: 'details', component: Details },
   { path: 'profile', component: Profile },
   { path: 'trade', component: Trade },

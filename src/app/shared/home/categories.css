@@ -1,6 +1,6 @@
 .categories {
   box-sizing: border-box;
-  width: 80vw;
+  width: min(92%, 1200px);
   margin: clamp(32px, 6vw, 80px) auto;
   padding: clamp(16px, 3vw, 32px);
   border-radius: clamp(22px, 3vw, 36px);
@@ -54,6 +54,7 @@
   position: relative;
   container-type: inline-size;
   min-width: 0;
+  text-decoration: none;
   padding: clamp(10px, 1.7vw, 20px);
   border: 1px solid rgb(255 255 255 / 85%);
   border-radius: clamp(14px, 2vw, 24px);
@@ -74,48 +75,33 @@
   filter: drop-shadow(0 6px 7px rgb(46 37 78 / 17%));
 }
 
-.categoryCard::after {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  border-radius: inherit;
-  background: rgb(21 16 38 / 58%);
-  opacity: 0;
-  transition: opacity 160ms ease;
-  pointer-events: none;
-  content: '';
+.categoryCard span {
+  display: block;
+  margin-top: 8px;
+  color: #242348;
+  font-size: clamp(0.85rem, 2vw, 1.1rem);
+  font-weight: 700;
 }
 
-.categoriesCarousel h3 {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  margin: 0;
-  padding-inline: 6px;
-  background: linear-gradient(90deg, #ffe052 5%, #ff9450 32%, #ff6cbe 58%, #8db8ff 95%);
-  background-clip: text;
-  color: transparent;
-  text-transform: uppercase;
-  font:
-    900 clamp(1.0625rem, 15cqi, 2.25rem) / 1.08 Helvetica,
-    Arial,
-    sans-serif;
-  filter: drop-shadow(0 2px 3px rgb(28 21 49 / 60%));
-  opacity: 0;
-  transition: opacity 160ms ease;
-  pointer-events: none;
-  overflow-wrap: anywhere;
+.categoryCard:hover span {
+  text-decoration: underline;
 }
 
-@media (hover: hover) {
-  .categoryCard:hover::after,
-  .categoryCard:hover h3 {
-    opacity: 1;
-  }
+.categoryCard:focus-visible,
+.categoriesToggle:focus-visible {
+  outline: 2px solid #6243b8;
+  outline-offset: -3px;
 }
 
+/* Show the original cards in place while navigating them with the keyboard. */
+.categoriesTrack:has(.categoryCard:focus-visible) {
+  animation: none;
+}
+
+.categoriesTrack:has(.categoryCard:focus-visible) .categoryGroup {
+  flex-basis: 100%;
+  padding-inline-end: 0;
+}
 .categoriesToggle {
   display: block;
   min-width: 68px;
@@ -136,11 +122,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .categoryCard::after,
-  .categoriesCarousel h3 {
-    transition: none;
-  }
-
   .categoriesTrack {
     animation: none;
   }
@@ -159,5 +140,17 @@
 @media (max-width: 740px) and (prefers-reduced-motion: reduce) {
   .categoryGroup {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 740px) {
+  .categoriesTrack:has(.categoryCard:focus-visible) .categoryGroup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (hover: hover) {
+  .categoriesCarousel:hover .categoriesTrack {
+    animation-play-state: paused;
   }
 }

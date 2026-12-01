@@ -1,1 +1,35 @@
 /* You can add global styles to this file, and also import other style files */
+
+body:has(app-home) {
+  --home-background: #171426;
+  background: var(--home-background);
+}
+
+.productImagePlaceholder {
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f7f4ff, var(--placeholder-tint, #ded6f1));
+  box-shadow: inset 0 0 0 1px rgb(114 92 154 / 18%);
+}
+
+@supports (animation-timeline: scroll()) {
+  body:has(app-home) app-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -24px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      var(--home-background) calc(100% - 54px),
+      transparent
+    );
+    animation: home-header-fade linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 40px;
+  }
+}
+
+@keyframes home-header-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

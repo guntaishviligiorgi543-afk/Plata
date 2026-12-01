@@ -25,7 +25,7 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(router.url).toBe('/home');
-    expect(compiled.querySelector('app-header + main > router-outlet + app-home')).toBeTruthy();
-    expect(compiled.querySelector('main + app-footer')).toBeTruthy();
+    expect(compiled.querySelector('app-header + router-outlet + app-home > main')).toBeTruthy();
+    expect(compiled.querySelector('app-home + app-footer')).toBeTruthy();
   });
 });

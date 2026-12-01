@@ -1,0 +1,166 @@
+﻿.productShelf {
+  --shelf-image-height: clamp(156px, 21vw, 280px);
+  --shelf-description-height: 56px;
+  width: min(92%, 1200px);
+  margin: clamp(22px, 4vw, 44px) auto;
+  color: #f5efff;
+}
+
+.productShelf + .productShelf {
+  margin-top: calc(0.5 * (var(--shelf-image-height) + var(--shelf-description-height) + 8px));
+}
+
+.productShelf h2 {
+  margin: 0 0 12px;
+  font:
+    400 clamp(1.25rem, 2.5vw, 1.9rem) / 1.1 'Luckiest Guy',
+    cursive;
+}
+
+.shelfViewport {
+  --shelf-gap: clamp(8px, 1.5vw, 18px);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 2 * var(--shelf-gap)) / 3);
+  gap: var(--shelf-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.shelfViewport.isDragging {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.shelfCard {
+  scroll-snap-align: start;
+}
+
+.shelfCardImage {
+  box-sizing: border-box;
+  height: var(--shelf-image-height);
+  padding: 8px;
+  border-radius: 14px;
+  background: #3b3450;
+  scale: 0.48;
+  transform-origin: center bottom;
+  filter: brightness(0.42);
+  transition:
+    scale 320ms ease,
+    filter 320ms ease;
+}
+
+.shelfCard.isCentered .shelfCardImage {
+  scale: 1;
+  filter: none;
+}
+
+.shelfDescription {
+  box-sizing: border-box;
+  height: var(--shelf-description-height);
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #302842;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.shelfCard.isCentered .shelfDescription {
+  opacity: 1;
+}
+
+.shelfDescription span {
+  display: block;
+  width: 48%;
+  height: 8px;
+  border-radius: 999px;
+  background: #817394;
+}
+
+.shelfDescription span + span {
+  width: 76%;
+  margin-top: 9px;
+  background: #675875;
+}
+
+.shelfCard:nth-child(4n + 2) {
+  --placeholder-tint: #d5e7f1;
+}
+.shelfCard:nth-child(4n + 3) {
+  --placeholder-tint: #e9d4e6;
+}
+.shelfCard:nth-child(4n + 4) {
+  --placeholder-tint: #d7e8dd;
+}
+
+.shelfCard .productImagePlaceholder {
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  .shelfViewport {
+    grid-auto-columns: 66%;
+  }
+
+  .shelfCard {
+    scroll-snap-align: center;
+  }
+}
+
+.promoBanner {
+  width: min(92%, 1200px);
+  margin: clamp(22px, 4vw, 44px) auto;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #bc1d3c;
+  color: #fff;
+}
+
+.promoTrack {
+  display: flex;
+  width: 200%;
+  animation: promo-scroll 14s linear infinite;
+}
+
+.promoGroup {
+  display: flex;
+  flex: 0 0 50%;
+  align-items: center;
+  justify-content: space-around;
+  gap: 24px;
+  padding-block: 15px;
+  font-size: clamp(0.875rem, 2.4vw, 1.5rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@keyframes promo-scroll {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .promoGroup span + span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelfCardImage,
+  .shelfDescription {
+    transition: none;
+  }
+
+  .promoTrack {
+    animation: none;
+  }
+}

@@ -1,0 +1,73 @@
+.headerLower {
+  order: 3;
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgb(93 70 130 / 18%);
+}
+
+.headerContactInfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.headerEmail {
+  color: #513884;
+  white-space: nowrap;
+}
+
+.headerContact {
+  text-decoration: none;
+  color: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.headerSearch {
+  display: flex;
+  flex: 0 1 460px;
+  min-width: 0;
+  gap: 6px;
+}
+
+.headerSearch input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid #c4b7dd;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 80%);
+  color: inherit;
+  font: inherit;
+}
+
+.headerSearch button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .headerLower {
+    flex-wrap: wrap;
+  }
+
+  .headerSearch {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .headerLower {
+    gap: 6px;
+    font-size: 0.875rem;
+  }
+}

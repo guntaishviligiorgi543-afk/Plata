@@ -1,0 +1,26 @@
+@media (prefers-reduced-motion: no-preference) {
+  .scrollReveal > * {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 420ms ease,
+      transform 420ms ease;
+  }
+
+  .scrollReveal:is(.isInView, :focus-within) > * {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .categories.scrollReveal > * {
+    filter: blur(10px);
+    transition:
+      opacity 2000ms ease-out,
+      transform 2000ms ease-out,
+      filter 2000ms ease-out;
+  }
+
+  .categories.scrollReveal:is(.isInView, :focus-within) > * {
+    filter: none;
+  }
+}

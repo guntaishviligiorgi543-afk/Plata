@@ -1,31 +1,61 @@
-import { afterNextRender, Component, ElementRef, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { afterNextRender, Component, DestroyRef, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 
-interface SlideDrag {
-  pointerId: number;
-  startX: number;
-  startScroll: number;
-  startSlide: number;
-  moved: boolean;
-}
+import { categories, CategoryId, saleListings, tradeListings } from '../listings';
+
+import { ScrollReveal } from './scroll-reveal';
+import { ShelfScroll } from './shelf-scroll';
 
 @Component({
-  imports: [RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, ScrollReveal, ShelfScroll],
   selector: 'app-home',
-  styleUrls: ['./home.css', './categories.css'],
+  styleUrls: [
+    './home.css',
+    './hero-content.css',
+    './shop-now.css',
+    './search.css',
+    './scroll-reveal.css',
+    './categories.css',
+    './featured.css',
+    './market.css',
+    './product-shelves.css',
+  ],
   templateUrl: './home.html',
 })
 export class Home {
-  protected readonly categories = [
-    { title: 'laptops', image: 'laptop.png', tint: '#e3d7ff' },
-    { title: 'phone', image: 'phone.png', tint: '#d4ebff' },
-    { title: 'acssesories', image: 'acss.png', tint: '#cceee7' },
-    {
-      title: 'home appliances',
-      image: 'Philips coffee machine with latte cup.png',
-      tint: '#f8dbe9',
-    },
-  ];
+  private readonly router = inject(Router);
+  protected readonly featuredListings = saleListings.slice(0, 4);
+  protected readonly featuredTrades = tradeListings.slice(0, 3);
+  protected readonly categories = categories;
+  protected readonly productShelves = [
+    { id: 'laptops', title: 'Computers' },
+    { id: 'accessories', title: 'Accessories' },
+    { id: 'phones', title: 'Mobile Phones' },
+    { id: 'home-appliances', title: 'Home Appliances' },
+  ] satisfies { id: CategoryId; title: string }[];
+  protected readonly shelfSlots = [0, 1, 2, 3];
+  protected readonly markets = ['Georgia', 'Global'] as const;
+  protected readonly market = signal<(typeof this.markets)[number]>('Georgia');
+  protected readonly marketTrends = {
+    Georgia: [
+      { category: 'Phones', growth: 18 },
+      { category: 'Laptops', growth: 12 },
+      { category: 'Home Appliances', growth: 8 },
+    ],
+    Global: [
+      { category: 'Laptops', growth: 21 },
+      { category: 'Accessories', growth: 15 },
+      { category: 'Phones', growth: 11 },
+    ],
+  };
+
+  protected search(event: SubmitEvent, value: string): void {
+    event.preventDefault();
+    const q = value.trim();
+    void this.router.navigate(['/allproducts'], { queryParams: q ? { q } : {} });
+  }
+
   protected readonly categoriesPaused = signal(false);
 
   protected readonly slides = [
@@ -55,55 +85,52 @@ export class Home {
     },
   ];
 
-  // The two end copies let the viewport keep moving in the same direction across the seam.
-  protected readonly trackSlides = [
-    this.slides[this.slides.length - 1],
-    ...this.slides,
-    this.slides[0],
-  ];
   protected readonly activeSlide = signal(0);
   protected readonly cometSegments = Array.from({ length: 18 }, (_, index) => index);
-  private readonly slider = viewChild.required<ElementRef<HTMLElement>>('slider');
-  private drag?: SlideDrag;
+  private drag?: { pointerId: number; startX: number; startY: number };
+
+  private autoplayTimer?: number;
+  private lastWheelTime = -Infinity;
+  private wheelDistance = 0;
+  private wheelHandled = false;
 
   constructor() {
-    afterNextRender({
-      mixedReadWrite: () => this.scrollToTrackSlide(this.slider().nativeElement, 1, 'instant'),
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      this.scheduleAutoplay();
+      destroyRef.onDestroy(() => window.clearTimeout(this.autoplayTimer));
     });
   }
 
-  protected updateActiveSlide(slider: HTMLElement): void {
-    const width = this.slideWidth(slider);
-    if (!width) return;
+  protected selectSlide(index: number): void {
+    this.activeSlide.set(index);
+    this.scheduleAutoplay();
+  }
 
-    const position = slider.scrollLeft / width;
-    const index = Math.round(position);
-    const count = this.slides.length;
-    this.activeSlide.set((index + count - 1) % count);
+  protected onSliderWheel(event: WheelEvent): void {
+    if (event.ctrlKey) return;
+    const shiftScroll = event.shiftKey && event.deltaX === 0;
+    const horizontal = shiftScroll ? event.deltaY : event.deltaX;
+    if (!horizontal || (!shiftScroll && Math.abs(horizontal) <= Math.abs(event.deltaY))) return;
 
-    if (this.drag?.moved || Math.abs(slider.scrollLeft - index * width) > 1) return;
-    if (index === 0 || index === count + 1) {
-      this.scrollToTrackSlide(slider, index === 0 ? count : 1, 'instant');
+    if (event.cancelable) event.preventDefault();
+    if (event.timeStamp - this.lastWheelTime > 200) {
+      this.wheelDistance = 0;
+      this.wheelHandled = false;
+    }
+    this.lastWheelTime = event.timeStamp;
+    if (this.wheelHandled) return;
+
+    this.wheelDistance += horizontal * (event.deltaMode === 0 ? 1 : 40);
+    if (Math.abs(this.wheelDistance) >= 40) {
+      this.wheelHandled = true;
+      this.stepSlide(this.wheelDistance > 0 ? 1 : -1);
     }
   }
 
-  protected goToSlide(slider: HTMLElement, index: number): void {
-    this.scrollToTrackSlide(slider, index + 1);
-  }
-
-  protected stepSlide(slider: HTMLElement, direction: -1 | 1): void {
-    const current = this.trackIndex(slider);
-    const next = current + direction;
+  protected stepSlide(direction: -1 | 1): void {
     const count = this.slides.length;
-
-    if (next < 0 || next > count + 1) {
-      const equivalent = current === 0 ? count : 1;
-      this.scrollToTrackSlide(slider, equivalent, 'instant');
-      this.scrollToTrackSlide(slider, equivalent + direction);
-      return;
-    }
-
-    this.scrollToTrackSlide(slider, next);
+    this.selectSlide((this.activeSlide() + direction + count) % count);
   }
 
   protected onSliderKeydown(event: KeyboardEvent, slider: HTMLElement): void {
@@ -111,36 +138,18 @@ export class Home {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
     event.preventDefault();
-    if (event.target !== slider && slider.contains(event.target as Node)) {
+    if (event.target instanceof Element && event.target.closest('.slideOverlay')) {
       slider.focus({ preventScroll: true });
     }
-    this.stepSlide(slider, event.key === 'ArrowRight' ? 1 : -1);
+    this.stepSlide(event.key === 'ArrowRight' ? 1 : -1);
   }
 
   protected startDrag(event: PointerEvent, slider: HTMLElement): void {
-    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    if (event.target instanceof Element && event.target.closest('a, button')) return;
 
-    this.drag = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startScroll: slider.scrollLeft,
-      startSlide: this.trackIndex(slider),
-      moved: false,
-    };
-  }
-
-  protected moveDrag(event: PointerEvent, slider: HTMLElement): void {
-    const drag = this.drag;
-    if (drag?.pointerId !== event.pointerId) return;
-
-    const distance = drag.startX - event.clientX;
-    if (!drag.moved) {
-      if (Math.abs(distance) < 6) return;
-      drag.moved = true;
-      slider.setPointerCapture(event.pointerId);
-      slider.classList.add('isDragging');
-    }
-    slider.scrollLeft = drag.startScroll + distance;
+    this.drag = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+    slider.setPointerCapture(event.pointerId);
   }
 
   protected endDrag(event: PointerEvent, slider: HTMLElement): void {
@@ -148,38 +157,33 @@ export class Home {
     if (drag?.pointerId !== event.pointerId) return;
 
     this.drag = undefined;
-    if (!drag.moved) return;
-
-    const distance = slider.scrollLeft - drag.startScroll;
+    const distance = drag.startX - event.clientX;
+    const verticalDistance = Math.abs(drag.startY - event.clientY);
     const threshold = Math.min(64, slider.clientWidth * 0.15);
-    const index =
-      Math.abs(distance) >= threshold ? drag.startSlide + Math.sign(distance) : drag.startSlide;
-    slider.classList.remove('isDragging');
-    this.scrollToTrackSlide(slider, index);
-    if (Math.abs(slider.scrollLeft - index * this.slideWidth(slider)) <= 1) {
-      this.updateActiveSlide(slider);
+    if (Math.abs(distance) >= threshold && Math.abs(distance) > verticalDistance) {
+      this.stepSlide(distance > 0 ? 1 : -1);
     }
   }
 
-  protected leaveTrack(event: PointerEvent, slider: HTMLElement): void {
-    if (!this.drag?.moved) this.endDrag(event, slider);
+  private scheduleAutoplay(): void {
+    window.clearTimeout(this.autoplayTimer);
+    this.autoplayTimer = window.setTimeout(() => {
+      if (!this.drag && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.stepSlide(1);
+      } else {
+        this.scheduleAutoplay();
+      }
+    }, 7000);
   }
 
-  private slideWidth(slider: HTMLElement): number {
-    return slider.firstElementChild?.getBoundingClientRect().width ?? 0;
+  protected moveShopHighlight(event: PointerEvent): void {
+    const link = event.currentTarget as HTMLElement;
+    const bounds = link.getBoundingClientRect();
+    link.style.setProperty('--shop-pointer-x', event.clientX - bounds.left + 'px');
+    link.style.setProperty('--shop-pointer-y', event.clientY - bounds.top + 'px');
   }
 
-  private trackIndex(slider: HTMLElement): number {
-    const width = this.slideWidth(slider);
-    return width ? Math.round(slider.scrollLeft / width) : 1;
-  }
-
-  private scrollToTrackSlide(
-    slider: HTMLElement,
-    index: number,
-    behavior: ScrollBehavior = 'auto',
-  ): void {
-    const width = this.slideWidth(slider);
-    if (width) slider.scrollTo({ left: index * width, behavior });
+  protected cancelDrag(event: PointerEvent): void {
+    if (this.drag?.pointerId === event.pointerId) this.drag = undefined;
   }
 }

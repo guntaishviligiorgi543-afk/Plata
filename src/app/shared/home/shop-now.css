@@ -1,0 +1,111 @@
+.shopNow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  grid-area: 2 / 1;
+  min-height: 54px;
+  padding-block: 0;
+  padding-inline: clamp(20px, 5vw, 52px);
+  font-size: 1.125rem;
+  pointer-events: auto;
+}
+
+.shopNow::after {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    var(--action-color),
+    color-mix(in srgb, var(--action-color) 65%, #220f36)
+  );
+  content: '';
+  pointer-events: none;
+}
+
+.shopNowLabel,
+.shopNowHoverLabel {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.shopNowHoverLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(1.75rem, 3.7vw, 2.5rem);
+  opacity: 0;
+  transform: scale(0.9);
+  text-shadow: 0 0 14px var(--action-color);
+}
+
+.shopNowHoverLabel svg {
+  width: clamp(36px, 4.5vw, 48px);
+  height: auto;
+  filter: drop-shadow(0 0 6px var(--action-color));
+}
+
+@media (hover: hover) {
+  .shopNow:hover .shopNowLabel,
+  .shopNow:hover::before,
+  .shopNow:hover::after {
+    opacity: 0;
+  }
+
+  .shopNow:hover .shopNowHoverLabel {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shopNowLabel,
+  .shopNowHoverLabel,
+  .shopNow::before,
+  .shopNow::after {
+    transition:
+      opacity 260ms ease,
+      transform 260ms ease;
+  }
+
+  .shopNow::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 24%,
+      rgb(255 255 255 / 25%) 50%,
+      transparent 76%
+    );
+    transform: translateX(-100%);
+    animation: shop-now-shine 2.8s linear infinite;
+    content: '';
+    pointer-events: none;
+  }
+}
+
+@keyframes shop-now-shine {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shopNowHighlight {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: oklch(from var(--action-color) 0.78 0.22 h);
+  mask-image: radial-gradient(
+    circle 1.5cm at var(--shop-pointer-x, -100px) var(--shop-pointer-y, -100px),
+    black 55%,
+    transparent
+  );
+}

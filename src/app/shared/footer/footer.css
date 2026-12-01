@@ -1,0 +1,9 @@
+:host { display: block; font-family: Helvetica, Arial, sans-serif; }
+.plataFooter { background: linear-gradient(135deg, #25213a, #373052); color: #fff; }
+.footerInner { width: min(90%, 1200px); margin-inline: auto; padding-block: 36px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; }
+.brand { font-family: 'Luckiest Guy', cursive; font-size: 1.7rem; }
+p { margin: 8px 0 0; color: #e1dbed; }
+nav { display: flex; flex-wrap: wrap; gap: 12px 24px; }
+a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; }
+a:focus-visible { outline: 2px solid #ffe173; outline-offset: 4px; }

@@ -3,15 +3,14 @@
   font-family: Helvetica, Arial, sans-serif;
 }
 
-.home h1,
-.slideContent h2 {
+.home h1 {
   font-family: 'Luckiest Guy', cursive;
   font-weight: 400;
 }
 
 .home h1 {
   margin: 0 0 16px;
-  color: #242348;
+  color: #f5efff;
   font-size: clamp(1.35rem, 3vw, 2.5rem);
   text-align: center;
 }
@@ -19,7 +18,9 @@
 .homeSlider {
   --arrow-inset: clamp(8px, 1.4vw, 20px);
   position: relative;
-  width: 80vw;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  width: min(92%, 1200px);
   margin-inline: auto;
   border-radius: clamp(20px, 3vw, 36px);
   background: #25213a;
@@ -27,140 +28,46 @@
 }
 
 .slideTrack {
-  display: flex;
-  overflow-x: auto;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-radius: inherit;
-  overscroll-behavior-x: contain;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  user-select: none;
-}
-
-.slideTrack.isDragging {
-  scroll-behavior: auto;
-  scroll-snap-type: none;
-  cursor: grabbing;
+  min-height: clamp(380px, 46vw, 620px);
 }
 
 .slide {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  flex: 0 0 100%;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: clamp(380px, 46vw, 620px);
-  padding: 72px clamp(12px, 4vw, 48px);
-  place-items: center;
-  scroll-snap-align: start;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  filter: brightness(1.12);
+  transition:
+    opacity 0s linear 700ms,
+    filter 700ms ease;
 }
 
-.slide > img,
-.slide::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.slide.isActive {
+  z-index: 1;
+  opacity: 1;
+  filter: brightness(1);
+  transition:
+    opacity 700ms ease,
+    filter 700ms ease;
 }
 
 .slide > img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
-.slide::after {
-  background: linear-gradient(180deg, rgb(11 10 23 / 47%), rgb(11 10 23 / 70%));
-  content: '';
-}
-
-.slideContent {
-  --content-radius: clamp(18px, 3vw, 30px);
-  position: relative;
-  box-sizing: border-box;
-  width: min(100%, 33rem);
-  padding: clamp(16px, 3vw, 38px);
-  border-radius: var(--content-radius);
-  background:
-    radial-gradient(ellipse at top left, rgb(255 255 255 / 17%), transparent 70%),
-    linear-gradient(145deg, rgb(38 32 57 / 28%), rgb(20 18 38 / 39%));
-  color: white;
-  text-align: center;
-  box-shadow:
-    inset 0 6px 18px rgb(255 255 255 / 8%),
-    0 14px 34px rgb(8 6 23 / 24%);
-  -webkit-backdrop-filter: blur(32px) saturate(140%);
-  backdrop-filter: blur(32px) saturate(140%);
-  transition:
-    background-color 180ms ease,
-    box-shadow 180ms ease;
-}
-
-@media (hover: hover) {
-  .slideContent:hover {
-    background-color: rgb(255 255 255 / 22%);
-    box-shadow:
-      inset 0 0 16px color-mix(in srgb, var(--action-color) 45%, transparent),
-      0 0 10px color-mix(in srgb, var(--action-color) 70%, white),
-      0 0 30px var(--action-color);
-  }
-}
-
-.slideComet {
+.slideTrack::after {
   position: absolute;
   inset: 0;
-  filter: drop-shadow(0 0 5px var(--action-color));
+  z-index: 2;
+  background: linear-gradient(180deg, rgb(11 10 23 / 47%), rgb(11 10 23 / 70%));
+  content: '';
   pointer-events: none;
-}
-
-.slideComet span {
-  --trail-offset: calc(var(--segment) * 2.9px);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 5px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--action-color);
-  opacity: calc(1 - var(--segment) / 18);
-  offset-path: inset(1px round var(--content-radius));
-  offset-distance: calc(0% - var(--trail-offset));
-  offset-rotate: 0deg;
-  animation: slideComet 6s linear infinite;
-}
-
-@keyframes slideComet {
-  to {
-    offset-distance: calc(100% - var(--trail-offset));
-  }
-}
-
-.slideContent h2 {
-  margin: 0;
-  font-size: clamp(1.55rem, 4vw, 3.5rem);
-  line-height: 1.05;
-}
-
-.slideContent p {
-  max-width: 35ch;
-  margin: 12px auto 20px;
-  color: #f5f1ff;
-  line-height: 1.5;
-}
-
-.slideAction {
-  display: inline-grid;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 9px 20px;
-  place-items: center;
-  border: 1px solid rgb(255 255 255 / 58%);
-  border-radius: 999px;
-  background: var(--action-color);
-  color: white;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 5px 15px rgb(0 0 0 / 20%);
 }
 
 .slideControls {
@@ -180,7 +87,7 @@
   place-items: center;
   border: 0;
   border-radius: 999px;
-  background: transparent;
+  background: rgb(20 18 38 / 65%);
   color: inherit;
   font:
     1.25rem Helvetica,
@@ -199,12 +106,8 @@
   inset-inline-end: var(--arrow-inset);
 }
 
-/* //carousel */
-
-@media (hover: hover) {
-  .slideArrow:hover {
-    background: rgb(20 18 38 / 82%);
-  }
+.slideArrow:hover {
+  background: rgb(20 18 38 / 82%);
 }
 
 .slideDots {
@@ -230,9 +133,8 @@
 }
 
 .slideDot::before {
-  width: 8px;
-  height: 8px;
-  border: 1px solid rgb(255 255 255 / 85%);
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: rgb(255 255 255 / 35%);
   content: '';
@@ -243,7 +145,8 @@
 }
 
 .slideDot[aria-current='true']::before {
-  transform: scale(1.2);
+  width: 10px;
+  height: 10px;
 }
 
 .slideAnnouncement {
@@ -254,17 +157,9 @@
   overflow: hidden;
 }
 
-.slideAction:hover {
-  filter: brightness(1.18);
-}
-
 @media (max-width: 760px) {
   .homeSlider {
-    --arrow-inset: -18px;
-  }
-
-  .slide {
-    padding-inline: 28px;
+    --arrow-inset: 5px;
   }
 }
 
@@ -274,22 +169,27 @@
   box-shadow: 0 0 0 5px #332951;
 }
 
-@media (pointer: fine) {
-  .slideTrack {
-    cursor: grab;
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .slide.isActive {
+    transition: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .slideContent {
-    transition: none;
+@media (prefers-reduced-motion: no-preference) {
+  .hero {
+    animation: hero-appear 1200ms ease-out;
+  }
+}
+
+@keyframes hero-appear {
+  from {
+    opacity: 0;
+    filter: blur(10px);
   }
 
-  .slideTrack {
-    scroll-behavior: auto;
-  }
-
-  .slideComet span {
-    animation: none;
+  to {
+    opacity: 1;
+    filter: blur(0);
   }
 }

@@ -1,0 +1,36 @@
+main {
+  width: min(92%, 740px);
+  min-height: 50vh;
+  margin: 2rem auto;
+  color: #242348;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+p {
+  margin-block: 0.75rem;
+}
+.productImagePlaceholder {
+  display: block;
+  height: clamp(160px, 35vw, 300px);
+  border-radius: 1rem;
+}
+a {
+  display: inline-block;
+  margin-top: 1rem;
+}
+
+.listingActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.listingActions button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #b9a6dc;
+  border-radius: 12px;
+  background: #f5efff;
+  color: #332456;
+  cursor: pointer;
+}

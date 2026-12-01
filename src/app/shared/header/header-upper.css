@@ -1,0 +1,114 @@
+.upperHeaderContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.headerLeft,
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.headerRight {
+  justify-content: flex-end;
+}
+
+.headerRight > .headerShopLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  background: #57369c;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.headerRight > .headerShopLink:hover {
+  background: #482881;
+}
+
+.burger {
+  display: none;
+}
+
+@media (max-width: 920px) {
+  .header {
+    border-radius: 22px;
+  }
+
+  .routerlinks,
+  .headerRight > .headerShopLink {
+    display: none;
+  }
+
+  .burger {
+    display: block;
+  }
+
+  .headerRight {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .headerRight .iconButton {
+    width: 30px;
+    min-height: 32px;
+  }
+
+  .headerRight [popover] .iconButton {
+    width: 42px;
+    min-height: 42px;
+  }
+}
+
+.headerMarket {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  font-size: 1.2rem;
+}
+
+.headerMarket span {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  width: max-content;
+  max-width: min(112px, 28vw);
+  color: #35145c;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .headerMarket:hover svg {
+    transform: translateY(-10px);
+  }
+
+  .headerMarket:hover span {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .headerMarket svg,
+  .headerMarket span {
+    transition:
+      transform 260ms ease,
+      opacity 260ms ease;
+  }
+}
