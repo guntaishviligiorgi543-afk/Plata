@@ -1,0 +1,113 @@
+<section class="hero" aria-labelledby="hero-title">
+  <div class="home">
+    <h1 id="hero-title">PLATA DRIVES INSANE</h1>
+    <section
+      class="homeSlider"
+      aria-label="Featured on Plata"
+      aria-roledescription="carousel"
+      (keydown)="onSliderKeydown($event, slider)"
+    >
+      <div
+        #slider
+        class="slideTrack"
+        tabindex="0"
+        (scroll)="updateActiveSlide(slider)"
+        (pointerdown)="startDrag($event, slider)"
+        (pointermove)="moveDrag($event, slider)"
+        (pointerup)="endDrag($event, slider)"
+        (pointercancel)="endDrag($event, slider)"
+        (lostpointercapture)="endDrag($event, slider)"
+        (pointerleave)="leaveTrack($event, slider)"
+        (dragstart)="$event.preventDefault()"
+      >
+        @for (slide of trackSlides; track $index; let index = $index) {
+          <div
+            class="slide"
+            role="group"
+            aria-roledescription="slide"
+            [attr.aria-label]="index + ' of ' + slides.length"
+            [attr.inert]="index === activeSlide() + 1 ? null : ''"
+          >
+            <img [src]="slide.image" alt="" draggable="false" />
+            <div class="slideContent" [style.--action-color]="slide.color">
+              <div class="slideComet" aria-hidden="true">
+                @for (segment of cometSegments; track segment) {
+                  <span [style.--segment]="segment"></span>
+                }
+              </div>
+              <h2>{{ slide.title }}</h2>
+              <p>{{ slide.description }}</p>
+              <a class="slideAction" [routerLink]="slide.route">
+                {{ slide.action }}
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="slideControls">
+        <button
+          class="slideArrow slideArrowPrevious"
+          type="button"
+          aria-label="Previous slide"
+          (click)="stepSlide(slider, -1)"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+        <button
+          class="slideArrow slideArrowNext"
+          type="button"
+          aria-label="Next slide"
+          (click)="stepSlide(slider, 1)"
+        >
+          <span aria-hidden="true">→</span>
+        </button>
+        <div class="slideDots" role="group" aria-label="Choose a slide">
+          @for (slide of slides; track slide.image; let index = $index) {
+            <button
+              class="slideDot"
+              type="button"
+              [attr.aria-label]="slide.title"
+              [attr.aria-current]="index === activeSlide() ? 'true' : null"
+              (click)="goToSlide(slider, index)"
+            ></button>
+          }
+        </div>
+        <span class="slideAnnouncement" aria-live="polite" aria-atomic="true">
+          {{ slides[activeSlide()].title }}
+        </span>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="categories" aria-labelledby="categories-title">
+  <h2 id="categories-title">Everything is available</h2>
+  <div class="categoriesCarousel">
+    <div class="categoriesTrack" [class.isPaused]="categoriesPaused()">
+      @for (copy of [false, true]; track copy) {
+        <div class="categoryGroup" [attr.aria-hidden]="copy ? 'true' : null">
+          @for (category of categories; track category.title) {
+            <div class="categoryCard" [style.--category-tint]="category.tint">
+              <img [src]="'images/' + category.image" alt="" loading="lazy" />
+              <h3>{{ category.title }}</h3>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+  <button
+    class="categoriesToggle"
+    type="button"
+    [attr.aria-label]="categoriesPaused() ? 'Play category carousel' : 'Pause category carousel'"
+    (click)="categoriesPaused.set(!categoriesPaused())"
+  >
+    {{ categoriesPaused() ? 'Play' : 'Pause' }}
+  </button>
+</section>
+
+
+<section class="sec3">
+     
+
+</section>
