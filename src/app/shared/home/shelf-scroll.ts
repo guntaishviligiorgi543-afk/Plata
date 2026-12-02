@@ -8,6 +8,7 @@
     '(pointerup)': 'finish($event)',
     '(pointercancel)': 'finish($event)',
     '(lostpointercapture)': 'finish($event)',
+    '(wheel)': 'onWheel($event)',
     '(scroll)': 'highlightCenter()',
     '(scrollend)': 'wrap()',
   },
@@ -17,7 +18,7 @@ export class ShelfScroll {
   private readonly destroyRef = inject(DestroyRef);
   private readonly motion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private pointer?: { id: number; x: number; left: number };
-  private lastInteraction = 0;
+  private autoplayTimer?: number;
   private centeredCard?: Element;
 
   constructor() {
@@ -27,17 +28,14 @@ export class ShelfScroll {
       const onResize = () => this.highlightCenter();
       window.addEventListener('resize', onResize);
       this.destroyRef.onDestroy(() => window.removeEventListener('resize', onResize));
-      const timer = window.setInterval(() => {
-        if (this.pointer || this.motion() || Date.now() - this.lastInteraction < 5000) return;
-        const step = this.step;
-        if (step) this.scrollTo((Math.round(this.viewport.scrollLeft / step) + 1) * step, 'smooth');
-      }, 5000);
-      this.destroyRef.onDestroy(() => window.clearInterval(timer));
+      this.scheduleAutoplay();
+      this.destroyRef.onDestroy(() => window.clearTimeout(this.autoplayTimer));
     });
   }
 
   start(event: PointerEvent): void {
     if (!event.isPrimary || event.button !== 0) return;
+    window.clearTimeout(this.autoplayTimer);
     this.pointer = { id: event.pointerId, x: event.clientX, left: this.viewport.scrollLeft };
     if (event.pointerType !== 'mouse') return;
     this.viewport.setPointerCapture(event.pointerId);
@@ -53,13 +51,32 @@ export class ShelfScroll {
   finish(event: PointerEvent): void {
     if (this.pointer?.id !== event.pointerId) return;
     this.pointer = undefined;
-    this.lastInteraction = Date.now();
+    this.scheduleAutoplay();
     if (!this.viewport.classList.contains('isDragging')) return;
     const step = this.step;
     const left = this.viewport.scrollLeft;
     this.viewport.classList.remove('isDragging');
     if (step) this.scrollTo(Math.round(left / step) * step, this.motion() ? 'instant' : 'smooth');
     this.wrap();
+  }
+
+  onWheel(event: WheelEvent): void {
+    if (!event.ctrlKey && (event.deltaX || (event.shiftKey && event.deltaY))) {
+      this.scheduleAutoplay();
+    }
+  }
+
+  private scheduleAutoplay(): void {
+    window.clearTimeout(this.autoplayTimer);
+    if (this.pointer) return;
+
+    this.autoplayTimer = window.setTimeout(() => {
+      const step = this.step;
+      if (step && !this.motion()) {
+        this.scrollTo((Math.round(this.viewport.scrollLeft / step) + 1) * step, 'smooth');
+      }
+      this.scheduleAutoplay();
+    }, 5000);
   }
 
   wrap(): void {
