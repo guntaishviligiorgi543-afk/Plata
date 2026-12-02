@@ -3,6 +3,53 @@
   font-family: Helvetica, Arial, sans-serif;
 }
 
+.backToTop {
+  position: fixed;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  right: calc(28px + env(safe-area-inset-right));
+  z-index: 9;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 50%;
+  background: #57369c;
+  color: white;
+  box-shadow: 0 6px 18px rgb(36 35 72 / 28%);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.backToTop:hover {
+  background: #482881;
+}
+
+.backToTop:focus-visible {
+  outline: 2px solid #57369c;
+  outline-offset: 3px;
+}
+
+.backToTopLabel {
+  position: absolute;
+  right: calc(100% + 8px);
+  visibility: hidden;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #57369c;
+  color: white;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.backToTop:is(:hover, :focus-visible) .backToTopLabel {
+  visibility: visible;
+}
+
 .home h1 {
   font-family: 'Luckiest Guy', cursive;
   font-weight: 400;

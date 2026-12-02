@@ -1,7 +1,7 @@
-<main>
-  <section class="hero" aria-labelledby="hero-title">
+﻿<main>
+  <section #hero class="hero" aria-labelledby="hero-title">
     <div class="home">
-      <h1 id="hero-title">Buy, sell or trade tech</h1>
+      <h1 #heroHeading id="hero-title" tabindex="-1">Buy, sell and trade</h1>
       <section
         class="homeSlider"
         aria-label="Featured on Plata"
@@ -123,6 +123,13 @@
       </div>
     </div>
   </section>
+
+  @if (showBackToTop()) {
+    <button class="backToTop" type="button" aria-label="Back to top" (click)="scrollToTop(heroHeading)">
+      <span aria-hidden="true">↑</span>
+      <span class="backToTopLabel" aria-hidden="true">Back to top</span>
+    </button>
+  }
 
   <section appScrollReveal class="categories" aria-labelledby="categories-title">
     <h2 id="categories-title">Everything is available</h2>

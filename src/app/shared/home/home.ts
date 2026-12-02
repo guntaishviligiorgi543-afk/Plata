@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { categories, CategoryId, saleListings, tradeListings } from '../listings';
@@ -86,6 +94,8 @@ export class Home {
   ];
 
   protected readonly activeSlide = signal(0);
+  protected readonly showBackToTop = signal(false);
+  private readonly hero = viewChild.required<ElementRef<HTMLElement>>('hero');
   protected readonly cometSegments = Array.from({ length: 18 }, (_, index) => index);
   private drag?: { pointerId: number; startX: number; startY: number };
 
@@ -99,6 +109,26 @@ export class Home {
     afterNextRender(() => {
       this.scheduleAutoplay();
       destroyRef.onDestroy(() => window.clearTimeout(this.autoplayTimer));
+
+      const hero = this.hero().nativeElement;
+      const updateBackToTop = () => {
+        this.showBackToTop.set(hero.getBoundingClientRect().bottom < 0);
+      };
+      window.addEventListener('scroll', updateBackToTop, { passive: true });
+      window.addEventListener('resize', updateBackToTop);
+      updateBackToTop();
+      destroyRef.onDestroy(() => {
+        window.removeEventListener('scroll', updateBackToTop);
+        window.removeEventListener('resize', updateBackToTop);
+      });
+    });
+  }
+
+  protected scrollToTop(heading: HTMLElement): void {
+    heading.focus({ preventScroll: true });
+    window.scrollTo({
+      top: 0,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }
 
