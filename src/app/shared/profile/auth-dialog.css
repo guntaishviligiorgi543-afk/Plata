@@ -54,18 +54,12 @@ dialog.closing::backdrop {
   }
 }
 .authFrame {
-  --auth-frame-padding: clamp(0.85rem, 3vw, 2rem);
-  --auth-form-height: 23rem;
-  --auth-layout-gap: clamp(0.55rem, 2vw, 0.9rem);
-  padding: var(--auth-frame-padding);
-}
-.authFrame:not(:has(.steps)) {
-  padding-block-end: calc(var(--auth-frame-padding) + 1.5rem);
+  padding: clamp(0.85rem, 3vw, 2rem);
 }
 .authLayout {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-  gap: var(--auth-layout-gap);
+  gap: clamp(0.55rem, 2vw, 0.9rem);
   align-items: stretch;
 }
 .intro,
@@ -123,11 +117,6 @@ form,
     0 0 22px #a76aff42,
     inset 0 0 24px #b273ff17,
     0 5px 18px #100a1b40;
-  block-size: var(--auth-form-height);
-}
-form {
-  align-content: start;
-  overflow-y: auto;
 }
 h1 {
   font-family: 'Luckiest Guy', Helvetica, Arial, sans-serif;
@@ -309,6 +298,7 @@ input:disabled {
   justify-items: center;
   align-content: center;
   gap: 1rem;
+  min-height: 16rem;
 }
 .successIcon {
   width: 4rem;
@@ -337,22 +327,11 @@ input:-webkit-autofill {
   }
 }
 @media (max-width: 560px) {
-  .authFrame {
-    --auth-intro-height: 10rem;
-  }
   .authLayout {
     grid-template-columns: 1fr;
   }
   .intro {
-    box-sizing: border-box;
-    block-size: var(--auth-intro-height);
     padding: 0.8rem;
-  }
-  .introTitle {
-    max-height: 100%;
-  }
-  .success {
-    block-size: calc(var(--auth-form-height) + var(--auth-intro-height) + var(--auth-layout-gap));
   }
 }
 @media (prefers-reduced-motion: reduce) {
