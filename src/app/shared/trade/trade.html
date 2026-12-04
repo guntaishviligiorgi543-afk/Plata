@@ -1,1 +1,29 @@
-<p>trade works!</p>
+<main>
+  <h1>Trade listings</h1>
+  @if (status()) {
+    <p role="status">{{ status() }}</p>
+  }
+  <ul class="tradeGrid">
+    @for (listing of listings(); track listing.id) {
+      <li>
+        <a [routerLink]="['/details', listing.id]" [state]="{ returnTo: '/trade' }">
+          @if (
+            listing.photos?.[0]?.thumbnail_path || listing.photos?.[0]?.original_path;
+            as photo
+          ) {
+            <img [src]="photo" alt="" />
+          }
+          <h2>{{ listing.title }}</h2>
+          <p>{{ listing.condition }} · {{ listing.city }}</p>
+          @if (listing.type !== 'Sale') {
+            <p>{{ listing.wanted ? 'Looking for ' + listing.wanted : 'Open to offers' }}</p>
+          }
+        </a>
+      </li>
+    } @empty {
+      @if (!status()) {
+        <li>No trade listings available.</li>
+      }
+    }
+  </ul>
+</main>

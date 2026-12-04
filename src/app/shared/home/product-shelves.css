@@ -10,8 +10,12 @@
   margin-top: calc(0.5 * (var(--shelf-image-height) + var(--shelf-description-height) + 8px));
 }
 
-.productShelf h2 {
+.productShelf .featuredHeading {
   margin: 0 0 12px;
+}
+
+.productShelf h2 {
+  margin: 0;
   font:
     400 clamp(1.25rem, 2.5vw, 1.9rem) / 1.1 'Luckiest Guy',
     cursive;

@@ -1,9 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { SavedListings } from '../saved-listings';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-cart',
   styleUrl: './cart.css',
   templateUrl: './cart.html',
 })
-export class Cart {}
+export class Cart {
+  protected readonly saved = inject(SavedListings);
+}

@@ -69,9 +69,9 @@ export class Home {
   protected readonly slides = [
     {
       image: 'images/slide1.avif',
-      title: 'Add Yours',
-      description: 'you can add your own products to the store and it will fly like a rocket!',
-      action: 'Add product',
+      title: 'Sell it',
+      description: 'List your device and set your price.',
+      action: 'Sell',
       route: '/add-product',
       color: '#6243b8',
     },
@@ -79,7 +79,7 @@ export class Home {
       image: 'images/slide2.jpg',
       title: 'or get your own',
       description: 'make wishes come true and get your dream products.',
-      action: 'Find products',
+      action: 'Find',
       route: '/allproducts',
       color: '#126b63',
     },

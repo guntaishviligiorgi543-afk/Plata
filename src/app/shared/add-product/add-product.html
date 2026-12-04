@@ -1,1 +1,534 @@
-<p>add-product works!</p>
+<main
+  class="listingEditor"
+  [style.--editor-header-height.px]="headerHeight()"
+  [style.--editor-heading-height.px]="headingHeight()"
+>
+  <header class="editorHeading">
+    <h1 id="listing-editor-title">List a device</h1>
+    @if (!publishing() && offer(); as target) {
+      <a
+        class="editorButton secondary"
+        [routerLink]="['/details', target]"
+        [queryParams]="{ offer: 'resume' }"
+        >Back to trade offer</a
+      >
+    }
+  </header>
+
+  <div class="editorLayout">
+    <div
+      class="formViewport"
+      [class.hasContentAbove]="formScroll().above"
+      [class.hasContentBelow]="formScroll().below"
+    >
+      <form
+        #editorForm
+        [formGroup]="form"
+        (ngSubmit)="publish()"
+        (scroll)="updateFormScroll(editorForm)"
+        aria-labelledby="listing-editor-title"
+        tabindex="0"
+        novalidate
+      >
+        <div class="formContent">
+          <fieldset class="editorSection">
+            <legend>Listing type</legend>
+            <div class="modes">
+              @for (mode of modes; track mode) {
+                <label>
+                  <input type="radio" name="mode" formControlName="mode" [value]="mode" />
+                  <span>{{ mode }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <section class="editorSection" aria-labelledby="device-details-title">
+            <h2 id="device-details-title">Device details</h2>
+            <div class="fieldGrid">
+              <div class="field">
+                <label for="listing-category">Category</label>
+                <select
+                  id="listing-category"
+                  formControlName="category"
+                  required
+                  [attr.aria-invalid]="!!error('category')"
+                  [attr.aria-describedby]="error('category') ? 'category-error' : null"
+                >
+                  <option value="">Choose a category</option>
+                  @for (category of categories; track category.id) {
+                    <option [value]="category.id">{{ category.title }}</option>
+                  }
+                </select>
+                @if (error('category'); as message) {
+                  <p class="error" id="category-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field">
+                <label for="listing-city">City</label>
+                <select
+                  id="listing-city"
+                  formControlName="city"
+                  required
+                  [attr.aria-invalid]="!!error('city')"
+                  [attr.aria-describedby]="error('city') ? 'city-error' : null"
+                >
+                  <option value="">Choose a city</option>
+                  @for (city of cities; track city) {
+                    <option [value]="city">{{ city }}</option>
+                  }
+                </select>
+                @if (error('city'); as message) {
+                  <p class="error" id="city-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field">
+                <label for="listing-brand">Brand</label>
+                <input
+                  id="listing-brand"
+                  formControlName="brand"
+                  required
+                  [attr.aria-invalid]="!!error('brand')"
+                  [attr.aria-describedby]="error('brand') ? 'brand-error' : null"
+                />
+                @if (error('brand'); as message) {
+                  <p class="error" id="brand-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field">
+                <label for="listing-model">Model</label>
+                <input
+                  id="listing-model"
+                  formControlName="model"
+                  required
+                  [attr.aria-invalid]="!!error('model')"
+                  [attr.aria-describedby]="error('model') ? 'model-error' : null"
+                />
+                @if (error('model'); as message) {
+                  <p class="error" id="model-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field fullField">
+                <label for="listing-title">Listing title</label>
+                <input
+                  id="listing-title"
+                  formControlName="title"
+                  required
+                  (input)="markTitleEdited()"
+                  [attr.aria-invalid]="!!error('title')"
+                  [attr.aria-describedby]="error('title') ? 'title-error' : null"
+                />
+                @if (error('title'); as message) {
+                  <p class="error" id="title-error">{{ message }}</p>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="editorSection" aria-labelledby="condition-details-title">
+            <h2 id="condition-details-title">Condition</h2>
+            <div class="fieldGrid">
+              <div class="field">
+                <label for="listing-cosmetic">Cosmetic condition</label>
+                <select
+                  id="listing-cosmetic"
+                  formControlName="cosmetic"
+                  required
+                  [attr.aria-invalid]="!!error('cosmetic')"
+                  [attr.aria-describedby]="error('cosmetic') ? 'cosmetic-error' : null"
+                >
+                  <option value="">Choose a condition</option>
+                  @for (option of cosmeticOptions; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+                @if (error('cosmetic'); as message) {
+                  <p class="error" id="cosmetic-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field">
+                <label for="listing-functional">Functional condition</label>
+                <select
+                  id="listing-functional"
+                  formControlName="functional"
+                  required
+                  [attr.aria-invalid]="!!error('functional')"
+                  [attr.aria-describedby]="error('functional') ? 'functional-error' : null"
+                >
+                  <option value="">Choose a condition</option>
+                  @for (option of functionalOptions; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+                @if (error('functional'); as message) {
+                  <p class="error" id="functional-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field fullField">
+                <label for="listing-defects"
+                  >Known defects
+                  <small>{{ needsDefects() ? '(required)' : '(optional)' }}</small></label
+                >
+                <textarea
+                  id="listing-defects"
+                  formControlName="defects"
+                  rows="2"
+                  [attr.aria-required]="needsDefects()"
+                  [attr.aria-invalid]="!!error('defects')"
+                  [attr.aria-describedby]="error('defects') ? 'defects-error' : null"
+                ></textarea>
+                @if (error('defects'); as message) {
+                  <p class="error" id="defects-error">{{ message }}</p>
+                }
+              </div>
+              <div class="field fullField">
+                <label for="listing-description">Description</label>
+                <textarea
+                  id="listing-description"
+                  formControlName="description"
+                  rows="4"
+                  required
+                  placeholder="Describe how it was used and what is included."
+                  [attr.aria-invalid]="!!error('description')"
+                  [attr.aria-describedby]="error('description') ? 'description-error' : null"
+                ></textarea>
+                @if (error('description'); as message) {
+                  <p class="error" id="description-error">{{ message }}</p>
+                }
+              </div>
+            </div>
+          </section>
+
+          @if (saleEnabled()) {
+            <section class="editorSection" aria-labelledby="sale-details-title">
+              <h2 id="sale-details-title">Sale details</h2>
+              <div class="field">
+                <label for="listing-price">Price (GEL)</label>
+                <input
+                  id="listing-price"
+                  formControlName="price"
+                  inputmode="decimal"
+                  required
+                  [attr.aria-invalid]="!!error('price')"
+                  [attr.aria-describedby]="error('price') ? 'price-error' : null"
+                />
+                @if (error('price'); as message) {
+                  <p class="error" id="price-error">{{ message }}</p>
+                }
+              </div>
+            </section>
+          }
+
+          @if (tradeEnabled()) {
+            <section class="editorSection" aria-labelledby="trade-details-title">
+              <h2 id="trade-details-title">Trade details</h2>
+              <label class="checkbox"
+                ><input type="checkbox" formControlName="openToOffers" /> Open to offers</label
+              >
+              <div class="fieldGrid">
+                @if (!values().openToOffers) {
+                  <div class="field">
+                    <label for="listing-wanted">Looking for</label>
+                    <input
+                      id="listing-wanted"
+                      formControlName="wanted"
+                      required
+                      [attr.aria-invalid]="!!error('wanted')"
+                      [attr.aria-describedby]="error('wanted') ? 'wanted-error' : null"
+                    />
+                    @if (error('wanted'); as message) {
+                      <p class="error" id="wanted-error">{{ message }}</p>
+                    }
+                  </div>
+                }
+                <div class="field">
+                  <label for="listing-duration">Trade duration</label>
+                  <select id="listing-duration" formControlName="duration">
+                    @for (days of durations; track days) {
+                      <option [ngValue]="days">{{ days }} days</option>
+                    }
+                  </select>
+                </div>
+              </div>
+            </section>
+          }
+
+          <section class="editorSection" aria-labelledby="listing-photos-title">
+            <h2 id="listing-photos-title">Photos</h2>
+            <p>
+              Take clear photos in good lighting. Show the device from at least two angles and
+              include close-ups of any damage.
+            </p>
+            <p id="photo-guidance">
+              JPEG, PNG or WebP. Up to 12 photos, 8 MiB each. Add at least 2 photos to publish.
+            </p>
+            <input
+              #files
+              type="file"
+              hidden
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              (change)="selectPhotos(files)"
+            />
+            <button
+              id="add-listing-photos"
+              class="editorButton secondary"
+              type="button"
+              (click)="files.click()"
+              [attr.aria-describedby]="
+                submitted() && photos().length < 2
+                  ? 'photo-guidance photo-minimum'
+                  : 'photo-guidance'
+              "
+            >
+              Add photos <span>({{ photos().length }}/12)</span>
+            </button>
+            @if (submitted() && photos().length < 2) {
+              <p id="photo-minimum" class="error">Add at least two photos.</p>
+            }
+            @if (photoErrors().length) {
+              <ul class="error photoErrors" role="alert">
+                @for (message of photoErrors(); track $index) {
+                  <li>{{ message }}</li>
+                }
+              </ul>
+            }
+            @if (photos().length) {
+              <ul class="photoGrid" aria-label="Selected photos">
+                @for (photo of photos(); track photo.id; let index = $index) {
+                  <li class="photoItem">
+                    <img [src]="photo.url" [alt]="'Preview of ' + photo.file.name" />
+                    <p class="photoName">{{ photo.file.name }}</p>
+                    @if (photo.file.type === 'image/png') {
+                      <label class="checkbox">
+                        <input
+                          #keep
+                          type="checkbox"
+                          [checked]="photo.outputFormat === 'png'"
+                          (change)="keepPng(photo, keep.checked)"
+                        />
+                        Keep PNG
+                      </label>
+                    }
+                    <div class="photoActions">
+                      @if (index === 0) {
+                        <span class="coverBadge">Cover</span>
+                      } @else {
+                        <button type="button" (click)="movePhoto(index, 0)">Set as cover</button>
+                      }
+                      <button
+                        type="button"
+                        [disabled]="index === 0"
+                        [attr.aria-label]="'Move ' + photo.file.name + ' earlier'"
+                        (click)="movePhoto(index, index - 1)"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="index === photos().length - 1"
+                        [attr.aria-label]="'Move ' + photo.file.name + ' later'"
+                        (click)="movePhoto(index, index + 1)"
+                      >
+                        →
+                      </button>
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Remove ' + photo.file.name"
+                        (click)="removePhoto(photo)"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <div class="editorFooter">
+            <div class="formActions">
+              @if (!offer()) {
+                <button
+                  class="editorButton secondary"
+                  type="button"
+                  [disabled]="publishing()"
+                  (click)="saveDraft()"
+                >
+                  Save draft
+                </button>
+              }
+              <button class="editorButton primary" type="submit" [disabled]="publishing()">
+                {{
+                  publishing() ? 'Publishing…' : offer() ? 'Publish & return to offer' : 'Publish'
+                }}
+              </button>
+            </div>
+            <p class="status" role="status">{{ status() }}</p>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="previewColumn">
+      <aside class="previewPanel" aria-label="Listing preview">
+        <article class="productCard">
+          <div class="productLink">
+            <div class="productImage productImagePlaceholder previewImage">
+              @if (photos()[0]; as photo) {
+                <img [src]="photo.url" alt="Listing cover" />
+              }
+              @if (tradeEnabled()) {
+                <div class="previewImageBadges">
+                  <span>{{ values().mode === 'Both' ? 'Trade and sale' : 'Trade' }}</span>
+                  <span class="previewDuration">{{ terms().trade_duration_days }} days</span>
+                </div>
+              }
+            </div>
+            @if (
+              values().title?.trim() ||
+              values().city ||
+              categoryName() ||
+              values().cosmetic ||
+              values().functional ||
+              terms().price_tetri ||
+              tradeEnabled()
+            ) {
+              <div class="previewContent">
+                <div class="previewMeta">
+                  @if (values().mode === 'Sell') {
+                    <span>Sale</span>
+                  }
+                  @if (categoryName(); as category) {
+                    <span>{{ category }}</span>
+                  }
+                  @if (values().city; as city) {
+                    <span>{{ city }}</span>
+                  }
+                </div>
+                <h3>{{ values().title?.trim() || 'Device title' }}</h3>
+                @if (saleEnabled()) {
+                  <p class="previewPrice">
+                    @if (terms().price_tetri; as price) {
+                      {{ price / 100 | number: '1.0-2' }} GEL
+                    } @else {
+                      Price in GEL
+                    }
+                  </p>
+                }
+                @if (values().cosmetic || values().functional) {
+                  <ul class="previewConditions">
+                    @if (values().cosmetic; as condition) {
+                      <li>{{ condition }}</li>
+                    }
+                    @if (values().functional; as condition) {
+                      <li>{{ condition }}</li>
+                    }
+                  </ul>
+                }
+                @if (tradeEnabled() && (values().openToOffers || terms().wanted_device)) {
+                  <div class="previewTrade">
+                    @if (values().openToOffers) {
+                      <p>Open to offers</p>
+                    } @else if (terms().wanted_device; as wanted) {
+                      <p>Looking for {{ wanted }}</p>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="productInfoPlaceholder" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+            }
+          </div>
+          <div class="productActions">
+            <button
+              type="button"
+              [attr.aria-label]="saleEnabled() ? 'Add to cart' : 'Make a trade offer'"
+              disabled
+            >
+              @if (saleEnabled()) {
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path
+                    d="M5 7h13.79a2 2 0 0 1 1.99 2.199l-.6 6A2 2 0 0 1 18.19 17H8.64a2 2 0 0 1-1.962-1.608z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2"
+                  />
+                </svg>
+              } @else {
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" />
+                </svg>
+              }
+              <span class="actionLabel" aria-hidden="true">{{
+                saleEnabled() ? 'Add to cart' : 'Make a trade offer'
+              }}</span>
+            </button>
+            <button type="button" aria-label="Add to favorites" disabled>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+              >
+                <path
+                  d="M13.03 5.2c.95-.9 2.4-1.8 4.2-1.8c3.33 0 5.83 3.8 4.76 7.82c-.73 2.7-3.84 5.07-6.58 7.2c-1.81 1.41-2.72 2.12-3.41 2.12s-1.6-.7-3.41-2.12c-2.74-2.13-5.85-4.5-6.58-7.2C.94 7.2 3.44 3.4 6.78 3.4c1.79 0 3.24.9 4.2 1.8c.55.51.82.77 1.02.77s.47-.26 1.03-.78Z"
+                />
+              </svg>
+              <span class="actionLabel favoriteLabel" aria-hidden="true">Add to favorites</span>
+            </button>
+          </div>
+        </article>
+      </aside>
+      <section class="previewGallery" aria-label="Additional photos">
+        @if (photos().length > 1) {
+          <ul class="previewGalleryTrack" tabindex="0" aria-label="Additional photo carousel">
+            @for (photo of photos().slice(1); track photo.id) {
+              <li><img [src]="photo.url" [alt]="'Preview of ' + photo.file.name" /></li>
+            }
+          </ul>
+        } @else {
+          <div class="previewGalleryTrack" aria-hidden="true">
+            @for (slot of [0, 1, 2]; track slot) {
+              <div class="previewGalleryPlaceholder productImagePlaceholder">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="25"
+                  height="25"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="8" cy="9" r="1.5" />
+                  <path d="m4 17 5-5 3 3 3-4 5 6" />
+                </svg>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+</main>

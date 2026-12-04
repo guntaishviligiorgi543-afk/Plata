@@ -1,23 +1,345 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { DecimalPipe, DOCUMENT, Location } from '@angular/common';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  InjectionToken,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { listings } from '../listings';
+import { Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  catalogTemplates,
+  categories,
+  ListingPhoto,
+  listings,
+  MarketplaceListing,
+} from '../listings';
 import { SavedListings } from '../saved-listings';
+import { isRemoteListing, MarketplaceClient } from '../marketplace-client';
+import { RegistrationEntry } from '../profile/registration-entry';
+import { TradeOffer } from './trade-offer';
+
+export const DETAILS_LISTINGS = new InjectionToken<readonly MarketplaceListing[]>(
+  'Details listings',
+  {
+    factory: () => listings,
+  },
+);
 
 @Component({
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, TradeOffer],
   selector: 'app-details',
-  styleUrl: './details.css',
+  styleUrls: ['./details.css', './details-gallery.css', './details-actions.css'],
   templateUrl: './details.html',
 })
 export class Details {
   protected readonly saved = inject(SavedListings);
-  private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
+  private readonly records = inject(DETAILS_LISTINGS);
+  private readonly document = inject(DOCUMENT);
+  private readonly title = inject(Title);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+  private readonly api = inject(MarketplaceClient);
+  private readonly registration = inject(RegistrationEntry);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, { requireSync: true });
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly id = computed(() => this.params().get('id'));
-  protected readonly listing = computed(() => listings.find(({ id }) => id === this.id()));
+  private readonly remote = signal<MarketplaceListing | undefined>(undefined);
+  private readonly loadedId = signal<string | null>(null);
+  protected readonly offerOpen = signal(false);
+  protected readonly listingLoading = signal(false);
+  protected readonly listingError = signal('');
+  protected readonly tradeUnavailable = linkedSignal(() => {
+    this.id();
+    return false;
+  });
+  private readonly offerOpener = viewChild<ElementRef<HTMLButtonElement>>('offerOpener');
+  private readonly fallbackFocus = viewChild<ElementRef<HTMLElement>>('fallbackFocus');
+  private readonly photoDialog = viewChild<ElementRef<HTMLDialogElement>>('photoDialog');
+  private readonly relatedTrack = viewChild<ElementRef<HTMLElement>>('relatedTrack');
+  private readonly thumbnailTrack = viewChild<ElementRef<HTMLElement>>('thumbnailTrack');
+  private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('photoOpener');
+  private readonly clock = signal(Date.now());
+  private readonly failedPhotos = linkedSignal(() => {
+    this.id();
+    return new Set<string>();
+  });
+
+  protected readonly listing = computed(() =>
+    isRemoteListing(this.id())
+      ? this.remote()?.id === this.id()
+        ? this.remote()
+        : undefined
+      : this.records.find(({ id, readable }) => id === this.id() && readable !== false),
+  );
+  protected readonly preview = computed(() => catalogTemplates.find(({ id }) => id === this.id()));
+  protected readonly item = computed(() => this.listing() ?? this.preview());
+  protected readonly category = computed(() =>
+    categories.find(({ id }) => id === this.listing()?.category),
+  );
+  protected readonly returnPath = computed(() => {
+    const item = this.item();
+    const state = (this.router.currentNavigation()?.extras.state ?? this.location.getState()) as {
+      returnTo?: unknown;
+    } | null;
+    const url = state?.returnTo;
+    return typeof url === 'string' && /^\/(allproducts|trade)(\?|$)/.test(url)
+      ? url
+      : item?.type === 'Trade'
+        ? '/trade'
+        : '/allproducts';
+  });
+  protected readonly returnUrl = computed(() => this.router.parseUrl(this.returnPath()));
+  protected readonly photos = computed(() =>
+    (this.listing()?.photos ?? [])
+      .filter((photo) => photo.gallery_path || photo.original_path || photo.thumbnail_path)
+      .sort((a, b) => Number(!!b.isCover) - Number(!!a.isCover)),
+  );
+  protected readonly selectedIndex = linkedSignal(() => {
+    this.item();
+    return 0;
+  });
+  protected readonly activePhoto = computed(() => this.photos()[this.selectedIndex()]);
+  protected readonly cartError = linkedSignal(() => {
+    this.id();
+    return '';
+  });
+  protected readonly relatedPosition = signal({ previous: false, next: false });
+  protected readonly isCoverPhoto = (photo: ListingPhoto) => !!photo.isCover;
+  protected readonly related = computed(() => {
+    const current = this.listing();
+    return current && !isRemoteListing(current.id)
+      ? this.records.filter(
+          ({ id, category, status, readable }) =>
+            id !== current.id &&
+            category === current.category &&
+            status === 'Available' &&
+            readable !== false,
+        )
+      : [];
+  });
+  protected readonly trade = computed(() => {
+    const item = this.listing();
+    if (!item || item.type === 'Sale') return null;
+    const expires = Date.parse(item.tradeExpiresAt ?? '');
+    return {
+      wanted: item.wanted?.trim(),
+      expires: Number.isFinite(expires) ? expires : null,
+      active: item.status === 'Available' && expires > Math.max(this.clock(), Date.now()),
+    };
+  });
+  private readonly ownListing = computed(() => {
+    const listing = this.listing();
+    return listing?.ownerId
+      ? listing.ownerId === this.api.account()?.user.id
+      : listing?.isOwnListing;
+  });
+  protected readonly canBuy = computed(() => {
+    const item = this.item();
+    return item?.status === 'Available' && item.type !== 'Trade' && !this.ownListing();
+  });
+  protected readonly canTrade = computed(
+    () => this.trade()?.active && !this.tradeUnavailable() && !this.ownListing(),
+  );
   protected readonly inCart = computed(() => this.saved.cart().some(({ id }) => id === this.id()));
   protected readonly isFavorite = computed(() =>
     this.saved.favorites().some(({ id }) => id === this.id()),
   );
+
+  constructor() {
+    const initialTitle = this.title.getTitle();
+    inject(DestroyRef).onDestroy(() => this.title.setTitle(initialTitle));
+    effect(() => this.title.setTitle(`${this.item()?.title ?? 'Listing not found'} | Plata`));
+    effect((onCleanup) => {
+      const id = this.id();
+      if (!isRemoteListing(id)) return;
+      let current = true;
+      onCleanup(() => {
+        current = false;
+      });
+      this.listingLoading.set(true);
+      this.listingError.set('');
+      this.offerOpen.set(false);
+      void this.api.ready
+        .then(() => this.api.listing(id))
+        .then((listing) => {
+          if (current) this.remote.set(listing);
+        })
+        .catch(() => {
+          if (current) this.listingError.set('Could not load this listing.');
+        })
+        .finally(() => {
+          if (current) {
+            this.listingLoading.set(false);
+            this.loadedId.set(id);
+          }
+        });
+    });
+    effect(() => {
+      const intent = this.query().get('offer');
+      if (
+        this.listingLoading() ||
+        this.loadedId() !== this.id() ||
+        !this.api.account() ||
+        !isRemoteListing(this.id())
+      )
+        return;
+      if (intent === 'resume' || (intent === 'login' && this.canTrade())) this.offerOpen.set(true);
+      if (intent === 'login' && !this.canTrade())
+        this.listingError.set('This listing is no longer available for trade.');
+    });
+    effect((onCleanup) => {
+      const expires = this.trade()?.expires;
+      const browser = this.document.defaultView;
+      if (!expires || !browser || expires <= this.clock()) return;
+      const timer = browser.setTimeout(
+        () => this.clock.set(Date.now()),
+        Math.max(0, Math.min(expires - Date.now(), 2_147_483_647)),
+      );
+      onCleanup(() => browser.clearTimeout(timer));
+    });
+    afterRenderEffect(() => {
+      this.id();
+      const dialog = this.photoDialog()?.nativeElement;
+      if (dialog?.open) dialog.close();
+      const track = this.relatedTrack()?.nativeElement;
+      if (track) track.scrollLeft = 0;
+      const thumbnails = this.thumbnailTrack()?.nativeElement;
+      if (thumbnails) thumbnails.scrollLeft = 0;
+      const browser = this.document.defaultView;
+      if (browser?.scrollY) browser.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    afterRenderEffect((onCleanup) => {
+      this.related();
+      const track = this.relatedTrack()?.nativeElement;
+      if (!track) return;
+      this.updateRelatedPosition(track);
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => this.updateRelatedPosition(track));
+      observer.observe(track);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  protected addToCart(id: string): void {
+    this.cartError.set(
+      this.canBuy() && this.saved.add('cart', id, this.listing())
+        ? ''
+        : 'This listing is no longer available to add.',
+    );
+  }
+
+  protected async openOffer(): Promise<void> {
+    const id = this.id();
+    if (!isRemoteListing(id) || !this.canTrade()) return;
+    await this.api.ready;
+    if (id !== this.id() || !this.canTrade()) return;
+    if (!this.api.account()) {
+      this.registration.open({ opener: this.offerOpener()?.nativeElement, tradeListing: id });
+    } else {
+      this.offerOpen.set(true);
+    }
+  }
+
+  protected closeOffer(): void {
+    this.offerOpen.set(false);
+    this.offerOpener()?.nativeElement.focus({ preventScroll: true });
+    if (!this.offerOpener()) this.fallbackFocus()?.nativeElement.focus({ preventScroll: true });
+    if (this.query().has('offer')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { offer: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
+  protected updateUnavailableListing(listing: MarketplaceListing | undefined): void {
+    this.tradeUnavailable.set(true);
+    if (!listing) {
+      this.remote.set(undefined);
+      this.listingError.set('This listing is no longer available.');
+    } else {
+      this.remote.set({ ...listing, photos: this.remote()?.photos });
+    }
+  }
+
+  protected imageSource(...paths: (string | undefined)[]): string | undefined {
+    return paths.find((path) => path && !this.failedPhotos().has(path));
+  }
+
+  protected rejectImage(path: string): void {
+    this.failedPhotos.update((failed) => new Set(failed).add(path));
+  }
+
+  protected relatedTradeLabel(
+    listing: Extract<MarketplaceListing, { type: 'Trade' | 'Both' }>,
+  ): string {
+    this.clock();
+    const deadline = Date.parse(listing.tradeExpiresAt ?? '');
+    if (!Number.isFinite(deadline)) return 'Trade deadline unavailable';
+    if (deadline <= Date.now()) return 'Trade expired';
+    return listing.wanted?.trim() ? `Looking for ${listing.wanted.trim()}` : 'Open to offers';
+  }
+
+  protected openPhoto(dialog: HTMLDialogElement): void {
+    if (this.activePhoto() && !dialog.open) dialog.showModal();
+  }
+
+  protected restoreGalleryFocus(): void {
+    this.opener()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  protected stepPhoto(direction: -1 | 1): void {
+    const length = this.photos().length;
+    if (length > 1) this.selectedIndex.update((index) => (index + direction + length) % length);
+    const track = this.thumbnailTrack()?.nativeElement;
+    const selected = track?.children.item(this.selectedIndex()) as HTMLElement | null;
+    if (track && selected) {
+      const offset = selected.getBoundingClientRect().left - track.getBoundingClientRect().left;
+      track.scrollLeft +=
+        offset < 0 ? offset : Math.max(0, offset + selected.offsetWidth - track.clientWidth);
+    }
+  }
+
+  protected galleryKeys(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    this.stepPhoto(event.key === 'ArrowLeft' ? -1 : 1);
+  }
+
+  protected updateRelatedPosition(track: HTMLElement): void {
+    this.relatedPosition.set({
+      previous: track.scrollLeft > 1,
+      next: track.scrollLeft < track.scrollWidth - track.clientWidth - 1,
+    });
+  }
+
+  protected relatedKeys(event: KeyboardEvent, track: HTMLElement): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    this.slideRelated(event.key === 'ArrowLeft' ? -1 : 1, track);
+  }
+
+  protected slideRelated(direction: -1 | 1, track: HTMLElement): void {
+    const first = track.children.item(0)?.getBoundingClientRect();
+    const second = track.children.item(1)?.getBoundingClientRect();
+    if (!first || !second) return;
+    track.scrollBy({
+      left: (second.left - first.left) * direction,
+      behavior: this.document.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
+    });
+  }
 }

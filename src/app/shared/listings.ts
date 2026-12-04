@@ -12,27 +12,56 @@ export const categories = [
 
 export type CategoryId = (typeof categories)[number]['id'];
 
-interface Listing {
-  id: string;
-  title: string;
-  category: CategoryId;
-  publishedAt: string;
-  condition: string;
-  city: string;
-  status: 'Available' | 'Reserved' | 'Sold' | 'Completed';
+export interface ListingPhoto {
+  isCover?: boolean;
+  original_path?: string;
+  thumbnail_path?: string;
+  gallery_path?: string;
+  alt?: string;
 }
 
-type MarketplaceListing = Listing &
+interface ListingSeller {
+  name: string;
+  avatar?: string;
+  profilePath?: string;
+  rating?: number;
+  reviewCount?: number;
+}
+
+interface Listing {
+  id: string;
+  ownerId?: string;
+  title: string;
+  brand?: string;
+  model?: string;
+  category: CategoryId;
+  publishedAt: string;
+  condition?: string;
+  cosmeticCondition?: string;
+  functionalCondition?: string;
+  defects?: readonly string[];
+  description?: string;
+  photos?: readonly ListingPhoto[];
+  seller?: ListingSeller;
+  isOwnListing?: boolean;
+  readable?: boolean;
+  city: string;
+  status: 'Available' | 'Reserved' | 'Sold' | 'Completed' | 'Traded' | 'Archived';
+}
+
+export type MarketplaceListing = Listing &
   (
     | { type: 'Sale'; price: number }
-    | { type: 'Both'; price: number; wanted?: string }
-    | { type: 'Trade'; wanted?: string }
+    | { type: 'Both'; price: number; wanted?: string; tradeExpiresAt?: string }
+    | { type: 'Trade'; wanted?: string; tradeExpiresAt?: string }
   );
 
 export const listings: readonly MarketplaceListing[] = [
   {
     id: 'iphone-13',
     title: 'iPhone 13',
+    brand: 'Apple',
+    cosmeticCondition: 'Good',
     category: 'phones',
     price: 1050,
     condition: 'Good',
@@ -45,6 +74,7 @@ export const listings: readonly MarketplaceListing[] = [
   {
     id: 'macbook-air',
     title: 'MacBook Air',
+    brand: 'Apple',
     category: 'laptops',
     price: 1650,
     condition: 'Very good',
@@ -57,6 +87,8 @@ export const listings: readonly MarketplaceListing[] = [
   {
     id: 'philips-coffee-machine',
     title: 'Philips coffee machine',
+    brand: 'Philips',
+    cosmeticCondition: 'Good',
     category: 'home-appliances',
     price: 420,
     condition: 'Good',
@@ -79,8 +111,13 @@ export const listings: readonly MarketplaceListing[] = [
 ];
 
 const availableListings = listings
-  .filter((listing) => listing.status === 'Available')
+  .filter((listing) => listing.status === 'Available' && listing.readable !== false)
   .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
 export const saleListings = availableListings.filter((listing) => listing.type !== 'Trade');
 export const tradeListings = availableListings.filter((listing) => listing.type !== 'Sale');
+
+export const catalogTemplates = [
+  { id: 'catalog-preview-1', title: 'Catalog preview 1', type: 'Sale', status: 'Available' },
+  { id: 'catalog-preview-2', title: 'Catalog preview 2', type: 'Sale', status: 'Available' },
+] as const;

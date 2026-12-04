@@ -1,0 +1,207 @@
+.productCard {
+  position: relative;
+  isolation: isolate;
+}
+
+.productCard.isSaved .productLink {
+  filter: blur(5px);
+}
+
+.savedStatus {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #cdaaff;
+  pointer-events: none;
+}
+
+.savedStatus svg {
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 0 8px #ac71ff);
+}
+
+.savedStatus span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.productActions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.productActions button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #f5efff;
+  cursor: pointer;
+}
+
+.productActions svg {
+  width: 22px;
+  height: 22px;
+}
+
+.productActions button[aria-pressed='true'] {
+  color: #c6a8ff;
+}
+
+.actionLabel {
+  display: none;
+}
+
+@media (min-width: 1021px) and (hover: hover) and (pointer: fine) {
+  .productCard.isSaved:not(.showConfirmation):is(:hover, :has(:focus-visible)) .productLink {
+    filter: none;
+  }
+
+  .productCard:not(.showConfirmation):is(:hover, :has(:focus-visible)) .savedStatus {
+    opacity: 0;
+  }
+
+  .productCard:has(.productActions)::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: rgb(12 8 24 / 77%);
+    opacity: 0;
+    pointer-events: none;
+    content: '';
+  }
+
+  .productActions {
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    gap: 4px;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .productCard:not(.showConfirmation):is(:hover, :has(:focus-visible))::after,
+  .productCard:not(.showConfirmation):is(:hover, :has(:focus-visible)) .productActions {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .productActions button {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    translate: -50% -50%;
+    pointer-events: auto;
+  }
+
+  .productActions button:first-child {
+    left: calc(50% - 24px);
+  }
+
+  .productActions button:last-child {
+    left: calc(50% + 24px);
+  }
+
+  .productActions svg {
+    flex: none;
+    width: 27px;
+    height: 27px;
+  }
+
+  .productActions button:is(:hover, :focus-visible) svg {
+    color: #cdaaff;
+    filter: drop-shadow(0 0 8px #ac71ff);
+    transform: scale(1.45);
+  }
+
+  .productActions button:is(:hover, :focus-visible) {
+    z-index: 1;
+    left: 50%;
+    gap: 12px;
+    width: min(176px, 100%);
+  }
+
+  .actionLabel {
+    display: block;
+    max-width: 0;
+    color: #cdaaff;
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-shadow: 0 0 8px rgb(172 113 255 / 65%);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+  }
+
+  .favoriteLabel {
+    order: -1;
+    transform: translateX(6px);
+  }
+
+  .productActions button:is(:hover, :focus-visible) .actionLabel {
+    max-width: 128px;
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .productActions:has(button:is(:hover, :focus-visible)) button:not(:hover, :focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 1021px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .productCard {
+    --action-easing: cubic-bezier(0.2, 0.7, 0.25, 1);
+  }
+
+  .productCard::after,
+  .productActions,
+  .savedStatus {
+    transition:
+      opacity 240ms ease,
+      visibility 240ms;
+  }
+
+  .productActions button {
+    transition:
+      left 300ms var(--action-easing),
+      width 300ms var(--action-easing),
+      gap 300ms var(--action-easing),
+      opacity 180ms ease;
+  }
+
+  .productActions svg {
+    transition:
+      color 220ms ease,
+      filter 220ms ease,
+      transform 300ms var(--action-easing);
+  }
+
+  .actionLabel {
+    transition:
+      max-width 300ms var(--action-easing),
+      opacity 220ms ease,
+      transform 300ms var(--action-easing);
+  }
+}

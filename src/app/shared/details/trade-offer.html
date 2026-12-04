@@ -1,0 +1,124 @@
+<dialog
+  #dialog
+  aria-labelledby="trade-offer-title"
+  (cancel)="close($event)"
+  (close)="dismissed.emit()"
+>
+  <form (ngSubmit)="send()">
+    <h2 id="trade-offer-title">Make a trade offer</h2>
+    <section class="receive">
+      @if (displayTarget(); as item) {
+        @if (item.photos?.[0]?.thumbnail_path || item.photos?.[0]?.original_path; as image) {
+          <img [src]="image" alt="" />
+        }
+        <div>
+          <h3>You receive</h3>
+          <strong>{{ item.title }}</strong>
+          <p>{{ item.condition }}</p>
+          @if (item.type !== 'Sale' && item.wanted) {
+            <p>Looking for {{ item.wanted }}</p>
+          }
+        </div>
+      }
+    </section>
+
+    @if (!receipt()) {
+      <fieldset [disabled]="busy()">
+        <legend>You offer</legend>
+        @if (loading()) {
+          <p role="status">Loading your devices…</p>
+        } @else if (devices().length) {
+          <select
+            aria-label="Device to offer"
+            name="offered"
+            [ngModel]="draft().offered"
+            (ngModelChange)="edit('offered', $event)"
+            autofocus
+          >
+            <option value="">Choose a device</option>
+            @for (device of devices(); track device.id) {
+              <option [value]="device.id">
+                {{ device.title }} · {{ device.type }} · {{ device.condition }}
+              </option>
+            }
+          </select>
+        } @else {
+          <p>No eligible devices yet</p>
+        }
+        <button class="link" type="button" (click)="addDevice()">Add a device</button>
+      </fieldset>
+      <fieldset [disabled]="busy()">
+        <legend>Cash adjustment</legend>
+        <select
+          name="cashSide"
+          aria-label="Cash adjustment"
+          [ngModel]="draft().cashSide"
+          (ngModelChange)="edit('cashSide', $event)"
+        >
+          <option value="none">No extra cash</option>
+          <option value="mine">I add cash</option>
+          <option value="theirs">They add cash</option>
+        </select>
+        @if (draft().cashSide !== 'none') {
+          <label
+            >Amount (GEL)
+            <input
+              name="amount"
+              inputmode="decimal"
+              [ngModel]="draft().amount"
+              (ngModelChange)="edit('amount', $event)"
+              [attr.aria-invalid]="cash() === null"
+              aria-describedby="cash-hint"
+            />
+          </label>
+          <small id="cash-hint">Enter a positive amount with up to two decimal places.</small>
+        }
+      </fieldset>
+      <label
+        >Message to seller <small>(optional)</small>
+        <textarea
+          name="message"
+          rows="3"
+          maxlength="4000"
+          [disabled]="busy()"
+          [ngModel]="draft().message"
+          (ngModelChange)="edit('message', $event)"
+        ></textarea>
+      </label>
+      <section class="summary">
+        <h3>Offer summary</h3>
+        <p>{{ summary() }}</p>
+        @if (offered() && draft().cashSide === 'none') {
+          <p>No extra cash.</p>
+        }
+      </section>
+      @if (availabilityError()) {
+        <p role="status">{{ availabilityError() }}</p>
+      }
+    }
+
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <footer>
+      @if (receipt(); as sent) {
+        @if (error()) {
+          <button type="button" [disabled]="busy()" (click)="close()">Close</button>
+          <a routerLink="/chat" [queryParams]="{ conversation: sent.conversation, offer: sent.id }"
+            >Open conversation</a
+          >
+          <button type="button" class="primary" [disabled]="busy()" (click)="retryMessage()">
+            Retry message
+          </button>
+        } @else {
+          <p role="status">Offer sent.</p>
+        }
+      } @else {
+        <button type="button" [disabled]="busy()" (click)="close()">Cancel</button>
+        <button type="submit" class="primary" [disabled]="!canSend()">
+          {{ busy() ? 'Sending…' : 'Send offer' }}
+        </button>
+      }
+    </footer>
+  </form>
+</dialog>

@@ -12,6 +12,10 @@
     transform: translateY(0);
   }
 
+  :is(.featured, .sec4).scrollReveal > * {
+    transition-duration: 800ms;
+  }
+
   .categories.scrollReveal > * {
     filter: blur(10px);
     transition:

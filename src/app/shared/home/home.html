@@ -115,7 +115,7 @@
         <form role="search" (submit)="search($event, searchInput.value)">
           <label for="device-search">Search by brand or model</label>
           <div class="searchFields">
-            <input #searchInput id="device-search" type="search" placeholder="e.g. iPhone 13" />
+            <input #searchInput id="device-search" type="search" placeholder="Search products" />
             <button type="submit">Search</button>
           </div>
         </form>
@@ -125,7 +125,12 @@
   </section>
 
   @if (showBackToTop()) {
-    <button class="backToTop" type="button" aria-label="Back to top" (click)="scrollToTop(heroHeading)">
+    <button
+      class="backToTop"
+      type="button"
+      aria-label="Back to top"
+      (click)="scrollToTop(heroHeading)"
+    >
       <span aria-hidden="true">↑</span>
       <span class="backToTopLabel" aria-hidden="true">Back to top</span>
     </button>
@@ -165,7 +170,15 @@
 
   @for (shelf of productShelves; track shelf.id) {
     <section appScrollReveal class="productShelf" [attr.aria-labelledby]="'shelf-' + shelf.id">
-      <h2 [id]="'shelf-' + shelf.id">{{ shelf.title }}</h2>
+      <header class="featuredHeading">
+        <h2 [id]="'shelf-' + shelf.id">{{ shelf.title }}</h2>
+        <a
+          routerLink="/allproducts"
+          [queryParams]="{ category: shelf.id }"
+          [attr.aria-label]="'View all ' + shelf.title"
+          >View all</a
+        >
+      </header>
       <div class="shelfViewport" appShelfScroll aria-hidden="true">
         @for (copy of [0, 1, 2]; track copy) {
           @for (slot of shelfSlots; track slot) {
@@ -195,18 +208,17 @@
     </div>
   </aside>
 
-  <section class="featured listings" aria-labelledby="catalog-title">
+  <section appScrollReveal class="featured listings" aria-labelledby="catalog-title">
     <header class="featuredHeading">
       <h2 id="catalog-title">Latest listings</h2>
       <a routerLink="/allproducts">View all</a>
     </header>
-    <p class="demoLabel">Demo listings</p>
     <div class="listingGrid">
-      @for (listing of featuredListings; track listing.id) {
+      @for (listing of featuredListings; track listing.id; let index = $index) {
         <a
           class="listingCard"
           [routerLink]="['/details', listing.id]"
-          [attr.aria-label]="listing.title"
+          [attr.aria-label]="'Listing ' + (index + 1)"
         >
           <div class="listingImage">
             <div class="productImagePlaceholder" aria-hidden="true"></div>
@@ -223,26 +235,23 @@
     </div>
   </section>
 
-  <section class="featured trades" aria-labelledby="trades-title">
+  <section appScrollReveal class="featured trades" aria-labelledby="trades-title">
     <header class="featuredHeading">
       <h2 id="trades-title">Latest trade offers</h2>
       <a routerLink="/trade">Browse trades</a>
     </header>
-    <p class="demoLabel">Demo listings</p>
     <div class="tradeGrid">
-      @for (listing of featuredTrades; track listing.id) {
-        <a class="tradeCard" [routerLink]="['/details', listing.id]">
+      @for (listing of featuredTrades; track listing.id; let index = $index) {
+        <a
+          class="tradeCard"
+          [routerLink]="['/details', listing.id]"
+          [attr.aria-label]="'Trade offer ' + (index + 1)"
+        >
           <div class="productImagePlaceholder" aria-hidden="true"></div>
-          <div>
-            <h3>{{ listing.title }}</h3>
-            <p>{{ listing.condition }} · {{ listing.city }}</p>
-            @if (listing.wanted) {
-              <p>
-                Looking for <strong>{{ listing.wanted }}</strong>
-              </p>
-            } @else {
-              <p>Open to offers</p>
-            }
+          <div class="listingDetails" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
           </div>
         </a>
       } @empty {
@@ -253,7 +262,7 @@
     </div>
   </section>
 
-  <section class="sec4" aria-labelledby="sec4-title">
+  <section appScrollReveal class="sec4" aria-labelledby="sec4-title">
     <h2 id="sec4-title">How selling and trading work</h2>
 
     <div class="sec4Grid">
@@ -281,7 +290,7 @@
       </article>
     </div>
   </section>
-  <section class="featured listings market" aria-labelledby="market-title">
+  <section appScrollReveal class="featured listings market" aria-labelledby="market-title">
     <header class="featuredHeading">
       <h2 id="market-title">Market snapshot</h2>
       <a routerLink="/analytics">View market analytics</a>

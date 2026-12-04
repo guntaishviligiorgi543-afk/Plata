@@ -1,6 +1,14 @@
 /* You can add global styles to this file, and also import other style files */
 
-body:has(app-home) {
+html {
+  scrollbar-gutter: stable;
+}
+
+body:has(app-auth-dialog dialog[open]) {
+  overflow: hidden;
+}
+
+body:has(app-home, app-allproducts) {
   --home-background: #171426;
   background: var(--home-background);
 }
@@ -11,21 +19,44 @@ body:has(app-home) {
   box-shadow: inset 0 0 0 1px rgb(114 92 154 / 18%);
 }
 
+.productInfoPlaceholder {
+  display: grid;
+  gap: 8px;
+  max-width: 18rem;
+  padding-block: 12px;
+}
+
+.productInfoPlaceholder span {
+  width: 72%;
+  height: 8px;
+  border-radius: 999px;
+  background: #ddd5ef;
+}
+
+.productInfoPlaceholder span:nth-child(2) {
+  width: 46%;
+}
+
 @supports (animation-timeline: scroll()) {
-  body:has(app-home) app-header::before {
+  body:has(app-home, app-allproducts) app-header::before {
     content: '';
     position: absolute;
-    inset: 0 0 -24px;
+    inset: 0 0 var(--header-fade-bottom, -24px);
     z-index: -1;
     pointer-events: none;
     background: linear-gradient(
       to bottom,
-      var(--home-background) calc(100% - 54px),
+      var(--home-background) calc(100% - var(--header-fade-length, 54px)),
       transparent
     );
     animation: home-header-fade linear both;
     animation-timeline: scroll(root block);
     animation-range: 0px 40px;
+  }
+
+  body:has(app-allproducts) app-header {
+    --header-fade-bottom: -12px;
+    --header-fade-length: 64px;
   }
 }
 

@@ -1,0 +1,17 @@
+﻿main {
+  width: min(28rem, calc(100% - 2rem));
+  margin: 2rem auto;
+  padding: 1.5rem;
+  border-radius: 24px;
+  background: #302443;
+  color: white;
+}
+button {
+  font: inherit;
+  padding: 0.7rem;
+  border: 1px solid #a08bbf;
+  border-radius: 10px;
+  background: #d9c2ff;
+  color: #211532;
+  cursor: pointer;
+}

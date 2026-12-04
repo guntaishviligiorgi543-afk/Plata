@@ -1,0 +1,219 @@
+.action,
+.relatedArrows button,
+.dialogClose {
+  display: inline-grid;
+  box-sizing: border-box;
+  min-height: 44px;
+  place-items: center;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 9%);
+  color: var(--ink);
+  font:
+    700 0.875rem Helvetica,
+    Arial,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.action.primary,
+.dialogClose {
+  background: #6243b8;
+}
+.action:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.action:not(:disabled):hover,
+.relatedArrows button:hover,
+.dialogClose:hover {
+  filter: brightness(1.18);
+}
+.actions > .action {
+  margin-top: 12px;
+}
+.missing .action {
+  margin-top: 10px;
+}
+
+@media (max-width: 480px) {
+  .actionRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions > .action {
+    width: 100%;
+  }
+}
+
+.infoTemplate {
+  display: grid;
+  min-width: 0;
+  gap: clamp(14px, 2.2vw, 22px);
+}
+
+.templateHeading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.templateLine,
+.templateAvatar {
+  display: block;
+  width: min(100%, var(--line-width, 100%));
+  height: 10px;
+  margin: 6px 0 0;
+  border-radius: 999px;
+  background: #d6c7f3;
+}
+
+.templateModel {
+  --line-width: 83%;
+  height: clamp(24px, 4vw, 40px);
+  margin: 0;
+}
+
+.templatePrice {
+  --line-width: 84px;
+}
+.templateLocation {
+  --line-width: 64px;
+}
+.templateCosmetic {
+  --line-width: 82px;
+}
+.templateFunctional {
+  --line-width: 112px;
+}
+.templateDefects {
+  --line-width: 148px;
+}
+.templateWanted {
+  --line-width: 118px;
+}
+.templateDeadline {
+  --line-width: 70px;
+}
+.templateSellerName {
+  --line-width: 78px;
+}
+
+.templateFacts,
+.templateConditions,
+.templateTrade {
+  margin: 0;
+}
+
+.templateFacts,
+.templateTrade,
+.templateActions,
+.templateFooter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.templateFacts dt,
+.templateTrade dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.templateConditions {
+  display: grid;
+  gap: 10px;
+}
+
+.templateConditions > div {
+  display: grid;
+  grid-template-columns: minmax(0, 190px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.templateConditions dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.templateConditions svg {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  color: #d6c7f3;
+}
+
+.templateConditions dd {
+  margin-top: 0;
+}
+
+.templateTrade {
+  padding: 12px;
+  border: 1px solid rgb(177 228 205 / 25%);
+  border-radius: 14px;
+  background: rgb(177 228 205 / 15%);
+  color: #e5f8ef;
+}
+
+.infoTemplate .action {
+  min-width: 0;
+  border-radius: 14px;
+  text-align: center;
+  opacity: 1;
+}
+
+.infoTemplate .templateCart {
+  background: linear-gradient(145deg, #7551c6, #482881);
+  color: white;
+}
+
+.infoTemplate .templateOffer {
+  background: linear-gradient(145deg, #d8f4e7, #a9dec5);
+  color: #194e3b;
+}
+
+.templateFooter {
+  align-items: center;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.templateSeller {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.templateSeller > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.templateAvatar {
+  flex: 0 0 42px;
+  height: 42px;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .templateActions,
+  .templateFooter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .templateConditions > div {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+}

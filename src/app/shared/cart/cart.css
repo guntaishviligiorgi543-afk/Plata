@@ -1,0 +1,46 @@
+:host {
+  display: block;
+  font-family: Helvetica, Arial, sans-serif;
+}
+main {
+  width: min(90%, 740px);
+  margin: 16px auto 48px;
+  padding: clamp(14px, 3vw, 26px);
+  box-sizing: border-box;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #25213a, #373052);
+  color: #f5efff;
+}
+h1 {
+  font-family: 'Luckiest Guy', cursive;
+  font-weight: 400;
+}
+a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgb(224 212 255 / 24%);
+  border-radius: 14px;
+}
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #6243b8;
+  color: white;
+  cursor: pointer;
+}

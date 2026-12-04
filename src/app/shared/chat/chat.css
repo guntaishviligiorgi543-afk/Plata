@@ -1,0 +1,27 @@
+main {
+  width: min(45rem, calc(100% - 2rem));
+  margin: 2rem auto;
+}
+section {
+  background: #302443;
+  border: 1px solid #8069a6;
+  border-radius: 18px;
+  padding: 1rem;
+  color: white;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.highlight {
+  border-color: #d9c2ff;
+}
+a {
+  color: inherit;
+}
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  background: #d9c2ff;
+  color: #211532;
+}

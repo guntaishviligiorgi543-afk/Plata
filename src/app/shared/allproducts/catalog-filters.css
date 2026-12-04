@@ -1,0 +1,163 @@
+@media (min-width: 721px) {
+  .filterColumn {
+    align-self: stretch;
+  }
+
+  .filterPanel {
+    --filter-top: calc(var(--catalog-header-height, 0px) + 12px);
+    position: sticky;
+    top: var(--filter-top);
+    z-index: 2;
+    box-sizing: border-box;
+    height: calc(100dvh - var(--filter-top));
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior-y: contain;
+  }
+}
+
+.filterPanel {
+  background: linear-gradient(145deg, rgb(59 47 86 / 92%), rgb(34 29 58 / 88%));
+  backdrop-filter: blur(16px);
+  border-radius: 26px;
+}
+
+.filterPanel h2 {
+  margin: 0 0 16px;
+  font-size: 1.2rem;
+}
+
+.filterPanel form {
+  display: grid;
+  gap: 14px;
+}
+
+.filterGroup {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--catalog-border);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 5%);
+}
+
+.filterPanel label,
+.filterPanel legend {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.filterPanel select,
+.filterPanel input[type='text'],
+.catalogSort select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgb(224 212 255 / 42%);
+  border-radius: 12px;
+  background: #f5efff;
+  color: #242348;
+  font: inherit;
+}
+
+.filterPanel fieldset {
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.filterPanel legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.priceFields {
+  display: grid;
+  gap: 8px;
+}
+
+.priceField {
+  display: grid;
+  gap: 4px;
+}
+
+.filterError {
+  margin: 0;
+  color: #ffbfd2;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.filterPanel input[aria-invalid='true'] {
+  border-color: #da6d90;
+}
+
+.tradeFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tradeFilter input {
+  width: 18px;
+  height: 18px;
+  accent-color: #b195ff;
+}
+
+.catalogSort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.catalogSort select {
+  width: auto;
+  max-width: 100%;
+}
+
+.catalogDemo {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  color: #e2d8fa;
+  font-size: 0.85rem;
+}
+
+.filterChips {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filterChips li {
+  max-width: 100%;
+}
+
+.filterChips button {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--catalog-border);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.filterPanel .applyFilters {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .filterPanel .applyFilters {
+    display: inline-flex;
+  }
+}

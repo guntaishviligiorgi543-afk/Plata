@@ -1,31 +1,344 @@
-<main>
-  @if (listing(); as device) {
-    <h1>{{ device.title }}</h1>
-    <p>Demo listings</p>
-    <div class="productImagePlaceholder" aria-hidden="true"></div>
-    @if (device.type !== 'Trade') {
-      <p>
-        <strong>{{ device.price | number }} GEL</strong>
-      </p>
-    }
-    <p>{{ device.condition }} · {{ device.city }}</p>
-    @if (device.type !== 'Sale') {
-      <p>{{ device.wanted ? 'Looking for ' + device.wanted : 'Open to offers' }}</p>
-    }
-    @if (device.status === 'Available') {
-      <div class="listingActions">
-        @if (device.type !== 'Trade') {
-          <button type="button" (click)="saved.toggle('cart', device.id)">
-            {{ inCart() ? 'Remove from cart' : 'Add to cart' }}
+<main class="details">
+  @if (item(); as item) {
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a routerLink="/home">Home</a><span aria-hidden="true">/</span>
+      <a [routerLink]="returnUrl()">Back to listings</a><span aria-hidden="true">/</span>
+      @if (category(); as category) {
+        <a routerLink="/allproducts" [queryParams]="{ category: category.id }">{{
+          category.title
+        }}</a>
+        <span aria-hidden="true">/</span>
+      }
+      <span aria-current="page">{{ item.title }}</span>
+    </nav>
+
+    <div class="detailsGrid">
+      <section class="gallery" aria-label="Product photos">
+        @let photo = activePhoto();
+        @let mainImage =
+          imageSource(photo?.gallery_path, photo?.original_path, photo?.thumbnail_path);
+        @if (mainImage) {
+          <button
+            #photoOpener
+            class="photoFrame photoButton"
+            type="button"
+            (click)="openPhoto(photoDialog)"
+            aria-label="Enlarge product photo"
+            aria-haspopup="dialog"
+          >
+            <img
+              [src]="mainImage"
+              [alt]="photo?.alt ?? item.title"
+              (error)="rejectImage(mainImage)"
+            />
+            <span class="zoomLabel" aria-hidden="true">Enlarge photo</span>
           </button>
+        } @else {
+          <div class="photoFrame noPhoto photoPlaceholder"><span>No photo</span></div>
         }
-        <button type="button" (click)="saved.toggle('favorites', device.id)">
-          {{ isFavorite() ? 'Remove from favorites' : 'Add to favorites' }}
-        </button>
-      </div>
+        @if (photos().length > 1) {
+          <div #thumbnailTrack class="thumbnailTrack" aria-label="Choose a photo">
+            @for (photo of photos(); track $index) {
+              @let thumbnail =
+                imageSource(photo.thumbnail_path, photo.original_path, photo.gallery_path);
+              <button
+                type="button"
+                [attr.aria-label]="'Show photo ' + ($index + 1)"
+                [attr.aria-pressed]="selectedIndex() === $index"
+                (click)="selectedIndex.set($index)"
+              >
+                @if (thumbnail) {
+                  <img [src]="thumbnail" alt="" loading="lazy" (error)="rejectImage(thumbnail)" />
+                } @else {
+                  <span>No photo</span>
+                }
+              </button>
+            }
+          </div>
+          <div class="thumbnailArrows">
+            <button
+              class="action secondary"
+              type="button"
+              aria-label="Previous thumbnail"
+              (click)="stepPhoto(-1)"
+            >
+              ←
+            </button>
+            <button
+              class="action secondary"
+              type="button"
+              aria-label="Next thumbnail"
+              (click)="stepPhoto(1)"
+            >
+              →
+            </button>
+          </div>
+        } @else if (!photos().length) {
+          <div class="thumbnailTrack" aria-hidden="true">
+            @for (slot of [0, 1, 2]; track slot) {
+              <span class="thumbnailPlaceholder photoPlaceholder"></span>
+            }
+          </div>
+        }
+        <dialog
+          #photoDialog
+          class="photoDialog"
+          aria-label="Enlarged product photo"
+          (keydown)="galleryKeys($event)"
+          (close)="restoreGalleryFocus()"
+        >
+          <div class="dialogActions">
+            <button class="dialogClose" type="button" autofocus (click)="photoDialog.close()">
+              Close
+            </button>
+            @if (photos().length > 1) {
+              <button class="dialogClose" type="button" (click)="stepPhoto(-1)">
+                Previous photo
+              </button>
+              <button class="dialogClose" type="button" (click)="stepPhoto(1)">Next photo</button>
+            }
+          </div>
+          @if (photoDialog.open) {
+            @let full =
+              imageSource(photo?.original_path, photo?.gallery_path, photo?.thumbnail_path);
+            @if (full) {
+              <img [src]="full" [alt]="photo?.alt ?? item.title" (error)="rejectImage(full)" />
+            } @else {
+              <div class="photoFrame noPhoto">No photo</div>
+            }
+          }
+        </dialog>
+      </section>
+
+      @if (listing(); as listing) {
+        <article class="listingPanel" aria-labelledby="listing-title">
+          <h1 id="listing-title" #fallbackFocus tabindex="-1">{{ listing.title }}</h1>
+          @if (listing.type !== 'Trade') {
+            <p>{{ listing.price | number: '1.0-2' }} GEL</p>
+          }
+          <p>{{ listing.city }} · {{ listing.status }}</p>
+          <dl>
+            @if (listing.cosmeticCondition || listing.condition) {
+              <dt>Cosmetic condition</dt>
+              <dd>{{ listing.cosmeticCondition || listing.condition }}</dd>
+            }
+            @if (listing.functionalCondition) {
+              <dt>Functional condition</dt>
+              <dd>{{ listing.functionalCondition }}</dd>
+            }
+            @for (defect of listing.defects; track $index) {
+              <dt>Known defects</dt>
+              <dd>{{ defect }}</dd>
+            }
+            @if (trade(); as trade) {
+              <dt>Looking for</dt>
+              <dd>{{ trade.wanted || 'Open to offers' }}</dd>
+              @if (trade.expires && !trade.active && listing.status === 'Available') {
+                <dt>Trade status</dt>
+                <dd>Trade expired</dd>
+              }
+            }
+          </dl>
+          @if (listing.description) {
+            <p>{{ listing.description }}</p>
+          }
+          @if (listing.seller) {
+            <p>Seller · {{ listing.seller.name }}</p>
+          }
+          <div class="actions">
+            @if (canBuy()) {
+              <button
+                class="action primary"
+                type="button"
+                [disabled]="inCart()"
+                (click)="addToCart(listing.id)"
+              >
+                {{ inCart() ? 'In cart' : 'Add to cart' }}
+              </button>
+            }
+            @if (canTrade() && listing.ownerId) {
+              <button
+                #offerOpener
+                class="action primary"
+                type="button"
+                aria-haspopup="dialog"
+                (click)="openOffer()"
+              >
+                Make a trade offer
+              </button>
+            }
+          </div>
+          @if (cartError()) {
+            <p role="alert">{{ cartError() }}</p>
+          }
+          @if (listingError()) {
+            <p role="status">{{ listingError() }}</p>
+          }
+        </article>
+      } @else {
+        <article class="listingPanel infoTemplate" aria-labelledby="listing-template-title">
+          <h1 id="listing-template-title" class="templateHeading">Listing details</h1>
+          <span class="templateLine templateModel" aria-hidden="true"></span>
+
+          <dl class="templateFacts">
+            <div>
+              <dt>Price</dt>
+              <dd class="templateLine templatePrice" aria-hidden="true"></dd>
+            </div>
+            <div>
+              <dt>Location</dt>
+              <dd class="templateLine templateLocation" aria-hidden="true"></dd>
+            </div>
+          </dl>
+
+          <dl class="templateConditions">
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                  <path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z" />
+                </svg>
+                Cosmetic condition
+              </dt>
+              <dd class="templateLine templateCosmetic" aria-hidden="true"></dd>
+            </div>
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3" />
+                  <path d="m7 12 3 3 7-7" />
+                </svg>
+                Functional condition
+              </dt>
+              <dd class="templateLine templateFunctional" aria-hidden="true"></dd>
+            </div>
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v6m0 3v1" />
+                </svg>
+                Known defects
+              </dt>
+              <dd class="templateLine templateDefects" aria-hidden="true"></dd>
+            </div>
+          </dl>
+
+          <dl class="templateTrade">
+            <div>
+              <dt>Looking for</dt>
+              <dd class="templateLine templateWanted" aria-hidden="true"></dd>
+            </div>
+            <div>
+              <dt>Trade ends</dt>
+              <dd class="templateLine templateDeadline" aria-hidden="true"></dd>
+            </div>
+          </dl>
+
+          <div class="templateActions">
+            <button class="action templateCart" type="button" disabled>Add to cart</button>
+            <button class="action templateOffer" type="button" disabled>Make a trade offer</button>
+          </div>
+
+          <div class="templateFooter">
+            <button class="action templateMessage" type="button" disabled>Message seller</button>
+            <div class="templateSeller">
+              <span class="templateAvatar" aria-hidden="true"></span>
+              <div>
+                <h2>Seller</h2>
+                <span class="templateLine templateSellerName" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (related().length || preview()) {
+      <section class="relatedPanel" aria-labelledby="related-title">
+        <h2 id="related-title">Related listings</h2>
+        <ul
+          #relatedTrack
+          class="relatedTrack"
+          tabindex="0"
+          aria-label="Related listings carousel"
+          (keydown)="relatedKeys($event, relatedTrack)"
+          (scroll)="updateRelatedPosition(relatedTrack)"
+        >
+          @for (other of related(); track other.id) {
+            @let photo = other.photos?.find(isCoverPhoto) ?? other.photos?.[0];
+            @let image =
+              imageSource(photo?.thumbnail_path, photo?.original_path, photo?.gallery_path);
+            <li>
+              <a
+                class="relatedCard"
+                [routerLink]="['/details', other.id]"
+                [state]="{ returnTo: returnPath() }"
+              >
+                <div class="relatedPhoto">
+                  @if (image) {
+                    <img [src]="image" alt="" loading="lazy" (error)="rejectImage(image)" />
+                  } @else {
+                    <span>No photo</span>
+                  }
+                </div>
+                <h3>{{ other.title }}</h3>
+                @if (other.type !== 'Trade') {
+                  <p>{{ other.price | number: '1.0-2' }} GEL</p>
+                }
+                @if (other.type !== 'Sale') {
+                  <p>{{ relatedTradeLabel(other) }}</p>
+                }
+              </a>
+            </li>
+          } @empty {
+            @for (slot of [0, 1, 2]; track slot) {
+              <li aria-hidden="true">
+                <div class="relatedCard">
+                  <div class="relatedPhoto photoPlaceholder"></div>
+                  <div class="productInfoPlaceholder"><span></span><span></span></div>
+                </div>
+              </li>
+            }
+          }
+        </ul>
+        @if (related().length !== 1) {
+          <div class="relatedArrows">
+            <button
+              type="button"
+              aria-label="Previous related listing"
+              [disabled]="!relatedPosition().previous"
+              (click)="slideRelated(-1, relatedTrack)"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Next related listing"
+              [disabled]="!relatedPosition().next"
+              (click)="slideRelated(1, relatedTrack)"
+            >
+              →
+            </button>
+          </div>
+        }
+      </section>
     }
   } @else {
-    <h1>{{ id() ? 'Listing not found' : 'Listing details' }}</h1>
+    <section class="listingPanel missing">
+      <h1 #fallbackFocus tabindex="-1">
+        {{ listingLoading() ? 'Loading listing…' : listingError() || 'Listing unavailable' }}
+      </h1>
+      <a class="action primary" [routerLink]="returnUrl()">Back to listings</a>
+    </section>
   }
-  <a routerLink="/allproducts">Browse listings</a>
 </main>
+@if (offerOpen()) {
+  @if (id(); as targetId) {
+    <app-trade-offer
+      [targetId]="targetId"
+      [target]="listing()"
+      (dismissed)="closeOffer()"
+      (targetUnavailable)="updateUnavailableListing($event)"
+    />
+  }
+}

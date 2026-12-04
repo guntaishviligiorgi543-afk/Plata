@@ -1,0 +1,490 @@
+import { Injectable, signal } from '@angular/core';
+import type { Session } from '@supabase/supabase-js';
+import { CategoryId, MarketplaceListing } from './listings';
+
+const projectUrl = 'https://mggrqoqjtrcwvsmtmmjt.supabase.co';
+const publishableKey = 'sb_publishable_LGGrqQ0tQzhulvWerAo0uw_2OCS1ueB';
+const connect = async (registration = false) =>
+  (await import('@supabase/supabase-js')).createClient(
+    projectUrl,
+    publishableKey,
+    registration
+      ? {
+          auth: {
+            storageKey: `plata-registration-${crypto.randomUUID()}`,
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+          },
+        }
+      : undefined,
+  );
+const bucket = 'listing-images';
+const selection = '*, profiles!listings_owner_id_fkey(display_name), listing_images(*)';
+const statuses = {
+  active: 'Available',
+  reserved: 'Reserved',
+  sold: 'Sold',
+  traded: 'Traded',
+  archived: 'Archived',
+} as const;
+const labels: Record<string, string> = {
+  like_new: 'Like new',
+  good: 'Good',
+  fair: 'Fair',
+  fully_working: 'Fully working',
+  partially_working: 'Partially working',
+  for_parts: 'Not working / For parts',
+  untested: 'Untested',
+};
+
+export interface ListingInput {
+  category_slug: string;
+  title: string;
+  brand: string;
+  model: string;
+  city: string;
+  cosmetic_condition: string;
+  functional_condition: string;
+  defect_notes: string | null;
+  description: string;
+  listing_type: string;
+  price_tetri: number | null;
+  wanted_device: string | null;
+  trade_duration_days: number | null;
+}
+
+interface ListingRow extends ListingInput {
+  id: string;
+  owner_id: string;
+  status: keyof typeof statuses;
+  published_at: string;
+  trade_expires_at: string | null;
+  profiles: { display_name: string } | null;
+  listing_images: {
+    position: number;
+    object_path: string;
+    gallery_path: string | null;
+    thumbnail_path: string | null;
+  }[];
+}
+
+export interface OfferReceipt {
+  id: string;
+  conversation: string;
+}
+
+export function marketplaceError(error: unknown, fallback: string): string {
+  return error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string'
+    ? error.message
+    : fallback;
+}
+
+export function isRemoteListing(id: string | null): id is string {
+  return !!id && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
+}
+
+@Injectable({ providedIn: 'root' })
+export class MarketplaceClient {
+  private readonly client = connect();
+  private registration?: ReturnType<typeof connect>;
+  private pendingRegistration?: { email: string; userId: string };
+  private readonly session = signal<Session | null>(null);
+  readonly account = this.session.asReadonly();
+  readonly oauthError = signal(
+    new URLSearchParams(globalThis.location?.hash.slice(1)).has('error'),
+  );
+  readonly ready = this.client.then(async (client) => {
+    client.auth.onAuthStateChange((_event, session) => this.session.set(session));
+    const { data } = await client.auth.getSession();
+    this.session.set(data.session);
+  });
+
+  async signIn(email: string, password: string): Promise<void> {
+    const client = await connect(true);
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    const completion = await client.rpc('complete_registration');
+    if (completion.error) throw completion.error;
+    await this.useSession(data.session);
+  }
+
+  async startRegistration(email: string, firstName: string, lastName: string): Promise<void> {
+    const client = await (this.registration ??= connect(true));
+    const { data, error } = await client.auth.signUp({
+      email,
+      password: `Aa1!${crypto.randomUUID()}`,
+      options: {
+        data: {
+          first_name: firstName,
+          last_name: lastName,
+          full_name: `${firstName} ${lastName}`,
+          plata_pending_registration: true,
+        },
+      },
+    });
+    if (error) throw error;
+    if (data.session || !data.user) throw new Error('Email verification is unavailable right now.');
+    if (client === (await this.registration))
+      this.pendingRegistration = { email, userId: data.user.id };
+  }
+
+  async resendRegistrationCode(email: string): Promise<void> {
+    const client = await (this.registration ??= connect(true));
+    const { error } = await client.auth.resend({ type: 'signup', email });
+    if (error) throw error;
+  }
+
+  async verifyRegistration(email: string, code: string): Promise<void> {
+    const pending = this.pendingRegistration;
+    if (pending?.email !== email) throw new Error('Request a verification code first.');
+    const client = await (this.registration ??= connect(true));
+    const { data, error } = await client.auth.verifyOtp({ email, token: code, type: 'signup' });
+    if (error) throw error;
+    if (!data.session || data.user?.id !== pending.userId)
+      throw new Error('This code cannot be used to register.');
+  }
+
+  async saveRegistrationPassword(password: string): Promise<void> {
+    const client = await this.registrationClient();
+    const { error } = await client.auth.updateUser({ password });
+    if (error) {
+      const saved = await client.rpc('registration_password_saved');
+      if (saved.data !== true) throw error;
+    }
+  }
+
+  async completeRegistration(): Promise<void> {
+    const client = await this.registrationClient();
+    const { error } = await client.rpc('complete_registration');
+    if (error) throw error;
+    const { data } = await client.auth.getSession();
+    await this.useSession(data.session);
+    if (client === (await this.registration)) this.clearRegistration();
+  }
+
+  clearRegistration(): void {
+    this.registration = undefined;
+    this.pendingRegistration = undefined;
+  }
+
+  private async registrationClient() {
+    const pending = this.pendingRegistration;
+    const client = await this.registration;
+    if (!client || !pending) throw new Error('Verify your email to continue.');
+    const { data } = await client.auth.getSession();
+    if (data.session?.user.id !== pending.userId) throw new Error('Verify your email to continue.');
+    return client;
+  }
+
+  private async useSession(session: Session | null): Promise<void> {
+    if (!session) throw new Error('Could not start your session.');
+    const client = await this.client;
+    const { error } = await client.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    if (error) throw error;
+  }
+
+  async signInWithGoogle(redirectTo: string): Promise<void> {
+    const settings = await fetch(`${projectUrl}/auth/v1/settings`, {
+      headers: { apikey: publishableKey },
+    });
+    if (!settings.ok) throw new Error('Google sign-in is unavailable right now.');
+    const { external } = await settings.json();
+    if (external?.google !== true) throw new Error('Google sign-in is currently unavailable.');
+    const client = await this.client;
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
+    if (error) throw error;
+  }
+
+  async signOut(): Promise<void> {
+    const client = await this.client;
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+  }
+
+  async listing(id: string, includePhotos = true): Promise<MarketplaceListing | undefined> {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('listings')
+      .select(selection)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.published_at
+      ? (await this.mapListings([data as ListingRow], includePhotos))[0]
+      : undefined;
+  }
+
+  async tradeListings(): Promise<MarketplaceListing[]> {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('listings')
+      .select(selection)
+      .eq('status', 'active')
+      .in('listing_type', ['trade', 'both'])
+      .gt('trade_expires_at', new Date().toISOString())
+      .order('published_at', { ascending: false });
+    if (error) throw error;
+    return this.mapListings(data as ListingRow[]);
+  }
+
+  async eligibleDevices(user: string): Promise<MarketplaceListing[]> {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('listings')
+      .select(selection)
+      .eq('owner_id', user)
+      .eq('status', 'active')
+      .not('published_at', 'is', null)
+      .order('published_at', { ascending: false });
+    if (error) throw error;
+    return this.mapListings(data as ListingRow[], false);
+  }
+
+  async stageListing(id: string, user: string, input: ListingInput): Promise<boolean> {
+    const client = await this.client;
+    await this.ensureProfile(user);
+    const existing = await client.from('listings').select('status').eq('id', id).maybeSingle();
+    if (existing.error) throw existing.error;
+    if (existing.data?.status === 'active') return false;
+    const { error } = await client.from('listings').upsert({ id, owner_id: user, ...input });
+    if (error) throw error;
+    return true;
+  }
+
+  async publish(
+    id: string,
+    user: string,
+    photos: readonly { file: File; objectName: string; outputFormat: string }[],
+  ): Promise<void> {
+    const client = await this.client;
+    const storage = client.storage.from(bucket);
+    const images = [];
+    for (const [position, photo] of photos.entries()) {
+      const object_path = `${user}/${id}/${photo.objectName}`;
+      const { error } = await storage.upload(object_path, photo.file, {
+        contentType: photo.file.type,
+      });
+      if (error && !(await storage.exists(object_path)).data) throw error;
+      images.push({ listing_id: id, position, object_path, output_format: photo.outputFormat });
+    }
+    const removed = await client.from('listing_images').delete().eq('listing_id', id);
+    if (removed.error) throw removed.error;
+    const inserted = await client.from('listing_images').insert(images);
+    if (inserted.error) throw inserted.error;
+    const { data, error } = await client.rpc('publish_listing', { p_listing_id: id });
+    if (error) throw error;
+    if (data?.id !== id) throw new Error('Publishing could not be confirmed.');
+  }
+
+  async conversation(listing: string, user: string, owner: string): Promise<string> {
+    const client = await this.client;
+    await this.ensureProfile(user);
+    const lookup = () =>
+      client
+        .from('conversations')
+        .select('id')
+        .eq('listing_id', listing)
+        .eq('initiator_id', user)
+        .maybeSingle();
+    const existing = await lookup();
+    if (existing.error) throw existing.error;
+    if (existing.data) return existing.data.id;
+    const created = await client
+      .from('conversations')
+      .insert({ listing_id: listing, initiator_id: user, owner_id: owner })
+      .select('id')
+      .single();
+    if (!created.error) return created.data.id;
+    const recovered = await lookup();
+    if (recovered.data) return recovered.data.id;
+    throw created.error;
+  }
+
+  async sendOffer(
+    conversation: string,
+    offered: string,
+    cash: number,
+    payer: string | null,
+  ): Promise<OfferReceipt> {
+    const client = await this.client;
+    const recover = async (): Promise<OfferReceipt | undefined> => {
+      const { data, error } = await client
+        .from('trade_offers')
+        .select('id, trade_offer_revisions(revision, cash_tetri, cash_payer_id)')
+        .eq('conversation_id', conversation)
+        .eq('offered_id', offered)
+        .eq('status', 'pending')
+        .gt('response_deadline', new Date().toISOString());
+      if (error) throw error;
+      for (const offer of data) {
+        const terms = offer.trade_offer_revisions;
+        if (
+          terms.length === 1 &&
+          terms[0].revision === 1 &&
+          Number(terms[0].cash_tetri) === cash &&
+          terms[0].cash_payer_id === payer
+        ) {
+          return { id: offer.id, conversation };
+        }
+      }
+      return undefined;
+    };
+    const existing = await recover();
+    if (existing) return existing;
+    const { data, error } = await client.rpc('send_trade_offer', {
+      p_conversation: conversation,
+      p_offered: offered,
+      p_cash: cash,
+      p_payer: payer,
+    });
+    if (typeof data === 'string' && isRemoteListing(data)) return { id: data, conversation };
+    const confirmed = await recover();
+    if (confirmed) return confirmed;
+    throw error ?? new Error('The server did not confirm the offer.');
+  }
+
+  async sendMessage(id: string, conversation: string, user: string, body: string): Promise<void> {
+    const client = await this.client;
+    const previous = await client.from('messages').select('id').eq('id', id).maybeSingle();
+    if (previous.error) throw previous.error;
+    if (previous.data) return;
+    const { error } = await client.from('messages').insert({
+      id,
+      conversation_id: conversation,
+      sender_id: user,
+      body,
+    });
+    if (error && error.code !== '23505') throw error;
+  }
+
+  async thread(id: string) {
+    const client = await this.client;
+    const result = await client
+      .from('conversations')
+      .select(
+        `
+      id, listing_id, listings!conversations_listing_id_fkey(title),
+      trade_offers(id, requested_id, offered_id, status,
+        offered:listings!trade_offers_offered_id_fkey(title),
+        trade_offer_revisions(revision, cash_tetri, cash_payer_id, author_id)),
+      messages(id, sender_id, body, created_at)
+    `,
+      )
+      .eq('id', id)
+      .order('revision', { referencedTable: 'trade_offers.trade_offer_revisions' })
+      .order('created_at', { referencedTable: 'messages' })
+      .single();
+    if (result.error) throw result.error;
+    return result.data;
+  }
+
+  async conversations() {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('conversations')
+      .select('id, listing_id, listings!conversations_listing_id_fkey(title)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data;
+  }
+
+  async acceptOffer(id: string, revision: number): Promise<void> {
+    const client = await this.client;
+    const { error } = await client.rpc('accept_trade_offer', { p_offer: id, p_revision: revision });
+    if (error) throw error;
+  }
+
+  async ensureProfile(user: string): Promise<void> {
+    const client = await this.client;
+    const account = this.account()?.user;
+    if (account?.id !== user) throw new Error('Sign in again to continue.');
+    const { error } = await client.from('profiles').upsert(
+      {
+        id: user,
+        display_name: (
+          (typeof account.user_metadata['full_name'] === 'string' &&
+            account.user_metadata['full_name'].trim()) ||
+          account.email?.split('@')[0] ||
+          'Plata member'
+        ).slice(0, 80),
+      },
+      { ignoreDuplicates: true },
+    );
+    if (error) throw error;
+  }
+
+  private async mapListings(
+    rows: ListingRow[],
+    includePhotos = true,
+  ): Promise<MarketplaceListing[]> {
+    const paths = includePhotos
+      ? [
+          ...new Set(
+            rows.flatMap(({ listing_images }) =>
+              listing_images.flatMap((photo) =>
+                [photo.object_path, photo.gallery_path, photo.thumbnail_path].filter(
+                  (path): path is string => !!path,
+                ),
+              ),
+            ),
+          ),
+        ]
+      : [];
+    const urls = new Map<string, string>();
+    if (paths.length) {
+      const client = await this.client;
+      const { data } = await client.storage.from(bucket).createSignedUrls(paths, 3600);
+      for (const photo of data ?? []) {
+        if (photo.path && photo.signedUrl) urls.set(photo.path, photo.signedUrl);
+      }
+    }
+    return rows.map((row): MarketplaceListing => {
+      const listing = {
+        id: row.id,
+        ownerId: row.owner_id,
+        isOwnListing: row.owner_id === this.account()?.user.id,
+        title: row.title,
+        brand: row.brand,
+        model: row.model,
+        city: row.city,
+        category: row.category_slug as CategoryId,
+        publishedAt: row.published_at,
+        status: statuses[row.status],
+        description: row.description,
+        condition: labels[row.cosmetic_condition],
+        cosmeticCondition: labels[row.cosmetic_condition],
+        functionalCondition: labels[row.functional_condition],
+        defects: row.defect_notes ? [row.defect_notes] : [],
+        seller: row.profiles ? { name: row.profiles.display_name } : undefined,
+        photos: includePhotos
+          ? [...row.listing_images]
+              .sort((a, b) => a.position - b.position)
+              .map((photo) => ({
+                isCover: photo.position === 0,
+                original_path: urls.get(photo.object_path),
+                gallery_path: urls.get(photo.gallery_path ?? ''),
+                thumbnail_path: urls.get(photo.thumbnail_path ?? ''),
+              }))
+          : [],
+      };
+      const price = Number(row.price_tetri) / 100;
+      const trade = {
+        wanted: row.wanted_device ?? undefined,
+        tradeExpiresAt: row.trade_expires_at ?? undefined,
+      };
+      if (row.listing_type === 'trade') return { ...listing, ...trade, type: 'Trade' };
+      if (row.listing_type === 'both') return { ...listing, ...trade, type: 'Both', price };
+      return { ...listing, type: 'Sale', price };
+    });
+  }
+}

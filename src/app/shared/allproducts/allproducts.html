@@ -1,31 +1,323 @@
-<main>
-  <h1>Buy tech</h1>
-  <p>Demo listings</p>
-  @if (query() || category()) {
-    <p>
-      @if (query()) {
-        Search: {{ query() }}
+<main class="catalog" [style.--catalog-header-height.px]="headerHeight()">
+  <div class="filterColumn">
+    <aside
+      class="filterPanel"
+      [class.filtersOpen]="filtersOpen()"
+      aria-label="Product filters"
+      (keydown.escape)="closeFilters(filterToggle)"
+    >
+      <h2>Filters</h2>
+      <button
+        #filterToggle
+        class="filterToggle"
+        type="button"
+        aria-controls="catalog-filters"
+        [attr.aria-expanded]="filtersOpen()"
+        (click)="toggleFilters(filterToggle)"
+      >
+        {{ filtersOpen() ? 'Close filters' : 'Filters' }}
+      </button>
+
+      <form
+        id="catalog-filters"
+        (ngSubmit)="applyFilters(filtersOpen() ? filterToggle : undefined)"
+      >
+        <div class="filterGroup">
+          <label for="catalog-category">Category</label>
+          <select
+            id="catalog-category"
+            name="category"
+            [ngModel]="draft().category"
+            (ngModelChange)="editFilter('category', $event)"
+          >
+            <option value="">All categories</option>
+            @for (option of categories; track option.id) {
+              <option [value]="option.id">{{ option.title }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filterGroup">
+          <label for="catalog-brand">Brand</label>
+          <select
+            id="catalog-brand"
+            name="brand"
+            [ngModel]="draft().brand"
+            (ngModelChange)="editFilter('brand', $event)"
+          >
+            <option value="">All brands</option>
+            @for (brand of brandOptions(); track brand) {
+              <option [value]="brand">{{ brand }}</option>
+            }
+          </select>
+        </div>
+
+        <fieldset class="priceFields">
+          <legend>Price range (GEL)</legend>
+          <div class="priceField">
+            <label for="catalog-min-price">Min price</label>
+            <input
+              id="catalog-min-price"
+              name="minPrice"
+              type="text"
+              inputmode="decimal"
+              [ngModel]="draft().minPrice"
+              (ngModelChange)="editFilter('minPrice', $event, false)"
+              (change)="commitDesktop()"
+              [attr.aria-invalid]="!!priceErrors().min"
+              [attr.aria-describedby]="priceErrors().min ? 'catalog-min-error' : null"
+            />
+            @if (priceErrors().min) {
+              <p class="filterError" id="catalog-min-error">{{ priceErrors().min }}</p>
+            }
+          </div>
+          <div class="priceField">
+            <label for="catalog-max-price">Max price</label>
+            <input
+              id="catalog-max-price"
+              name="maxPrice"
+              type="text"
+              inputmode="decimal"
+              [ngModel]="draft().maxPrice"
+              (ngModelChange)="editFilter('maxPrice', $event, false)"
+              (change)="commitDesktop()"
+              [attr.aria-invalid]="!!priceErrors().max"
+              [attr.aria-describedby]="priceErrors().max ? 'catalog-max-error' : null"
+            />
+            @if (priceErrors().max) {
+              <p class="filterError" id="catalog-max-error">{{ priceErrors().max }}</p>
+            }
+          </div>
+        </fieldset>
+
+        <div class="filterGroup">
+          <label for="catalog-cosmetic">Cosmetic condition</label>
+          <select
+            id="catalog-cosmetic"
+            name="cosmetic"
+            [ngModel]="draft().cosmetic"
+            (ngModelChange)="editFilter('cosmetic', $event)"
+          >
+            <option value="">Any cosmetic condition</option>
+            @for (condition of cosmeticOptions; track condition) {
+              <option [value]="condition">{{ condition }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filterGroup">
+          <label for="catalog-functional">Functional condition</label>
+          <select
+            id="catalog-functional"
+            name="functional"
+            [ngModel]="draft().functional"
+            (ngModelChange)="editFilter('functional', $event)"
+          >
+            <option value="">Any functional condition</option>
+            @for (condition of functionalOptions; track condition) {
+              <option [value]="condition">{{ condition }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="filterGroup">
+          <label for="catalog-city">City</label>
+          <select
+            id="catalog-city"
+            name="city"
+            [ngModel]="draft().city"
+            (ngModelChange)="editFilter('city', $event)"
+          >
+            <option value="">All cities</option>
+            @for (city of cityOptions; track city) {
+              <option [value]="city">{{ city }}</option>
+            }
+          </select>
+        </div>
+
+        <label class="tradeFilter">
+          <input
+            type="checkbox"
+            role="switch"
+            name="trade"
+            [ngModel]="draft().trade === '1'"
+            (ngModelChange)="editFilter('trade', $event ? '1' : '')"
+          />
+          Also open to trade
+        </label>
+
+        <button class="clearFilters applyFilters" type="submit">Apply filters</button>
+        <button class="clearFilters" type="button" (click)="clearFilters(filterToggle)">
+          Clear filters
+        </button>
+      </form>
+    </aside>
+  </div>
+
+  <section class="catalogResults" aria-labelledby="catalog-heading">
+    <header class="catalogHeading">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a routerLink="/home">Home</a>
+        <span aria-hidden="true">/</span>
+        @if (category(); as selectedCategory) {
+          <a routerLink="/allproducts">All Products</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ selectedCategory.title }}</span>
+        } @else {
+          <span aria-current="page">All Products</span>
+        }
+      </nav>
+      <h1 id="catalog-heading">{{ category()?.title ?? 'All Products' }}</h1>
+      <p class="resultCount" aria-live="polite">
+        {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
+        @if (query()) {
+          matching “{{ query() }}”
+        }
+      </p>
+      <div class="catalogSort">
+        <label for="catalog-sort">Sort by</label>
+        <select id="catalog-sort" name="sort" [ngModel]="sort()" (ngModelChange)="setSort($event)">
+          @for (option of sortOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      <p class="catalogDemo">Demo listings</p>
+      @if (chips().length) {
+        <ul class="filterChips" aria-label="Active filters">
+          @for (chip of chips(); track chip.key) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-label]="'Remove ' + chip.label"
+                (click)="removeChip(chip.key)"
+              >
+                {{ chip.label }} <span aria-hidden="true">×</span>
+              </button>
+            </li>
+          }
+        </ul>
       }
-      @if (category()) {
-        Category: {{ categoryTitle() }}
-      }
-    </p>
-  }
-  <ul>
-    @for (listing of results(); track listing.id) {
-      <li>
-        <a [routerLink]="['/details', listing.id]">
-          <div class="productImagePlaceholder" aria-hidden="true"></div>
-          <h2>{{ listing.title }}</h2>
-          <strong>{{ listing.price | number }} GEL</strong>
-          <p>{{ listing.condition }} · {{ listing.city }}</p>
-        </a>
-      </li>
-    } @empty {
-      <li>No listings found</li>
+    </header>
+
+    @if (results().length) {
+      <ul class="productGrid">
+        @for (listing of results(); track listing.id) {
+          @let inCart = cartIds().has(listing.id);
+          @let isFavorite = favoriteIds().has(listing.id);
+          <li
+            class="productCard"
+            [class.isSaved]="inCart || isFavorite"
+            [class.showConfirmation]="confirmationId() === listing.id"
+            (pointerleave)="confirmationId.set(null)"
+          >
+            <a
+              class="productLink"
+              [routerLink]="['/details', listing.id]"
+              [state]="{ returnTo: catalogUrl() }"
+              [attr.aria-label]="listing.title"
+            >
+              <ng-container [ngTemplateOutlet]="productPlaceholder" />
+            </a>
+            <div class="savedStatus" role="status">
+              @if (inCart) {
+                <ng-container
+                  [ngTemplateOutlet]="cartIcon"
+                  [ngTemplateOutletContext]="{ filled: true }"
+                />
+              }
+              @if (isFavorite) {
+                <ng-container
+                  [ngTemplateOutlet]="favoriteIcon"
+                  [ngTemplateOutletContext]="{ filled: true }"
+                />
+              }
+              @if (inCart && isFavorite) {
+                <span>Added to cart and favorites</span>
+              } @else if (inCart) {
+                <span>Added to cart</span>
+              } @else if (isFavorite) {
+                <span>Added to favorites</span>
+              }
+            </div>
+            <div class="productActions">
+              <button
+                type="button"
+                [attr.aria-label]="'Cart for ' + listing.title"
+                [attr.aria-pressed]="inCart"
+                (click)="toggleSaved('cart', listing.id, $event)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="cartIcon"
+                  [ngTemplateOutletContext]="{ filled: inCart }"
+                />
+                <span class="actionLabel" aria-hidden="true">
+                  {{ inCart ? 'Remove from cart' : 'Add to cart' }}
+                </span>
+              </button>
+              <button
+                type="button"
+                [attr.aria-label]="'Favorite ' + listing.title"
+                [attr.aria-pressed]="isFavorite"
+                (click)="toggleSaved('favorites', listing.id, $event)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="favoriteIcon"
+                  [ngTemplateOutletContext]="{ filled: isFavorite }"
+                />
+                <span class="actionLabel favoriteLabel" aria-hidden="true">
+                  {{ isFavorite ? 'Remove from fav' : 'Add to favorites' }}
+                </span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="emptyCatalog">
+        <h2>No listings found</h2>
+        <p>Try a different category, search term, or price range.</p>
+        <button class="clearFilters" type="button" (click)="clearFilters()">Clear filters</button>
+      </div>
     }
-  </ul>
-  @if (query() || category() || !results().length) {
-    <a routerLink="/allproducts">Clear filters</a>
-  }
+  </section>
 </main>
+
+<ng-template #productPlaceholder>
+  <div class="productImage productImagePlaceholder" aria-hidden="true"></div>
+  <div class="productInfoPlaceholder" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+</ng-template>
+
+<ng-template #cartIcon let-filled="filled"
+  ><svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-linejoin="round"
+    stroke-width="2"
+  >
+    <path
+      [attr.fill]="filled ? 'currentColor' : 'none'"
+      d="M5 7h13.79a2 2 0 0 1 1.99 2.199l-.6 6A2 2 0 0 1 18.19 17H8.64a2 2 0 0 1-1.962-1.608z"
+    />
+    <path stroke-linecap="round" d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2" /></svg
+></ng-template>
+<ng-template #favoriteIcon let-filled="filled"
+  ><svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    [attr.fill]="filled ? 'currentColor' : 'none'"
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="1.5"
+  >
+    <path
+      d="M13.03 5.2c.95-.9 2.4-1.8 4.2-1.8c3.33 0 5.83 3.8 4.76 7.82c-.73 2.7-3.84 5.07-6.58 7.2c-1.81 1.41-2.72 2.12-3.41 2.12s-1.6-.7-3.41-2.12c-2.74-2.13-5.85-4.5-6.58-7.2C.94 7.2 3.44 3.4 6.78 3.4c1.79 0 3.24.9 4.2 1.8c.55.51.82.77 1.02.77s.47-.26 1.03-.78Z"
+    /></svg
+></ng-template>

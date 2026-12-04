@@ -1,1 +1,22 @@
-<p>cart works!</p>
+<main>
+  <h1>Cart</h1>
+  @if (saved.cart().length) {
+    <ul>
+      @for (item of saved.cart(); track item.id) {
+        <li>
+          <a [routerLink]="['/details', item.id]">{{ item.title }}</a>
+          <button
+            type="button"
+            (click)="saved.remove('cart', item.id)"
+            [attr.aria-label]="'Remove ' + item.title"
+          >
+            Remove
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p>Your cart is empty.</p>
+  }
+  <a routerLink="/allproducts">Back to listings</a>
+</main>

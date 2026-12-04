@@ -1,0 +1,338 @@
+:host {
+  --editor-top-gap: 12px;
+  display: block;
+  padding: var(--editor-top-gap) 0 clamp(32px, 6vw, 72px);
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.listingEditor {
+  --editor-heading-gap: 12px;
+  --editor-form-height: calc(
+    100dvh - var(--editor-header-height, 0px) - var(--editor-heading-height, 0px) -
+      var(--editor-top-gap) - var(--editor-heading-gap) - 8px
+  );
+  --ink: #242348;
+  --muted: #514766;
+  --border: #cfc2e5;
+  --accent: #57369c;
+  --surface: linear-gradient(135deg, #faf6ff, #edf4ff);
+  width: min(94%, 1160px);
+  margin-inline: auto;
+  color: var(--ink);
+}
+
+.editorHeading {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: var(--editor-heading-gap);
+  padding: 4px 12px 6px;
+  border-radius: 14px;
+  background: #f5efff;
+}
+
+.editorHeading h1 {
+  margin: 0;
+  font:
+    400 clamp(1.9rem, 4.6vw, 3.25rem) / 1.1 'Luckiest Guy',
+    cursive;
+}
+
+.editorLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(14px, 2.5vw, 30px);
+}
+
+form {
+  min-width: 0;
+  padding: clamp(14px, 2.8vw, 28px);
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: clamp(20px, 3vw, 28px);
+  background: var(--surface);
+  box-shadow:
+    inset 0 1px 2px white,
+    0 12px 32px rgb(46 37 78 / 20%);
+}
+
+form {
+  box-sizing: border-box;
+  height: var(--editor-form-height);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.formViewport {
+  position: relative;
+  min-width: 0;
+  border-radius: clamp(20px, 3vw, 28px);
+}
+
+.formViewport::before,
+.formViewport::after {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 1px;
+  height: 14px;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  content: '';
+}
+
+.formViewport::before {
+  top: 1px;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  background: linear-gradient(to bottom, rgb(51 37 84 / 17%), transparent);
+}
+
+.formViewport::after {
+  bottom: 1px;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  background: linear-gradient(to top, rgb(51 37 84 / 17%), transparent);
+}
+
+.formViewport.hasContentAbove::before,
+.formViewport.hasContentBelow::after {
+  opacity: 1;
+}
+
+.editorSection {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editorSection + .editorSection,
+.editorFooter {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+h2,
+legend {
+  margin: 0 0 12px;
+  padding: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.modes,
+.fieldGrid,
+.photoGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.modes,
+.photoGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.modes label {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 70%);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modes label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: white;
+}
+
+.modes input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}
+
+.modes label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.fieldGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fullField {
+  grid-column: 1 / -1;
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+}
+.field label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.field small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.field :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.field textarea {
+  resize: vertical;
+}
+.field [aria-invalid='true'] {
+  border-color: #aa3a57;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+.editorSection > p,
+.editorFooter > p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.field .error,
+.editorSection .error {
+  margin: 0;
+  color: #9a2747;
+  font-size: 0.875rem;
+}
+.editorSection #photo-minimum {
+  margin-top: 8px;
+}
+.photoErrors {
+  padding-inline-start: 18px;
+}
+.photoGrid {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.photoItem {
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.photoItem img,
+.previewImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.photoItem img {
+  display: block;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  background: #e9dff7;
+}
+.photoName {
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+  font-size: 0.8rem;
+}
+
+.photoActions,
+.formActions,
+.previewMeta,
+.previewConditions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.photoActions button {
+  min-height: 36px;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+}
+.photoActions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.editorButton {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font:
+    700 0.875rem Helvetica,
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.editorButton.primary {
+  background: var(--accent);
+  color: white;
+}
+.editorButton.secondary {
+  background: white;
+  border-color: var(--border);
+  color: var(--ink);
+}
+.editorButton.offer {
+  background: #c9ebd8;
+  color: #194e3b;
+}
+.editorButton:disabled {
+  cursor: default;
+}
+.editorFooter .status {
+  margin: 8px 0 0;
+}
+.status:empty {
+  display: none;
+}
+.listingEditor :where(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .editorLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .fieldGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .photoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
