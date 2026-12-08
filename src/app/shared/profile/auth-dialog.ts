@@ -50,7 +50,7 @@ export class AuthDialog {
   protected readonly sentTo = signal('');
   protected readonly canResend = signal(false);
   protected readonly profilePending = signal(false);
-  protected readonly otpLength = 6;
+  protected readonly otpLength = 8;
   protected readonly fieldStatus = signal<Partial<Record<Field, FieldStatus>>>({});
   private readonly fieldChecks: Partial<Record<Field, symbol>> = {};
   protected readonly fields: Record<Field, string> = {
