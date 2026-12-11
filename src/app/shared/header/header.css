@@ -47,6 +47,7 @@
 
 button,
 a.iconButton,
+summary.iconButton,
 .routerlinks a,
 .navlinks a {
   min-height: 42px;
@@ -79,11 +80,12 @@ a.iconButton {
 }
 
 button:hover,
-a:hover {
+a:hover,
+summary.iconButton:hover {
   background: rgb(255 255 255 / 85%);
 }
 
-:where(a, button, input, select):focus-visible {
+:where(a, button, input, select, summary):focus-visible {
   outline: 2px solid #54439e;
   outline-offset: 2px;
 }

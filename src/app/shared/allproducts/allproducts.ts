@@ -1,4 +1,4 @@
-﻿import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -12,7 +12,10 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
-import { categories, saleListings } from '../listings';
+import { categories, MarketplaceListing } from '../listings';
+import { ListingImage } from '../listing-image';
+import { ListingTypeBadge } from '../listing-type-badge';
+import { MarketplaceClient } from '../marketplace-client';
 import { Collection, SavedListings } from '../saved-listings';
 
 const labels = { laptops: 'Computers', phones: 'Mobile Phones' } as const;
@@ -27,7 +30,7 @@ const functionalOptions = [
   'Not working / For parts',
   'Untested',
 ];
-const cityOptions = unique(saleListings.map(({ city }) => city));
+
 const sortOptions = [
   { value: 'latest', label: 'Newest' },
   { value: 'price-asc', label: 'Price: low to high' },
@@ -46,6 +49,7 @@ const emptyFilters = {
 };
 type Filters = typeof emptyFilters;
 type FilterKey = keyof Filters;
+type SaleListing = Exclude<MarketplaceListing, { type: 'Trade' }>;
 
 function unique(values: (string | undefined)[]): string[] {
   const names = new Map<string, string>();
@@ -56,9 +60,9 @@ function unique(values: (string | undefined)[]): string[] {
   return [...names.values()].sort((a, b) => a.localeCompare(b));
 }
 
-function brandsFor(category: string): string[] {
+function brandsFor(category: string, listings: readonly SaleListing[]): string[] {
   return unique(
-    saleListings
+    listings
       .filter((listing) => !category || listing.category === category)
       .map(({ brand }) => brand),
   );
@@ -76,12 +80,12 @@ function readPrice(value: string): number | null {
   return Number.isFinite(price) ? price : null;
 }
 
-function activeTradeDeadline(listing: (typeof saleListings)[number]): number {
+function activeTradeDeadline(listing: SaleListing): number {
   return listing.type === 'Both' ? Date.parse(listing.tradeExpiresAt ?? '') : NaN;
 }
 
 @Component({
-  imports: [FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [DecimalPipe, FormsModule, ListingImage, ListingTypeBadge, NgTemplateOutlet, RouterLink],
   selector: 'app-allproducts',
   styleUrls: [
     './allproducts.css',
@@ -108,7 +112,9 @@ export class Allproducts {
   protected readonly categories = buyCategories;
   protected readonly cosmeticOptions = cosmeticOptions;
   protected readonly functionalOptions = functionalOptions;
-  protected readonly cityOptions = cityOptions;
+  private readonly source = signal<SaleListing[]>([]);
+  protected readonly cityOptions = computed(() => unique(this.source().map(({ city }) => city)));
+  protected readonly catalogStatus = signal('Loading listings…');
   protected readonly sortOptions = sortOptions;
 
   protected readonly query = computed(() => this.params().get('q')?.trim() ?? '');
@@ -130,17 +136,17 @@ export class Allproducts {
     const inverted = min !== null && max !== null && min > max;
     return {
       category,
-      brand: option(params.get('brand'), brandsFor(category)),
+      brand: option(params.get('brand'), brandsFor(category, this.source())),
       minPrice: min === null || inverted ? '' : String(min),
       maxPrice: max === null || inverted ? '' : String(max),
       cosmetic: option(params.get('cosmetic'), cosmeticOptions),
       functional: option(params.get('functional'), functionalOptions),
-      city: option(params.get('city'), cityOptions),
+      city: option(params.get('city'), this.cityOptions()),
       trade: params.get('trade') === '1' ? '1' : '',
     };
   });
   protected readonly draft = linkedSignal(() => ({ ...this.applied() }));
-  protected readonly brandOptions = computed(() => brandsFor(this.draft().category));
+  protected readonly brandOptions = computed(() => brandsFor(this.draft().category, this.source()));
   protected readonly category = computed(() =>
     buyCategories.find(({ id }) => id === this.applied().category),
   );
@@ -181,7 +187,7 @@ export class Allproducts {
     const min = readPrice(f.minPrice) ?? 0;
     const max = readPrice(f.maxPrice) ?? Infinity;
     const now = Math.max(this.clock(), Date.now());
-    const results = saleListings.filter(
+    const results = this.source().filter(
       (listing) =>
         (!f.category || listing.category === f.category) &&
         (!f.brand || listing.brand?.trim().toLowerCase() === f.brand.toLowerCase()) &&
@@ -205,6 +211,14 @@ export class Allproducts {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    const marketplace = inject(MarketplaceClient);
+    void marketplace.ready.then(() => marketplace.saleCatalog()).then(
+      (listings) => {
+        this.source.set(listings.filter((item): item is SaleListing => item.type !== 'Trade'));
+        this.catalogStatus.set('');
+      },
+      () => this.catalogStatus.set('Listings could not be loaded.'),
+    );
     afterNextRender(() => {
       const header = this.document.querySelector('app-header');
       if (!header) return;
@@ -222,7 +236,7 @@ export class Allproducts {
       if (!browser) return;
       const now = Math.max(this.clock(), Date.now());
       const next = Math.min(
-        ...saleListings.map(activeTradeDeadline).filter((deadline) => deadline > now),
+        ...this.source().map(activeTradeDeadline).filter((deadline) => deadline > now),
       );
       if (!Number.isFinite(next)) return;
       const timer = browser.setTimeout(
@@ -237,10 +251,14 @@ export class Allproducts {
     return this.router.url;
   }
 
-  protected toggleSaved(collection: Collection, id: string, event: MouseEvent): void {
-    this.saved.toggle(collection, id);
-    const added = this.saved[collection]().some((listing) => listing.id === id);
-    this.confirmationId.set(added && event.detail > 0 ? id : null);
+  protected toggleSaved(collection: Collection, listing: SaleListing): void {
+    const added = this.saved.toggle(collection, listing.id, listing);
+    this.confirmationId.set(added ? listing.id : null);
+  }
+
+  protected dismissConfirmationOnBlur(event: FocusEvent, card: HTMLElement): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !card.contains(next)) this.confirmationId.set(null);
   }
 
   protected toggleFilters(button: HTMLButtonElement): void {
@@ -261,7 +279,7 @@ export class Allproducts {
 
   protected editFilter(key: FilterKey, value: string, commit = true): void {
     const next = { ...this.draft(), [key]: value };
-    if (key === 'category') next.brand = option(next.brand, brandsFor(value));
+    if (key === 'category') next.brand = option(next.brand, brandsFor(value, this.source()));
     this.draft.set(next);
     if (commit) this.commitDesktop();
   }

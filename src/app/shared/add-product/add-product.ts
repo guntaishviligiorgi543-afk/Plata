@@ -18,6 +18,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { distinctUntilChanged, map, merge } from 'rxjs';
 import { categories, listings } from '../listings';
+import { ListingTypeBadge } from '../listing-type-badge';
 import { isRemoteListing, MarketplaceClient, marketplaceError } from '../marketplace-client';
 import { priceInTetri } from '../price';
 import { readTradeDraft, writeTradeDraft } from '../trade/trade-draft';
@@ -41,7 +42,7 @@ const required = (control: AbstractControl) =>
 export { priceInTetri } from '../price';
 
 @Component({
-  imports: [DecimalPipe, ReactiveFormsModule, RouterLink],
+  imports: [DecimalPipe, ListingTypeBadge, ReactiveFormsModule, RouterLink],
   selector: 'app-add-product',
   styleUrls: [
     './add-product.css',
@@ -102,6 +103,9 @@ export class AddProduct {
   protected readonly values = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
+  protected readonly showPreview = computed(
+    () => !!this.values().title?.trim() || this.photos().length > 0,
+  );
   protected readonly saleEnabled = computed(() => this.values().mode !== 'Trade');
   protected readonly tradeEnabled = computed(() => this.values().mode !== 'Sell');
   protected readonly needsDefects = computed(() =>
@@ -208,7 +212,7 @@ export class AddProduct {
       } else {
         photos.push({
           id: this.nextPhotoId++,
-          objectName: crypto.randomUUID(),
+          objectName: crypto.randomUUID() + (file.type === "image/png" ? ".png" : file.type === "image/webp" ? ".webp" : ".jpg"),
           file,
           url: URL.createObjectURL(file),
           outputFormat: 'webp',
@@ -276,9 +280,8 @@ export class AddProduct {
         this.status.set('Sign in to publish your listing.');
         return;
       }
-      if (this.publication?.user !== user) this.publication = { user, id: crypto.randomUUID() };
-      const { id } = this.publication;
-      const staged = await this.api.stageListing(id, user, {
+      const draftId = this.publication?.user === user ? this.publication.id : undefined;
+      const { id, staged } = await this.api.stageListing(draftId, user, {
         category_slug: values.category,
         title: values.title.trim(),
         brand: values.brand.trim(),
@@ -294,6 +297,7 @@ export class AddProduct {
         listing_type: values.mode === 'Sell' ? 'sale' : values.mode.toLowerCase(),
         ...terms,
       });
+      this.publication = { user, id };
       if (staged) await this.api.publish(id, user, photos);
       if (target) {
         writeTradeDraft(user, target, { ...readTradeDraft(user, target), offered: id });

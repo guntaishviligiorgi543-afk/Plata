@@ -1,7 +1,8 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -10,13 +11,16 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { categories, CategoryId, saleListings, tradeListings } from '../listings';
+import { categories, CategoryId, MarketplaceListing } from '../listings';
+import { ListingImage } from '../listing-image';
+import { ListingTypeBadge } from '../listing-type-badge';
+import { MarketplaceClient } from '../marketplace-client';
 
 import { ScrollReveal } from './scroll-reveal';
 import { ShelfScroll } from './shelf-scroll';
 
 @Component({
-  imports: [NgTemplateOutlet, RouterLink, ScrollReveal, ShelfScroll],
+  imports: [DecimalPipe, ListingImage, ListingTypeBadge, NgTemplateOutlet, RouterLink, ScrollReveal, ShelfScroll],
   selector: 'app-home',
   styleUrls: [
     './home.css',
@@ -33,16 +37,27 @@ import { ShelfScroll } from './shelf-scroll';
 })
 export class Home {
   private readonly router = inject(Router);
-  protected readonly featuredListings = saleListings.slice(0, 4);
-  protected readonly featuredTrades = tradeListings.slice(0, 3);
+  private readonly api = inject(MarketplaceClient);
+  private readonly saleCatalog = signal<MarketplaceListing[]>([]);
+  protected readonly featuredListings = computed(() => this.saleCatalog().slice(0, 4));
+  protected readonly featuredTrades = signal<MarketplaceListing[]>([]);
+  protected readonly saleStatus = signal('Loading listings…');
+  protected readonly tradeStatus = signal('Loading trade offers…');
   protected readonly categories = categories;
-  protected readonly productShelves = [
+  private readonly shelfCategories = [
     { id: 'laptops', title: 'Computers' },
     { id: 'accessories', title: 'Accessories' },
     { id: 'phones', title: 'Mobile Phones' },
     { id: 'home-appliances', title: 'Home Appliances' },
   ] satisfies { id: CategoryId; title: string }[];
-  protected readonly shelfSlots = [0, 1, 2, 3];
+  protected readonly productShelves = computed(() =>
+    this.shelfCategories
+      .map((shelf) => ({
+        ...shelf,
+        listings: this.saleCatalog().filter(({ category }) => category === shelf.id),
+      }))
+      .filter(({ listings }) => listings.length),
+  );
   protected readonly markets = ['Georgia', 'Global'] as const;
   protected readonly market = signal<(typeof this.markets)[number]>('Georgia');
   protected readonly marketTrends = {
@@ -105,6 +120,20 @@ export class Home {
   private wheelHandled = false;
 
   constructor() {
+    void this.api.ready.then(() => this.api.saleCatalog()).then(
+      (listings) => {
+        this.saleCatalog.set(listings);
+        this.saleStatus.set('');
+      },
+      () => this.saleStatus.set('Listings could not be loaded.'),
+    );
+    void this.api.ready.then(() => this.api.tradeListings()).then(
+      (listings) => {
+        this.featuredTrades.set(listings.slice(0, 3));
+        this.tradeStatus.set('');
+      },
+      () => this.tradeStatus.set('Trade offers could not be loaded.'),
+    );
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       this.scheduleAutoplay();

@@ -109,15 +109,3 @@ export const listings: readonly MarketplaceListing[] = [
     publishedAt: '2026-11-28',
   },
 ];
-
-const availableListings = listings
-  .filter((listing) => listing.status === 'Available' && listing.readable !== false)
-  .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-
-export const saleListings = availableListings.filter((listing) => listing.type !== 'Trade');
-export const tradeListings = availableListings.filter((listing) => listing.type !== 'Sale');
-
-export const catalogTemplates = [
-  { id: 'catalog-preview-1', title: 'Catalog preview 1', type: 'Sale', status: 'Available' },
-  { id: 'catalog-preview-2', title: 'Catalog preview 2', type: 'Sale', status: 'Available' },
-] as const;

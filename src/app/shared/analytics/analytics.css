@@ -1,0 +1,120 @@
+﻿:host {
+  display: block;
+  padding: clamp(24px, 4vw, 56px) 0;
+  color: #251f3d;
+  font-family: Helvetica, Arial, sans-serif;
+}
+
+.market-page { width: min(92%, 1200px); margin-inline: auto; }
+.market-hero { padding-bottom: clamp(22px, 3vw, 32px); }
+h1 { font-size: clamp(2.25rem, 5vw, 3.4rem); font-family: 'Luckiest Guy', Helvetica, Arial, sans-serif; font-weight: 400; margin: 0 0 20px; }
+h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); letter-spacing: -.025em; margin: 0 0 16px; }
+h3, p, ul { margin: 0; }
+p { line-height: 1.5; }
+.market-controls, .market-kpis, .market-split { display: grid; gap: 14px; }
+.market-controls, .market-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.market-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.market-results {
+  display: grid;
+  gap: 16px;
+}
+.market-results h2 { margin: 0; }
+label { display: grid; gap: 5px; font-size: .875rem; font-weight: 700; min-width: 0; }
+select, button {
+  min-height: 44px;
+  border: 1px solid #cfc3e8;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #fff;
+  color: #43346f;
+  font: inherit;
+  cursor: pointer;
+}
+select { width: 100%; }
+button { background: #57369c; color: #fff; font-weight: 700; }
+:where(button, a, select, summary):focus-visible { outline: 3px solid #7947da; outline-offset: 3px; }
+a { color: #57369c; font-weight: 700; }
+.market-card, .market-status {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid #ddd2ef;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #faf8ff, #f0ebfa);
+  overflow-wrap: anywhere;
+}
+.market-card h3, .market-status h3 { font-size: 1.125rem; margin-bottom: 6px; }
+.kpi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; }
+.kpi-content { display: grid; gap: 4px; }
+.kpi-content h3 { margin: 0; }
+.kpi strong { font-size: clamp(1.5rem, 4vw, 2.25rem); }
+.market-meta { color: #5c5270; font-size: .875rem; }
+.market-status button { margin-top: 12px; }
+.section-heading, .chart-dates { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.trend svg { display: block; width: 100%; max-height: 280px; margin-top: 12px; }
+.gridline { stroke: #d8cbea; }
+.trend text { fill: #5c5270; text-anchor: end; font-size: 14px; }
+.trend polygon { fill: #7d49d922; }
+.trend polyline, .trend circle { stroke: #7138cf; stroke-width: 2.5; }
+.trend polyline { fill: none; }
+.trend circle { fill: #fff; }
+details { margin-top: 12px; }
+summary { width: fit-content; color: #57369c; cursor: pointer; }
+table { width: 100%; max-width: 440px; margin-top: 6px; border-collapse: collapse; text-align: left; }
+th, td { padding: 8px; border-bottom: 1px solid #ddd2ef; }
+.market-card ul { padding: 0; list-style: none; }
+.market-card li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; border-top: 1px solid #ddd2ef; padding: 10px 0; }
+.market-card li:first-child { margin-top: 10px; }
+.market-card li > :first-child { margin-inline-end: auto; }
+.price { padding: 4px 8px; border-radius: 8px; background: #e0f0da; color: #244b24; }
+.market-research { display: grid; gap: 12px; }
+.research { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+.research strong { display: inline-block; margin-top: 6px; }
+.source { padding: 8px 0 8px 16px; border-inline-start: 1px solid #d8cbea; text-decoration: none; }
+.market-summary { background: #e9f3e8; border-color: #d5e8d3; }
+
+@media (max-width: 720px) {
+  .market-kpis, .market-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .research { grid-template-columns: auto minmax(0, 1fr); }
+  .source { grid-column: 2; border: 0; padding-inline-start: 0; }
+  .market-controls { grid-template-columns: 1fr; gap: 10px; }
+}
+
+.filter { position: relative; }
+.filter select { padding-inline-start: 40px; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.filter-icon, .metric-icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.filter-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #43346f;
+  pointer-events: none;
+}
+.metric-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #57369c;
+  background: #e9dff9;
+}
+.green-icon { color: #244b24; background: #e0f0da; }

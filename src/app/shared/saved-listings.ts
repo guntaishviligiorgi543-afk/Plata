@@ -1,66 +1,75 @@
 ﻿import { computed, Injectable, signal } from '@angular/core';
 import { inject } from '@angular/core';
-import { catalogTemplates, listings, MarketplaceListing, saleListings } from './listings';
+import { listings, MarketplaceListing } from './listings';
 import { isRemoteListing, MarketplaceClient } from './marketplace-client';
 
 export type Collection = 'cart' | 'favorites';
 
-const cartListings = [...saleListings, ...catalogTemplates];
-const favoriteListings = [...listings, ...catalogTemplates];
-
 @Injectable({ providedIn: 'root' })
 export class SavedListings {
+  private readonly marketplace = inject(MarketplaceClient);
   private readonly cartIds = signal(this.read('cart'));
   private readonly favoriteIds = signal(this.read('favorites'));
-  private readonly remoteCart = signal<MarketplaceListing[]>([]);
-
-  readonly cart = computed(() =>
-    [...cartListings, ...this.remoteCart()].filter(({ id }) => this.cartIds().includes(id)),
-  );
-  readonly favorites = computed(() =>
-    favoriteListings.filter(
-      ({ id, status }) => status === 'Available' && this.favoriteIds().includes(id),
+  private readonly remote = signal<MarketplaceListing[]>([]);
+  private readonly available = computed(() =>
+    [...listings, ...this.remote()].filter(
+      ({ status, readable }) => status === 'Available' && readable !== false,
     ),
   );
 
+  readonly cart = computed(() =>
+    this.available().filter((listing) =>
+      this.cartIds().includes(listing.id) && this.canAddToCart(listing),
+    ),
+  );
+  readonly favorites = computed(() =>
+    this.available().filter(({ id }) => this.favoriteIds().includes(id)),
+  );
+
   constructor() {
-    const ids = this.cartIds().filter(isRemoteListing);
+    const ids = [...new Set([...this.cartIds(), ...this.favoriteIds()])].filter(isRemoteListing);
     if (!ids.length) return;
-    const marketplace = inject(MarketplaceClient);
-    void marketplace.ready
-      .then(() => Promise.allSettled(ids.map((id) => marketplace.listing(id))))
+    void this.marketplace.ready
+      .then(() => Promise.allSettled(ids.map((id) => this.marketplace.listing(id))))
       .then((results) => {
         for (const result of results) {
-          if (result.status === 'fulfilled' && result.value) this.cacheCartListing(result.value);
+          if (result.status === 'fulfilled' && result.value) this.cacheListing(result.value);
         }
-      });
+      })
+      .catch(() => undefined);
   }
 
-  toggle(collection: Collection, id: string): void {
-    if (this[collection]().some((listing) => listing.id === id)) {
+  toggle(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
+    if (listing?.id === id && isRemoteListing(id)) this.cacheListing(listing);
+    if (this[collection]().some((item) => item.id === id)) {
       this.remove(collection, id);
-      return;
+      return false;
     }
-    this.add(collection, id);
+    return this.add(collection, id);
+  }
+
+  canAddToCart(listing: MarketplaceListing): boolean {
+    const own = listing.ownerId
+      ? listing.ownerId === this.marketplace.account()?.user.id
+      : listing.isOwnListing;
+    return listing.status === 'Available' && listing.readable !== false && listing.type !== 'Trade' && !own;
   }
 
   add(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
-    if (collection === 'cart' && listing?.id === id) this.cacheCartListing(listing);
-    const eligible =
-      collection === 'cart' ? [...cartListings, ...this.remoteCart()] : favoriteListings;
-    if (!eligible.some((listing) => listing.id === id && listing.status === 'Available'))
+    if (listing?.id === id && isRemoteListing(id)) this.cacheListing(listing);
+    const eligible = this.available().find((candidate) => candidate.id === id);
+    if (!eligible || (collection === 'cart' && !this.canAddToCart(eligible))) {
       return false;
+    }
     const ids = this.ids(collection)();
     if (!ids.includes(id)) this.save(collection, [...ids, id]);
     return true;
   }
 
-  private cacheCartListing(listing: MarketplaceListing): void {
-    this.remoteCart.update((records) => [
+  private cacheListing(listing: MarketplaceListing): void {
+    this.remote.update((records) => [
       ...records.filter(({ id }) => id !== listing.id),
-      ...(listing.type !== 'Trade' && listing.status === 'Available' && !listing.isOwnListing
-        ? [listing]
-        : []),
+      listing,
     ]);
   }
 

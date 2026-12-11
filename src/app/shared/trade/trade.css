@@ -10,6 +10,7 @@ main {
   padding: 0;
 }
 .tradeGrid a {
+  position: relative;
   display: block;
   height: 100%;
   padding: 1rem;
@@ -23,11 +24,10 @@ main {
 .tradeGrid a:focus-visible {
   border-color: #d9c2ff;
 }
-.tradeGrid img {
-  width: 100%;
+.tradeGrid app-listing-image {
   aspect-ratio: 4 / 3;
-  object-fit: cover;
   border-radius: 14px;
+  background: rgb(245 239 255 / 12%);
 }
 .tradeGrid h2 {
   font-size: 1.15rem;

@@ -129,7 +129,7 @@
             (ngModelChange)="editFilter('city', $event)"
           >
             <option value="">All cities</option>
-            @for (city of cityOptions; track city) {
+            @for (city of cityOptions(); track city) {
               <option [value]="city">{{ city }}</option>
             }
           </select>
@@ -168,7 +168,7 @@
         }
       </nav>
       <h1 id="catalog-heading">{{ category()?.title ?? 'All Products' }}</h1>
-      <p class="resultCount" aria-live="polite">
+      <p class="resultCount" aria-live="polite" [hidden]="!!catalogStatus()">
         {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
         @if (query()) {
           matching “{{ query() }}”
@@ -182,7 +182,6 @@
           }
         </select>
       </div>
-      <p class="catalogDemo">Demo listings</p>
       @if (chips().length) {
         <ul class="filterChips" aria-label="Active filters">
           @for (chip of chips(); track chip.key) {
@@ -206,18 +205,29 @@
           @let inCart = cartIds().has(listing.id);
           @let isFavorite = favoriteIds().has(listing.id);
           <li
+            #card
             class="productCard"
             [class.isSaved]="inCart || isFavorite"
             [class.showConfirmation]="confirmationId() === listing.id"
             (pointerleave)="confirmationId.set(null)"
+            (focusout)="dismissConfirmationOnBlur($event, card)"
+            (keydown.escape)="confirmationId.set(null)"
           >
+            <app-listing-type-badge [type]="listing.type" />
             <a
               class="productLink"
               [routerLink]="['/details', listing.id]"
               [state]="{ returnTo: catalogUrl() }"
               [attr.aria-label]="listing.title"
             >
-              <ng-container [ngTemplateOutlet]="productPlaceholder" />
+              <app-listing-image class="productImage" [listing]="listing" />
+              <div class="productDetails">
+                <div class="productNamePrice">
+                  <h2>{{ listing.title }}</h2>
+                  <strong>{{ listing.price | number: '1.0-2' }} GEL</strong>
+                </div>
+                <p class="productLocation">{{ listing.city }}</p>
+              </div>
             </a>
             <div class="savedStatus" role="status">
               @if (inCart) {
@@ -243,9 +253,10 @@
             <div class="productActions">
               <button
                 type="button"
-                [attr.aria-label]="'Cart for ' + listing.title"
+                [attr.aria-label]="(inCart ? 'Remove from cart: ' : 'Add to cart: ') + listing.title"
                 [attr.aria-pressed]="inCart"
-                (click)="toggleSaved('cart', listing.id, $event)"
+                [disabled]="!saved.canAddToCart(listing)"
+                (click)="toggleSaved('cart', listing)"
               >
                 <ng-container
                   [ngTemplateOutlet]="cartIcon"
@@ -259,7 +270,7 @@
                 type="button"
                 [attr.aria-label]="'Favorite ' + listing.title"
                 [attr.aria-pressed]="isFavorite"
-                (click)="toggleSaved('favorites', listing.id, $event)"
+                (click)="toggleSaved('favorites', listing)"
               >
                 <ng-container
                   [ngTemplateOutlet]="favoriteIcon"
@@ -273,6 +284,8 @@
           </li>
         }
       </ul>
+    } @else if (catalogStatus()) {
+      <p role="status">{{ catalogStatus() }}</p>
     } @else {
       <div class="emptyCatalog">
         <h2>No listings found</h2>
@@ -283,29 +296,19 @@
   </section>
 </main>
 
-<ng-template #productPlaceholder>
-  <div class="productImage productImagePlaceholder" aria-hidden="true"></div>
-  <div class="productInfoPlaceholder" aria-hidden="true">
-    <span></span>
-    <span></span>
-    <span></span>
-  </div>
-</ng-template>
-
 <ng-template #cartIcon let-filled="filled"
   ><svg
     aria-hidden="true"
     viewBox="0 0 24 24"
-    fill="none"
+    [attr.fill]="filled ? 'currentColor' : 'none'"
     stroke="currentColor"
     stroke-linejoin="round"
     stroke-width="2"
   >
     <path
-      [attr.fill]="filled ? 'currentColor' : 'none'"
       d="M5 7h13.79a2 2 0 0 1 1.99 2.199l-.6 6A2 2 0 0 1 18.19 17H8.64a2 2 0 0 1-1.962-1.608z"
     />
-    <path stroke-linecap="round" d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2" /></svg
+    <path fill="none" stroke-linecap="round" d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2" /></svg
 ></ng-template>
 <ng-template #favoriteIcon let-filled="filled"
   ><svg

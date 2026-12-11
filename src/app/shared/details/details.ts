@@ -16,7 +16,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  catalogTemplates,
   categories,
   ListingPhoto,
   listings,
@@ -26,6 +25,7 @@ import { SavedListings } from '../saved-listings';
 import { isRemoteListing, MarketplaceClient } from '../marketplace-client';
 import { RegistrationEntry } from '../profile/registration-entry';
 import { TradeOffer } from './trade-offer';
+import { ListingTypeBadge } from '../listing-type-badge';
 
 export const DETAILS_LISTINGS = new InjectionToken<readonly MarketplaceListing[]>(
   'Details listings',
@@ -35,7 +35,7 @@ export const DETAILS_LISTINGS = new InjectionToken<readonly MarketplaceListing[]
 );
 
 @Component({
-  imports: [DecimalPipe, RouterLink, TradeOffer],
+  imports: [DecimalPipe, ListingTypeBadge, RouterLink, TradeOffer],
   selector: 'app-details',
   styleUrls: ['./details.css', './details-gallery.css', './details-actions.css'],
   templateUrl: './details.html',
@@ -54,6 +54,10 @@ export class Details {
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
   protected readonly id = computed(() => this.params().get('id'));
   private readonly remote = signal<MarketplaceListing | undefined>(undefined);
+  private readonly remoteRelated = linkedSignal<MarketplaceListing[] | undefined>(() => {
+    this.id();
+    return undefined;
+  });
   private readonly loadedId = signal<string | null>(null);
   protected readonly offerOpen = signal(false);
   protected readonly listingLoading = signal(false);
@@ -81,13 +85,11 @@ export class Details {
         : undefined
       : this.records.find(({ id, readable }) => id === this.id() && readable !== false),
   );
-  protected readonly preview = computed(() => catalogTemplates.find(({ id }) => id === this.id()));
-  protected readonly item = computed(() => this.listing() ?? this.preview());
   protected readonly category = computed(() =>
     categories.find(({ id }) => id === this.listing()?.category),
   );
   protected readonly returnPath = computed(() => {
-    const item = this.item();
+    const item = this.listing();
     const state = (this.router.currentNavigation()?.extras.state ?? this.location.getState()) as {
       returnTo?: unknown;
     } | null;
@@ -105,7 +107,7 @@ export class Details {
       .sort((a, b) => Number(!!b.isCover) - Number(!!a.isCover)),
   );
   protected readonly selectedIndex = linkedSignal(() => {
-    this.item();
+    this.listing();
     return 0;
   });
   protected readonly activePhoto = computed(() => this.photos()[this.selectedIndex()]);
@@ -115,17 +117,20 @@ export class Details {
   });
   protected readonly relatedPosition = signal({ previous: false, next: false });
   protected readonly isCoverPhoto = (photo: ListingPhoto) => !!photo.isCover;
+  protected readonly relatedLoading = computed(
+    () => isRemoteListing(this.id()) && this.remoteRelated() === undefined,
+  );
   protected readonly related = computed(() => {
     const current = this.listing();
-    return current && !isRemoteListing(current.id)
-      ? this.records.filter(
-          ({ id, category, status, readable }) =>
-            id !== current.id &&
-            category === current.category &&
-            status === 'Available' &&
-            readable !== false,
-        )
-      : [];
+    if (!current) return [];
+    if (isRemoteListing(current.id)) return this.remoteRelated() ?? [];
+    return this.records.filter(
+      ({ id, category, status, readable }) =>
+        id !== current.id &&
+        category === current.category &&
+        status === 'Available' &&
+        readable !== false,
+    );
   });
   protected readonly trade = computed(() => {
     const item = this.listing();
@@ -137,15 +142,15 @@ export class Details {
       active: item.status === 'Available' && expires > Math.max(this.clock(), Date.now()),
     };
   });
-  private readonly ownListing = computed(() => {
+  protected readonly ownListing = computed(() => {
     const listing = this.listing();
     return listing?.ownerId
       ? listing.ownerId === this.api.account()?.user.id
       : listing?.isOwnListing;
   });
   protected readonly canBuy = computed(() => {
-    const item = this.item();
-    return item?.status === 'Available' && item.type !== 'Trade' && !this.ownListing();
+    const item = this.listing();
+    return !!item && this.saved.canAddToCart(item);
   });
   protected readonly canTrade = computed(
     () => this.trade()?.active && !this.tradeUnavailable() && !this.ownListing(),
@@ -158,7 +163,7 @@ export class Details {
   constructor() {
     const initialTitle = this.title.getTitle();
     inject(DestroyRef).onDestroy(() => this.title.setTitle(initialTitle));
-    effect(() => this.title.setTitle(`${this.item()?.title ?? 'Listing not found'} | Plata`));
+    effect(() => this.title.setTitle(`${this.listing()?.title ?? 'Listing not found'} | Plata`));
     effect((onCleanup) => {
       const id = this.id();
       if (!isRemoteListing(id)) return;
@@ -182,6 +187,21 @@ export class Details {
             this.listingLoading.set(false);
             this.loadedId.set(id);
           }
+        });
+    });
+    effect((onCleanup) => {
+      const listing = this.listing();
+      if (!listing || !isRemoteListing(listing.id)) return;
+      const { id, category } = listing;
+      let current = true;
+      onCleanup(() => {
+        current = false;
+      });
+      void this.api
+        .relatedListings(id, category)
+        .catch(() => [])
+        .then((items) => {
+          if (current && this.id() === id) this.remoteRelated.set(items);
         });
     });
     effect(() => {
@@ -215,6 +235,9 @@ export class Details {
       if (track) track.scrollLeft = 0;
       const thumbnails = this.thumbnailTrack()?.nativeElement;
       if (thumbnails) thumbnails.scrollLeft = 0;
+    });
+    afterRenderEffect(() => {
+      this.id();
       const browser = this.document.defaultView;
       if (browser?.scrollY) browser.scrollTo({ top: 0, behavior: 'instant' });
     });

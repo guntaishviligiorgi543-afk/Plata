@@ -38,7 +38,7 @@
             <option value="">Choose a device</option>
             @for (device of devices(); track device.id) {
               <option [value]="device.id">
-                {{ device.title }} · {{ device.type }} · {{ device.condition }}
+                {{ device.title }} · {{ device.condition }}
               </option>
             }
           </select>

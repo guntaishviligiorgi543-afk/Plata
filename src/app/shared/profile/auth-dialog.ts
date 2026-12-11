@@ -41,7 +41,9 @@ export class AuthDialog {
   private resendTimer?: ReturnType<typeof setTimeout>;
   private autoFillTimer?: ReturnType<typeof setTimeout>;
 
-  protected readonly step = signal<Step>(this.request?.googleError ? 'login' : 'name');
+  protected readonly step = signal<Step>(
+    this.request?.googleError || this.request?.mode === 'signin' ? 'login' : 'name',
+  );
   protected readonly busy = signal(false);
   protected readonly sliding = signal(false);
   protected readonly error = signal(

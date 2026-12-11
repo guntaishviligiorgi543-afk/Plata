@@ -1,10 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MarketplaceListing } from '../listings';
+import { ListingImage } from '../listing-image';
+import { ListingTypeBadge } from '../listing-type-badge';
 import { MarketplaceClient } from '../marketplace-client';
 
 @Component({
-  imports: [RouterLink],
+  imports: [ListingImage, ListingTypeBadge, RouterLink],
   selector: 'app-trade',
   styleUrl: './trade.css',
   templateUrl: './trade.html',

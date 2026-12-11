@@ -10,7 +10,6 @@
     '(lostpointercapture)': 'finish($event)',
     '(wheel)': 'onWheel($event)',
     '(scroll)': 'highlightCenter()',
-    '(scrollend)': 'wrap()',
   },
 })
 export class ShelfScroll {
@@ -23,7 +22,6 @@ export class ShelfScroll {
 
   constructor() {
     afterNextRender(() => {
-      this.scrollTo(this.cycleWidth);
       this.highlightCenter();
       const onResize = () => this.highlightCenter();
       window.addEventListener('resize', onResize);
@@ -37,14 +35,16 @@ export class ShelfScroll {
     if (!event.isPrimary || event.button !== 0) return;
     window.clearTimeout(this.autoplayTimer);
     this.pointer = { id: event.pointerId, x: event.clientX, left: this.viewport.scrollLeft };
-    if (event.pointerType !== 'mouse') return;
-    this.viewport.setPointerCapture(event.pointerId);
-    this.viewport.classList.add('isDragging');
   }
 
   move(event: PointerEvent): void {
     const pointer = this.pointer;
     if (pointer?.id !== event.pointerId || event.pointerType !== 'mouse') return;
+    if (!this.viewport.classList.contains('isDragging')) {
+      if (Math.abs(pointer.x - event.clientX) < 5) return;
+      this.viewport.setPointerCapture(event.pointerId);
+      this.viewport.classList.add('isDragging');
+    }
     this.viewport.scrollLeft = pointer.left + pointer.x - event.clientX;
   }
 
@@ -57,7 +57,6 @@ export class ShelfScroll {
     const left = this.viewport.scrollLeft;
     this.viewport.classList.remove('isDragging');
     if (step) this.scrollTo(Math.round(left / step) * step, this.motion() ? 'instant' : 'smooth');
-    this.wrap();
   }
 
   onWheel(event: WheelEvent): void {
@@ -72,30 +71,23 @@ export class ShelfScroll {
 
     this.autoplayTimer = window.setTimeout(() => {
       const step = this.step;
-      if (step && !this.motion()) {
-        this.scrollTo((Math.round(this.viewport.scrollLeft / step) + 1) * step, 'smooth');
+      const end = this.viewport.scrollWidth - this.viewport.clientWidth;
+      if (step && end > 1 && !this.motion() && !this.viewport.matches(':hover, :focus-within')) {
+        const left = this.viewport.scrollLeft;
+        this.scrollTo(left >= end - 1 ? 0 : Math.min(end, left + step), 'smooth');
       }
       this.scheduleAutoplay();
     }, 5000);
   }
 
-  wrap(): void {
-    if (this.pointer) return;
-    const width = this.cycleWidth;
-    const left = this.viewport.scrollLeft;
-    if (width && (left < width - 1 || left >= 2 * width - 1)) {
-      this.scrollTo(width + (((Math.round(left) % width) + width) % width));
-    }
-  }
-
   highlightCenter(): void {
     const step = this.step;
     const first = this.viewport.firstElementChild;
-    if (!step || !first) return;
+    if (!first) return;
 
     const center = this.viewport.scrollLeft + this.viewport.clientWidth / 2;
-    const index = Math.round((center - first.getBoundingClientRect().width / 2) / step);
-    const card = this.viewport.children.item(index);
+    const index = step ? Math.round((center - first.getBoundingClientRect().width / 2) / step) : 0;
+    const card = this.viewport.children.item(Math.max(0, Math.min(index, this.viewport.children.length - 1)));
     if (!card || card === this.centeredCard) return;
 
     this.centeredCard?.classList.remove('isCentered');
@@ -108,10 +100,6 @@ export class ShelfScroll {
     return second && first
       ? second.getBoundingClientRect().left - first.getBoundingClientRect().left
       : 0;
-  }
-
-  private get cycleWidth(): number {
-    return this.step * (this.viewport.children.length / 3);
   }
 
   private scrollTo(left: number, behavior: ScrollBehavior = 'instant'): void {

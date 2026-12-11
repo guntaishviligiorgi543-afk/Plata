@@ -8,7 +8,7 @@ body:has(app-auth-dialog dialog[open]) {
   overflow: hidden;
 }
 
-body:has(app-home, app-allproducts) {
+body:has(app-home, app-allproducts, app-details) {
   --home-background: #171426;
   background: var(--home-background);
 }
@@ -19,26 +19,8 @@ body:has(app-home, app-allproducts) {
   box-shadow: inset 0 0 0 1px rgb(114 92 154 / 18%);
 }
 
-.productInfoPlaceholder {
-  display: grid;
-  gap: 8px;
-  max-width: 18rem;
-  padding-block: 12px;
-}
-
-.productInfoPlaceholder span {
-  width: 72%;
-  height: 8px;
-  border-radius: 999px;
-  background: #ddd5ef;
-}
-
-.productInfoPlaceholder span:nth-child(2) {
-  width: 46%;
-}
-
 @supports (animation-timeline: scroll()) {
-  body:has(app-home, app-allproducts) app-header::before {
+  body:has(app-home, app-allproducts, app-details) app-header::before {
     content: '';
     position: absolute;
     inset: 0 0 var(--header-fade-bottom, -24px);

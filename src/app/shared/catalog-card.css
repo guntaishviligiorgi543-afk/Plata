@@ -33,11 +33,29 @@
   background: linear-gradient(145deg, rgb(245 239 255 / 14%), rgb(222 214 241 / 7%));
 }
 
-.productLink .productInfoPlaceholder {
-  flex: 1;
-  margin-inline: 4px;
+.productDetails {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(40%);
+  align-items: start;
+  gap: 8px;
+  padding: 12px 4px;
+  overflow-wrap: anywhere;
 }
 
-.productLink .productInfoPlaceholder span {
-  background: rgb(221 213 239 / 24%);
+.productNamePrice {
+  display: grid;
+  gap: 5px;
+}
+
+.productLocation {
+  text-align: end;
+}
+
+.productDetails h2,
+.productDetails p {
+  margin: 0;
+}
+
+.productDetails h2 {
+  font-size: 1.05rem;
 }

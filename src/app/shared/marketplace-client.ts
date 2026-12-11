@@ -39,7 +39,7 @@ const labels: Record<string, string> = {
 };
 
 export interface ListingInput {
-  category_slug: string;
+  category_slug: string | null;
   title: string;
   brand: string;
   model: string;
@@ -67,6 +67,23 @@ interface ListingRow extends ListingInput {
     gallery_path: string | null;
     thumbnail_path: string | null;
   }[];
+}
+
+export type SnapshotPeriod = 'day' | 'week' | 'month';
+
+export interface MarketSnapshot {
+  period: string;
+  id: string;
+  period_start: string;
+  period_end: string;
+  metric: string;
+  category_slug: string | null;
+  value: number | null;
+  source_name: string;
+  source_url: string | null;
+  summary: string | null;
+  refreshed_at: string;
+
 }
 
 export interface OfferReceipt {
@@ -102,6 +119,28 @@ export class MarketplaceClient {
     const { data } = await client.auth.getSession();
     this.session.set(data.session);
   });
+
+  async marketSnapshots(market: 'georgia' | 'global', period: SnapshotPeriod): Promise<MarketSnapshot[]> {
+    const client = await this.client;
+    const rows: MarketSnapshot[] = [];
+    const pageSize = 200;
+    const periods = market === 'georgia' && period !== 'day' ? [period, 'day'] : [period];
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await client.from('market_snapshots')
+        .select('id, period, period_start, period_end, metric, category_slug, value, source_name, source_url, summary, refreshed_at')
+        .eq('market', market)
+        .in('period', periods)
+        .order('period_start', { ascending: false })
+        .order('period_end', { ascending: false })
+        .order('refreshed_at', { ascending: false })
+        .order('id')
+        .range(offset, offset + pageSize - 1)
+        .returns<MarketSnapshot[]>();
+      if (error) throw error;
+      rows.push(...(data ?? []));
+      if (!data || data.length < pageSize) return rows;
+    }
+  }
 
   async signIn(email: string, password: string): Promise<void> {
     const client = await connect(true);
@@ -224,6 +263,21 @@ export class MarketplaceClient {
       : undefined;
   }
 
+  async relatedListings(id: string, category: CategoryId): Promise<MarketplaceListing[]> {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('listings')
+      .select(selection)
+      .eq('category_slug', category)
+      .eq('status', 'active')
+      .not('published_at', 'is', null)
+      .neq('id', id)
+      .order('published_at', { ascending: false })
+      .limit(12);
+    if (error) throw error;
+    return this.mapListings(data as ListingRow[]);
+  }
+
   async tradeListings(): Promise<MarketplaceListing[]> {
     const client = await this.client;
     const { data, error } = await client
@@ -250,15 +304,30 @@ export class MarketplaceClient {
     return this.mapListings(data as ListingRow[], false);
   }
 
-  async stageListing(id: string, user: string, input: ListingInput): Promise<boolean> {
+  async saleCatalog(): Promise<MarketplaceListing[]> {
+    const client = await this.client;
+    const { data, error } = await client.from('listings').select(selection)
+      .eq('status', 'active').in('listing_type', ['sale', 'both'])
+      .order('published_at', { ascending: false });
+    if (error) throw error;
+    return this.mapListings(data as ListingRow[]);
+  }
+
+  async stageListing(id: string | undefined, user: string, input: ListingInput): Promise<{ id: string; staged: boolean }> {
     const client = await this.client;
     await this.ensureProfile(user);
-    const existing = await client.from('listings').select('status').eq('id', id).maybeSingle();
+    if (!id) {
+      const { data, error } = await client.from('listings').insert(input).select('id').single();
+      if (error) throw error;
+      return { id: data.id, staged: true };
+    }
+    const existing = await client.from('listings').select('status').eq('id', id).eq('owner_id', user).single();
     if (existing.error) throw existing.error;
-    if (existing.data?.status === 'active') return false;
-    const { error } = await client.from('listings').upsert({ id, owner_id: user, ...input });
+    if (existing.data.status === 'active') return { id, staged: false };
+    const { error } = await client.from('listings').update(input).eq('id', id)
+      .eq('owner_id', user).eq('status', 'draft').select('id').single();
     if (error) throw error;
-    return true;
+    return { id, staged: true };
   }
 
   async publish(
@@ -301,7 +370,7 @@ export class MarketplaceClient {
     if (existing.data) return existing.data.id;
     const created = await client
       .from('conversations')
-      .insert({ listing_id: listing, initiator_id: user, owner_id: owner })
+      .insert({ listing_id: listing, owner_id: owner })
       .select('id')
       .single();
     if (!created.error) return created.data.id;

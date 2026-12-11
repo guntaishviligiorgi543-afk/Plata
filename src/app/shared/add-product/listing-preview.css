@@ -41,21 +41,13 @@
   scroll-snap-align: start;
 }
 
-.previewGallery img,
-.previewGalleryPlaceholder {
+.previewGallery img {
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 10px;
   background: rgb(245 239 255 / 12%);
   object-fit: contain;
-}
-
-.previewGalleryPlaceholder {
-  display: grid;
-  place-items: center;
-  color: #624b8a;
-  background: linear-gradient(145deg, #f7f4ff, #ded6f1);
 }
 
 .previewImage {
@@ -67,9 +59,6 @@
   overflow: hidden;
 }
 
-.previewPanel .productLink .productInfoPlaceholder {
-  flex: none;
-}
 .previewImage img {
   position: absolute;
   inset: 0;

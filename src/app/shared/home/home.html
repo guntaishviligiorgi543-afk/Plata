@@ -168,7 +168,7 @@
     </button>
   </section>
 
-  @for (shelf of productShelves; track shelf.id) {
+  @for (shelf of productShelves(); track shelf.id) {
     <section appScrollReveal class="productShelf" [attr.aria-labelledby]="'shelf-' + shelf.id">
       <header class="featuredHeading">
         <h2 [id]="'shelf-' + shelf.id">{{ shelf.title }}</h2>
@@ -179,19 +179,18 @@
           >View all</a
         >
       </header>
-      <div class="shelfViewport" appShelfScroll aria-hidden="true">
-        @for (copy of [0, 1, 2]; track copy) {
-          @for (slot of shelfSlots; track slot) {
-            <div class="shelfCard">
-              <div class="shelfCardImage">
-                <div class="productImagePlaceholder"></div>
-              </div>
-              <div class="shelfDescription">
-                <span></span>
-                <span></span>
-              </div>
+      <div class="shelfViewport" appShelfScroll>
+        @for (listing of shelf.listings; track listing.id) {
+          <a class="shelfCard" [routerLink]="['/details', listing.id]">
+            <app-listing-type-badge [type]="listing.type" />
+            <app-listing-image class="shelfCardImage" [listing]="listing" />
+            <div class="shelfDescription">
+              <strong>{{ listing.title }}</strong>
+              @if (listing.type !== 'Trade') {
+                <span>{{ listing.price | number: '1.0-2' }} GEL</span>
+              }
             </div>
-          }
+          </a>
         }
       </div>
     </section>
@@ -214,23 +213,26 @@
       <a routerLink="/allproducts">View all</a>
     </header>
     <div class="listingGrid">
-      @for (listing of featuredListings; track listing.id; let index = $index) {
-        <a
-          class="listingCard"
-          [routerLink]="['/details', listing.id]"
-          [attr.aria-label]="'Listing ' + (index + 1)"
-        >
+      @for (listing of featuredListings(); track listing.id) {
+        <a class="listingCard" [routerLink]="['/details', listing.id]">
+          <app-listing-type-badge [type]="listing.type" />
           <div class="listingImage">
-            <div class="productImagePlaceholder" aria-hidden="true"></div>
+            <app-listing-image [listing]="listing" />
           </div>
-          <div class="listingDetails" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
+          <div class="listingDetails">
+            <h3>{{ listing.title }}</h3>
+            @if (listing.type !== 'Trade') {
+              <p>{{ listing.price | number: '1.0-2' }} GEL</p>
+            }
+            <p>{{ listing.city }}</p>
           </div>
         </a>
       } @empty {
-        <div class="emptyState">No listings yet <a routerLink="/add-product">List a device</a></div>
+        @if (saleStatus()) {
+          <p class="emptyState" role="status">{{ saleStatus() }}</p>
+        } @else {
+          <div class="emptyState">No listings yet <a routerLink="/add-product">List a device</a></div>
+        }
       }
     </div>
   </section>
@@ -241,23 +243,29 @@
       <a routerLink="/trade">Browse trades</a>
     </header>
     <div class="tradeGrid">
-      @for (listing of featuredTrades; track listing.id; let index = $index) {
+      @for (listing of featuredTrades(); track listing.id) {
         <a
           class="tradeCard"
           [routerLink]="['/details', listing.id]"
-          [attr.aria-label]="'Trade offer ' + (index + 1)"
+          [state]="{ returnTo: '/trade' }"
         >
-          <div class="productImagePlaceholder" aria-hidden="true"></div>
-          <div class="listingDetails" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
+          <app-listing-type-badge [type]="listing.type" />
+          <app-listing-image [listing]="listing" />
+          <div class="listingDetails">
+            <h3>{{ listing.title }}</h3>
+            @if (listing.type !== 'Sale') {
+              <p>{{ listing.wanted ? 'Looking for ' + listing.wanted : 'Open to offers' }}</p>
+            }
           </div>
         </a>
       } @empty {
-        <div class="emptyState">
-          No trade listings yet <a routerLink="/add-product">List a device</a>
-        </div>
+        @if (tradeStatus()) {
+          <p class="emptyState" role="status">{{ tradeStatus() }}</p>
+        } @else {
+          <div class="emptyState">
+            No trade listings yet <a routerLink="/add-product">List a device</a>
+          </div>
+        }
       }
     </div>
   </section>

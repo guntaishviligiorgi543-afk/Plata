@@ -97,9 +97,14 @@
   }
 
   .productCard:not(.showConfirmation):is(:hover, :has(:focus-visible))::after,
-  .productCard:not(.showConfirmation):is(:hover, :has(:focus-visible)) .productActions {
+  .productCard:not(.showConfirmation):is(:hover, :has(:focus-visible)) .productActions,
+  .productCard.showConfirmation:has(.productActions button:focus-visible) .productActions {
     visibility: visible;
     opacity: 1;
+  }
+
+  .productCard.showConfirmation:has(.productActions button:focus-visible) .savedStatus {
+    translate: 0 -48px;
   }
 
   .productActions button {

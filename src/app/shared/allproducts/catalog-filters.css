@@ -118,13 +118,6 @@
   max-width: 100%;
 }
 
-.catalogDemo {
-  flex-basis: 100%;
-  margin: 4px 0 0;
-  color: #e2d8fa;
-  font-size: 0.85rem;
-}
-
 .filterChips {
   display: flex;
   flex-basis: 100%;

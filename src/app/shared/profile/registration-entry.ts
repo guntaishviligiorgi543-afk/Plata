@@ -1,7 +1,10 @@
 ﻿import { Injectable, signal } from '@angular/core';
 
+export type AuthMode = 'signup' | 'signin';
+
 interface AuthEntry {
   opener?: HTMLElement;
+  mode?: AuthMode;
   tradeListing?: string;
   googleError?: boolean;
 }
