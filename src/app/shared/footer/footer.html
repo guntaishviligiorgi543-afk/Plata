@@ -1,12 +1,37 @@
 <footer class="plataFooter">
   <div class="footerInner">
-    <div><a class="brand" routerLink="/home">Plata</a><p>Buy, sell and trade tech.</p></div>
-    <nav aria-label="Footer navigation">
-      <a routerLink="/allproducts">Browse</a>
-      <a routerLink="/trade">Trade</a>
-      <a routerLink="/add-product">Sell</a>
-      <a routerLink="/about">About</a>
-      <a routerLink="/contact">Contact</a>
-    </nav>
+    <div class="footerGrid">
+      <div class="footerBrand">
+        <a class="brand" routerLink="/home"><img src="plata-logo.svg" alt="Plata" width="1562" height="508" /></a>
+        <p>A marketplace to buy, sell, and trade tech. Browse listings or post a device of your own.</p>
+      </div>
+
+      <nav aria-labelledby="footer-marketplace">
+        <h2 id="footer-marketplace">Marketplace</h2>
+        <ul>
+          <li><a routerLink="/allproducts">Shop</a></li>
+          <li><a routerLink="/trade">Trade</a></li>
+          <li><a routerLink="/add-product">Post a listing</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-labelledby="footer-account">
+        <h2 id="footer-account">Your account</h2>
+        <ul>
+          <li><a routerLink="/profile">Profile</a></li>
+          <li><a routerLink="/cart">Cart</a></li>
+          <li><a routerLink="/chat">Messages</a></li>
+        </ul>
+      </nav>
+
+    </div>
+
+    <div class="footerLower">
+      <p class="footerCopyright">© {{ year }} Plata</p>
+      <section class="footerContact" aria-labelledby="footer-contact">
+        <h2 id="footer-contact">Contact</h2>
+        <a href="mailto:info@plata.com">info@plata.com</a>
+      </section>
+    </div>
   </div>
 </footer>

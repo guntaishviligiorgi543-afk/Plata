@@ -1,6 +1,8 @@
 import { Component, input } from '@angular/core';
 import { MarketplaceListing } from './listings';
 
+export const listingTypeLabels = { Sale: 'For sale', Trade: 'For trade', Both: 'Sale & trade' };
+
 @Component({
   selector: 'app-listing-type-badge',
   host: { '[attr.data-type]': 'type()' },
@@ -13,7 +15,6 @@ import { MarketplaceListing } from './listings';
       inset-inline-end: 10px;
       --badge-color: #8fffc2;
       padding: 4px 8px;
-      border: 1px solid var(--badge-color);
       border-radius: 999px;
       background: #171426;
       color: var(--badge-color);
@@ -28,5 +29,5 @@ import { MarketplaceListing } from './listings';
 })
 export class ListingTypeBadge {
   readonly type = input.required<MarketplaceListing['type']>();
-  protected readonly labels = { Sale: 'For sale', Trade: 'For trade', Both: 'Sale & trade' };
+  protected readonly labels = listingTypeLabels;
 }

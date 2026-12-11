@@ -1,19 +1,26 @@
 <header class="header">
   <div class="upperHeaderContent">
     <div class="headerLeft">
-      <a class="logo" routerLink="/home">Plata</a>
+      <a class="logo" routerLink="/home"><img src="plata-logo.svg" alt="Plata" width="1562" height="508" /></a>
     </div>
     <form
       class="headerSearch"
       role="search"
       aria-label="Header search"
       (submit)="search($event, headerQuery.value)"
+      (focusout)="closeSearchOnBlur($event, searchForm)"
+      (keydown.escape)="headerQuery.focus(); searchOpen.set(false)"
+      #searchForm
     >
       <input
         #headerQuery
         type="search"
         aria-label="Search products"
         placeholder="Search products"
+        [attr.aria-controls]="searchOpen() ? 'header-search-results' : null"
+        (input)="updateSearch(headerQuery.value)"
+        (focus)="updateSearch(headerQuery.value)"
+        (keydown.arrowdown)="searchForm.querySelector('a')?.focus(); $event.preventDefault()"
       />
       <button class="iconButton" type="submit" aria-label="Search">
         <svg
@@ -30,6 +37,52 @@
           <path d="m15 15 5 5" />
         </svg>
       </button>
+      @if (searchOpen()) {
+        <div class="headerSearchResults" id="header-search-results">
+          @if (searchLoading()) {
+            <p role="status">Searching listings…</p>
+          } @else {
+            @if (searchError()) {
+              <p role="status">{{ searchError() }}</p>
+            }
+            @if (searchResults().length) {
+              <ul aria-label="Search results">
+                @for (listing of searchPreview(); track listing.id) {
+                  <li>
+                    <a
+                      class="headerSearchCard"
+                      [routerLink]="['/details', listing.id]"
+                      (click)="searchOpen.set(false)"
+                    >
+                      <div class="headerSearchMedia">
+                        <app-listing-image [listing]="listing" />
+                        <span class="headerSearchType">{{ listingTypeLabels[listing.type] }}</span>
+                      </div>
+                      <div class="headerSearchInfo">
+                        <strong>{{ listing.title }}</strong>
+                        @if (listing.type !== 'Trade') {
+                          <span>{{ listing.price | number: '1.0-2' }} GEL</span>
+                        }
+                      </div>
+                    </a>
+                  </li>
+                }
+              </ul>
+              @if (searchResults().length > searchPreview().length) {
+                <div class="headerSearchFooter">
+                  <a
+                    routerLink="/search"
+                    [queryParams]="{ q: searchQuery().trim() }"
+                    (click)="searchOpen.set(false)"
+                  >See all</a>
+                </div>
+              }
+            } @else if (!searchError()) {
+              <p role="status">No listings found.</p>
+            }
+          }
+        </div>
+      }
     </form>
     <div class="headerRight">
       <a class="headerShopLink" routerLink="/allproducts">Shop now</a>
@@ -136,7 +189,7 @@
         </button>
         <div class="burgerPanel" id="header-menu" #menu popover>
           <div class="burHeader">
-            <a class="logo" routerLink="/home" (click)="menu.hidePopover()">Plata</a>
+            <a class="logo" routerLink="/home" (click)="menu.hidePopover()"><img src="plata-logo.svg" alt="Plata" width="1562" height="508" /></a>
             <button
               class="close iconButton"
               type="button"

@@ -14,7 +14,8 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { categories, MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
-import { ListingTypeBadge } from '../listing-type-badge';
+import { loadSearchListings } from '../listing-search';
+import { ListingTypeBadge, listingTypeLabels } from '../listing-type-badge';
 import { MarketplaceClient } from '../marketplace-client';
 import { Collection, SavedListings } from '../saved-listings';
 
@@ -36,6 +37,8 @@ const sortOptions = [
   { value: 'price-asc', label: 'Price: low to high' },
   { value: 'price-desc', label: 'Price: high to low' },
 ];
+const pageSize = 9;
+const listingTypes = ['All', 'Sale', 'Trade', 'Both'] as const;
 
 const emptyFilters = {
   category: '',
@@ -49,7 +52,6 @@ const emptyFilters = {
 };
 type Filters = typeof emptyFilters;
 type FilterKey = keyof Filters;
-type SaleListing = Exclude<MarketplaceListing, { type: 'Trade' }>;
 
 function unique(values: (string | undefined)[]): string[] {
   const names = new Map<string, string>();
@@ -60,7 +62,7 @@ function unique(values: (string | undefined)[]): string[] {
   return [...names.values()].sort((a, b) => a.localeCompare(b));
 }
 
-function brandsFor(category: string, listings: readonly SaleListing[]): string[] {
+function brandsFor(category: string, listings: readonly MarketplaceListing[]): string[] {
   return unique(
     listings
       .filter((listing) => !category || listing.category === category)
@@ -80,8 +82,10 @@ function readPrice(value: string): number | null {
   return Number.isFinite(price) ? price : null;
 }
 
-function activeTradeDeadline(listing: SaleListing): number {
-  return listing.type === 'Both' ? Date.parse(listing.tradeExpiresAt ?? '') : NaN;
+function activeTradeDeadline(listing: MarketplaceListing): number {
+  return listing.type !== 'Sale' && listing.status === 'Available'
+    ? Date.parse(listing.tradeExpiresAt ?? '')
+    : NaN;
 }
 
 @Component({
@@ -112,10 +116,15 @@ export class Allproducts {
   protected readonly categories = buyCategories;
   protected readonly cosmeticOptions = cosmeticOptions;
   protected readonly functionalOptions = functionalOptions;
-  private readonly source = signal<SaleListing[]>([]);
+  private readonly source = signal<MarketplaceListing[]>([]);
   protected readonly cityOptions = computed(() => unique(this.source().map(({ city }) => city)));
   protected readonly catalogStatus = signal('Loading listings…');
   protected readonly sortOptions = sortOptions;
+  protected readonly listingTypes = listingTypes;
+  protected readonly listingType = computed(() => {
+    const requested = this.params().get('type')?.trim().toLowerCase();
+    return listingTypes.find((type) => type.toLowerCase() === requested) ?? 'All';
+  });
 
   protected readonly query = computed(() => this.params().get('q')?.trim() ?? '');
   protected readonly sort = computed(
@@ -150,6 +159,13 @@ export class Allproducts {
   protected readonly category = computed(() =>
     buyCategories.find(({ id }) => id === this.applied().category),
   );
+  protected readonly catalogTitle = computed(() => {
+    const category = this.category()?.title;
+    const type = this.listingType();
+    if (type === 'All') return category ?? 'All Products';
+    const label = listingTypeLabels[type];
+    return category ? `${category} · ${label}` : label;
+  });
   protected readonly priceErrors = computed(() => {
     const { minPrice, maxPrice } = this.draft();
     const min = readPrice(minPrice);
@@ -184,19 +200,22 @@ export class Allproducts {
   protected readonly results = computed(() => {
     const f = this.applied();
     const query = this.query().toLowerCase();
-    const min = readPrice(f.minPrice) ?? 0;
-    const max = readPrice(f.maxPrice) ?? Infinity;
+    const min = readPrice(f.minPrice);
+    const max = readPrice(f.maxPrice);
+    const type = this.listingType();
     const now = Math.max(this.clock(), Date.now());
     const results = this.source().filter(
       (listing) =>
+        (type === 'All' || listing.type === type) &&
         (!f.category || listing.category === f.category) &&
         (!f.brand || listing.brand?.trim().toLowerCase() === f.brand.toLowerCase()) &&
         (!f.cosmetic || listing.cosmeticCondition === f.cosmetic) &&
         (!f.functional || listing.functionalCondition === f.functional) &&
         (!f.city || listing.city.trim().toLowerCase() === f.city.toLowerCase()) &&
-        (!f.trade || activeTradeDeadline(listing) > now) &&
-        listing.price >= min &&
-        listing.price <= max &&
+        (!f.trade || (listing.type === 'Both' && activeTradeDeadline(listing) > now)) &&
+        (listing.type === 'Trade'
+          ? min === null && max === null
+          : listing.price >= (min ?? 0) && listing.price <= (max ?? Infinity)) &&
         [listing.brand, listing.model, listing.title]
           .filter(Boolean)
           .join(' ')
@@ -204,18 +223,35 @@ export class Allproducts {
           .includes(query),
     );
     const sort = this.sort();
-    if (sort === 'price-asc') results.sort((a, b) => a.price - b.price);
-    if (sort === 'price-desc') results.sort((a, b) => b.price - a.price);
+    if (sort !== 'latest') {
+      const direction = sort === 'price-asc' ? 1 : -1;
+      results.sort((a, b) => {
+        if (a.type === 'Trade') return b.type === 'Trade' ? 0 : 1;
+        if (b.type === 'Trade') return -1;
+        return direction * (a.price - b.price);
+      });
+    }
     return results;
+  });
+
+  protected readonly pageCount = computed(() => Math.ceil(this.results().length / pageSize));
+  protected readonly page = computed(() => {
+    const requested = Number(this.params().get('page'));
+    if (!Number.isSafeInteger(requested) || requested < 1) return 1;
+    return Math.min(requested, Math.max(1, this.pageCount()));
+  });
+  protected readonly pageResults = computed(() => {
+    const start = (this.page() - 1) * pageSize;
+    return this.results().slice(start, start + pageSize);
   });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     const marketplace = inject(MarketplaceClient);
-    void marketplace.ready.then(() => marketplace.saleCatalog()).then(
-      (listings) => {
-        this.source.set(listings.filter((item): item is SaleListing => item.type !== 'Trade'));
-        this.catalogStatus.set('');
+    void loadSearchListings(marketplace).then(
+      ({ listings, partial }) => {
+        this.source.set(listings);
+        this.catalogStatus.set(partial ? 'Some listings could not be loaded.' : '');
       },
       () => this.catalogStatus.set('Listings could not be loaded.'),
     );
@@ -231,7 +267,6 @@ export class Allproducts {
     });
 
     effect((onCleanup) => {
-      if (!this.applied().trade) return;
       const browser = this.document.defaultView;
       if (!browser) return;
       const now = Math.max(this.clock(), Date.now());
@@ -251,7 +286,11 @@ export class Allproducts {
     return this.router.url;
   }
 
-  protected toggleSaved(collection: Collection, listing: SaleListing): void {
+  protected canOfferTrade(listing: MarketplaceListing): boolean {
+    return activeTradeDeadline(listing) > Math.max(this.clock(), Date.now());
+  }
+
+  protected toggleSaved(collection: Collection, listing: MarketplaceListing): void {
     const added = this.saved.toggle(collection, listing.id, listing);
     this.confirmationId.set(added ? listing.id : null);
   }
@@ -315,6 +354,14 @@ export class Allproducts {
     void this.navigate({ sort: sort === 'latest' ? null : sort });
   }
 
+  protected toggleListingType(type: (typeof listingTypes)[number]): void {
+    const selected = type === 'All' || this.listingType() === type ? null : type.toLowerCase();
+    void this.navigate({
+      type: selected,
+      trade: selected === 'sale' || selected === 'trade' ? null : this.applied().trade,
+    });
+  }
+
   protected removeChip(key: FilterKey | 'q'): void {
     void this.navigate({ [key]: null });
   }
@@ -323,6 +370,7 @@ export class Allproducts {
     const queryParams: Params = {
       ...this.applied(),
       q: this.query(),
+      type: this.listingType() === 'All' ? null : this.listingType().toLowerCase(),
       sort: this.sort() === 'latest' ? null : this.sort(),
       ...changes,
     };

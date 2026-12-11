@@ -159,21 +159,31 @@
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a routerLink="/home">Home</a>
         <span aria-hidden="true">/</span>
-        @if (category(); as selectedCategory) {
+        @if (category() || listingType() !== 'All') {
           <a routerLink="/allproducts">All Products</a>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">{{ selectedCategory.title }}</span>
-        } @else {
-          <span aria-current="page">All Products</span>
         }
+        <span aria-current="page">{{ catalogTitle() }}</span>
       </nav>
-      <h1 id="catalog-heading">{{ category()?.title ?? 'All Products' }}</h1>
+      <h1 id="catalog-heading">{{ catalogTitle() }}</h1>
       <p class="resultCount" aria-live="polite" [hidden]="!!catalogStatus()">
         {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
         @if (query()) {
           matching “{{ query() }}”
         }
       </p>
+      <div class="catalogTypes" role="group" aria-label="Listing type">
+        @for (type of listingTypes; track type) {
+          <button
+            class="clearFilters"
+            type="button"
+            [attr.aria-pressed]="listingType() === type"
+            (click)="toggleListingType(type)"
+          >
+            {{ type }}
+          </button>
+        }
+      </div>
       <div class="catalogSort">
         <label for="catalog-sort">Sort by</label>
         <select id="catalog-sort" name="sort" [ngModel]="sort()" (ngModelChange)="setSort($event)">
@@ -200,10 +210,15 @@
     </header>
 
     @if (results().length) {
+      @if (catalogStatus()) {
+        <p role="status">{{ catalogStatus() }}</p>
+      }
       <ul class="productGrid">
-        @for (listing of results(); track listing.id) {
+        @for (listing of pageResults(); track listing.id) {
           @let inCart = cartIds().has(listing.id);
           @let isFavorite = favoriteIds().has(listing.id);
+          @let forSale = listing.type !== 'Trade';
+          @let forTrade = canOfferTrade(listing);
           <li
             #card
             class="productCard"
@@ -224,11 +239,51 @@
               <div class="productDetails">
                 <div class="productNamePrice">
                   <h2>{{ listing.title }}</h2>
-                  <strong>{{ listing.price | number: '1.0-2' }} GEL</strong>
+                  @if (listing.type !== 'Trade') {
+                    <strong>{{ listing.price | number: '1.0-2' }} GEL</strong>
+                  }
                 </div>
                 <p class="productLocation">{{ listing.city }}</p>
               </div>
             </a>
+            @if (forSale || forTrade) {
+              @let action = forSale && forTrade ? 'Make an offer to the owner' : forSale ? 'Buy' : 'Offer trade';
+              <a
+                class="catalogListingAction"
+                [routerLink]="['/details', listing.id]"
+                [state]="{ returnTo: catalogUrl() }"
+                [attr.aria-label]="action + ' — ' + listing.title"
+              >
+                <span class="catalogListingIcons" aria-hidden="true">
+                  @if (forTrade) {
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                    >
+                      <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" />
+                    </svg>
+                  }
+                  @if (forSale) {
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                    >
+                      <path d="M3 4h8l10 10-7 7L3 10V4Z" />
+                      <circle cx="7.5" cy="8" r="1" />
+                    </svg>
+                  }
+                </span>
+                <span class="catalogListingLabel" aria-hidden="true">{{ action }}</span>
+              </a>
+            }
             <div class="savedStatus" role="status">
               @if (inCart) {
                 <ng-container
@@ -284,6 +339,31 @@
           </li>
         }
       </ul>
+      @if (pageCount() > 1) {
+        <nav class="catalogPagination" aria-label="Product pages">
+          @if (page() > 1) {
+            <a
+              class="clearFilters"
+              routerLink="."
+              [queryParams]="{ page: page() === 2 ? null : page() - 1 }"
+              queryParamsHandling="merge"
+            >
+              Previous
+            </a>
+          }
+          <span aria-live="polite">Page {{ page() }} of {{ pageCount() }}</span>
+          @if (page() < pageCount()) {
+            <a
+              class="clearFilters"
+              routerLink="."
+              [queryParams]="{ page: page() + 1 }"
+              queryParamsHandling="merge"
+            >
+              Next
+            </a>
+          }
+        </nav>
+      }
     } @else if (catalogStatus()) {
       <p role="status">{{ catalogStatus() }}</p>
     } @else {

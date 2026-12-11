@@ -8,7 +8,7 @@ body:has(app-auth-dialog dialog[open]) {
   overflow: hidden;
 }
 
-body:has(app-home, app-allproducts, app-details) {
+body:has(app-home, app-allproducts, app-details, app-search-results) {
   --home-background: #171426;
   background: var(--home-background);
 }

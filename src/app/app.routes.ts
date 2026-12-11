@@ -34,5 +34,9 @@ export const routes: Routes = [
     path: 'profile',
     loadComponent: () => import('./shared/profile/profile').then(({ Profile }) => Profile),
   },
+  {
+    path: 'search',
+    loadComponent: () => import('./shared/search-results').then(({ SearchResults }) => SearchResults),
+  },
   { path: 'trade', loadComponent: () => import('./shared/trade/trade').then(({ Trade }) => Trade) },
 ];

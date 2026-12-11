@@ -11,13 +11,13 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { categories, CategoryId, MarketplaceListing } from '../listings';
+import { categories, CategoryId, ListingPhoto, MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { MarketplaceClient } from '../marketplace-client';
 
 import { ScrollReveal } from './scroll-reveal';
-import { ShelfScroll } from './shelf-scroll';
+import { loopSlides, ShelfScroll } from './shelf-scroll';
 
 @Component({
   imports: [DecimalPipe, ListingImage, ListingTypeBadge, NgTemplateOutlet, RouterLink, ScrollReveal, ShelfScroll],
@@ -40,7 +40,19 @@ export class Home {
   private readonly api = inject(MarketplaceClient);
   private readonly saleCatalog = signal<MarketplaceListing[]>([]);
   protected readonly featuredListings = computed(() => this.saleCatalog().slice(0, 4));
-  protected readonly featuredTrades = signal<MarketplaceListing[]>([]);
+  private readonly featuredTrades = signal<MarketplaceListing[]>([]);
+  protected readonly featuredTradeSlides = computed(() => loopSlides(this.featuredTrades()));
+  private readonly selectedTradePhotos = signal<Record<string, ListingPhoto>>({});
+
+  protected activeTradePhoto(listing: MarketplaceListing): ListingPhoto | undefined {
+    return this.selectedTradePhotos()[listing.id]
+      ?? listing.photos?.find(({ isCover }) => isCover)
+      ?? listing.photos?.[0];
+  }
+
+  protected selectTradePhoto(listing: MarketplaceListing, photo: ListingPhoto): void {
+    this.selectedTradePhotos.update((photos) => ({ ...photos, [listing.id]: photo }));
+  }
   protected readonly saleStatus = signal('Loading listings…');
   protected readonly tradeStatus = signal('Loading trade offers…');
   protected readonly categories = categories;
@@ -54,10 +66,18 @@ export class Home {
     this.shelfCategories
       .map((shelf) => ({
         ...shelf,
-        listings: this.saleCatalog().filter(({ category }) => category === shelf.id),
+        slides: this.shelfSlides(shelf.id),
       }))
-      .filter(({ listings }) => listings.length),
+      .filter(({ slides }) => slides.length),
   );
+
+  private shelfSlides(category: CategoryId) {
+    const listings = this.saleCatalog()
+      .filter((listing) => listing.category === category)
+      .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
+      .slice(0, 3);
+    return loopSlides(listings, true);
+  }
   protected readonly markets = ['Georgia', 'Global'] as const;
   protected readonly market = signal<(typeof this.markets)[number]>('Georgia');
   protected readonly marketTrends = {
@@ -120,7 +140,7 @@ export class Home {
   private wheelHandled = false;
 
   constructor() {
-    void this.api.ready.then(() => this.api.saleCatalog()).then(
+    void this.api.ready.then(() => this.api.saleCatalog(true)).then(
       (listings) => {
         this.saleCatalog.set(listings);
         this.saleStatus.set('');
@@ -129,7 +149,7 @@ export class Home {
     );
     void this.api.ready.then(() => this.api.tradeListings()).then(
       (listings) => {
-        this.featuredTrades.set(listings.slice(0, 3));
+        this.featuredTrades.set(listings.slice(0, 10));
         this.tradeStatus.set('');
       },
       () => this.tradeStatus.set('Trade offers could not be loaded.'),

@@ -1,11 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { MarketplaceListing } from '../listings';
+import { ListingImage } from '../listing-image';
+import { findListings, loadSearchListings } from '../listing-search';
+import { listingTypeLabels } from '../listing-type-badge';
 import { SavedListings } from '../saved-listings';
 import { type AuthMode, RegistrationEntry } from '../profile/registration-entry';
 import { MarketplaceClient } from '../marketplace-client';
 
 @Component({
-  imports: [RouterLink],
+  imports: [DecimalPipe, ListingImage, RouterLink],
   selector: 'app-header',
   styleUrls: ['./header.css', './header-upper.css', './header-lower.css'],
   templateUrl: './header.html',
@@ -18,6 +23,16 @@ export class Header {
   protected readonly account = this.api.account;
   protected readonly signingOut = signal(false);
   protected readonly signOutError = signal('');
+  protected readonly searchQuery = signal('');
+  protected readonly searchOpen = signal(false);
+  protected readonly searchLoading = signal(false);
+  protected readonly searchError = signal('');
+  protected readonly listingTypeLabels = listingTypeLabels;
+  private readonly searchListings = signal<MarketplaceListing[] | null>(null);
+  protected readonly searchResults = computed(() =>
+    findListings(this.searchListings() ?? [], this.searchQuery()),
+  );
+  protected readonly searchPreview = computed(() => this.searchResults().slice(0, 10));
   protected readonly panels = [
     { id: 'cart', title: 'Cart', empty: 'Your cart is empty' },
     { id: 'favorites', title: 'Favorites', empty: 'Your favorites are empty' },
@@ -43,8 +58,34 @@ export class Header {
 
   protected search(event: SubmitEvent, query: string): void {
     event.preventDefault();
-    const q = query.trim();
-    void this.router.navigate(['/allproducts'], { queryParams: q ? { q } : {} });
+    this.updateSearch(query);
+  }
+
+  protected updateSearch(query: string): void {
+    const wasOpen = this.searchOpen();
+    this.searchQuery.set(query);
+    this.searchOpen.set(!!query.trim());
+    if (this.searchOpen() && (!wasOpen || !this.searchListings()) && !this.searchLoading()) {
+      void this.loadSearchListings();
+    }
+  }
+
+  protected closeSearchOnBlur(event: FocusEvent, search: HTMLElement): void {
+    if (!search.contains(event.relatedTarget as Node | null)) this.searchOpen.set(false);
+  }
+
+  private async loadSearchListings(): Promise<void> {
+    this.searchLoading.set(true);
+    this.searchError.set('');
+    try {
+      const { listings, partial } = await loadSearchListings(this.api);
+      this.searchListings.set(listings);
+      if (partial) this.searchError.set('Some listings could not be loaded.');
+    } catch {
+      this.searchError.set('Listings could not be loaded. Try searching again.');
+    } finally {
+      this.searchLoading.set(false);
+    }
   }
 
   protected async openAuth(mode: AuthMode, opener: HTMLElement): Promise<void> {

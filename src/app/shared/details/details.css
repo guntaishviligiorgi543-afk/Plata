@@ -20,8 +20,7 @@
 .listingHeading,
 .listingMeta,
 .actionRow,
-.sellerCard,
-.relatedArrows {
+.sellerCard {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -54,7 +53,6 @@
 }
 
 .listingPanel,
-.relatedPanel,
 .photoFrame,
 .relatedCard {
   border: 1px solid var(--border);
@@ -65,8 +63,7 @@
     0 12px 32px rgb(8 5 25 / 20%);
 }
 
-.listingPanel,
-.relatedPanel {
+.listingPanel {
   padding: clamp(16px, 2.5vw, 28px);
 }
 
@@ -209,6 +206,7 @@
   margin: 0;
   padding: 5px;
   overflow-x: auto;
+  scrollbar-width: none;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 5px;
   list-style: none;
@@ -219,7 +217,12 @@
 }
 .relatedCard {
   position: relative;
-  display: block;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  height: 23rem;
   padding: 10px;
   text-decoration: none;
 }
@@ -228,15 +231,25 @@
 }
 .relatedCard h3,
 .relatedCard p {
-  margin: 8px 0 0;
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.relatedInfo {
+  display: grid;
+  gap: 6px;
 }
 .relatedCard p {
   color: var(--muted);
 }
 .relatedPhoto {
   display: grid;
-  aspect-ratio: 4 / 3;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: 0 0 13rem;
+  overflow: hidden;
   place-items: center;
   border-radius: 12px;
   background: rgb(229 216 255 / 10%);
@@ -245,28 +258,13 @@
 .relatedPhoto img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: scale-down;
 }
-.relatedArrows {
-  justify-content: space-between;
-  margin-top: 12px;
-}
-.relatedArrows button {
-  width: 44px;
-}
-
 @media (max-width: 820px) {
   .detailsGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .relatedArrows {
-    display: none;
-  }
   .relatedTrack {
     grid-auto-columns: min(76%, 280px);
   }
-}
-.relatedArrows button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }

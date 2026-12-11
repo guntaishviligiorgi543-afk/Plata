@@ -23,9 +23,8 @@
 
 .shelfViewport {
   --shelf-gap: clamp(8px, 1.5vw, 18px);
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 2 * var(--shelf-gap)) / 3);
+  --shelf-card-width: calc((100% - 2 * var(--shelf-gap)) / 3);
+  display: flex;
   gap: var(--shelf-gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -35,6 +34,12 @@
   user-select: none;
 }
 
+.shelfViewport::before,
+.shelfViewport::after {
+  flex: 0 0 calc((100% - var(--shelf-card-width)) / 2 - var(--shelf-gap));
+  content: '';
+}
+
 .shelfViewport.isDragging {
   scroll-snap-type: none;
   cursor: grabbing;
@@ -42,7 +47,8 @@
 
 .shelfCard {
   position: relative;
-  scroll-snap-align: start;
+  flex: 0 0 var(--shelf-card-width);
+  scroll-snap-align: center;
   min-width: 0;
   color: inherit;
   text-decoration: none;
@@ -97,11 +103,7 @@
 
 @media (max-width: 640px) {
   .shelfViewport {
-    grid-auto-columns: 66%;
-  }
-
-  .shelfCard {
-    scroll-snap-align: center;
+    --shelf-card-width: 66%;
   }
 }
 

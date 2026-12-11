@@ -1,4 +1,4 @@
-import { DecimalPipe, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -42,7 +42,7 @@ const required = (control: AbstractControl) =>
 export { priceInTetri } from '../price';
 
 @Component({
-  imports: [DecimalPipe, ListingTypeBadge, ReactiveFormsModule, RouterLink],
+  imports: [ListingTypeBadge, ReactiveFormsModule, RouterLink],
   selector: 'app-add-product',
   styleUrls: [
     './add-product.css',
@@ -103,9 +103,6 @@ export class AddProduct {
   protected readonly values = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
-  protected readonly showPreview = computed(
-    () => !!this.values().title?.trim() || this.photos().length > 0,
-  );
   protected readonly saleEnabled = computed(() => this.values().mode !== 'Trade');
   protected readonly tradeEnabled = computed(() => this.values().mode !== 'Sell');
   protected readonly needsDefects = computed(() =>

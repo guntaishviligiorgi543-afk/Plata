@@ -1,5 +1,4 @@
 .action,
-.relatedArrows button,
 .dialogClose {
   display: inline-grid;
   box-sizing: border-box;
@@ -26,12 +25,50 @@
   cursor: not-allowed;
 }
 .action:not(:disabled):hover,
-.relatedArrows button:hover,
 .dialogClose:hover {
   filter: brightness(1.18);
 }
 .missing .action {
   margin-top: 10px;
+}
+
+.relatedCarousel {
+  position: relative;
+}
+
+.relatedArrows {
+  position: absolute;
+  inset: 50% 0 auto;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.relatedArrows button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.5rem;
+  text-shadow: 0 1px 4px #171426;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.relatedCarousel:focus-within .relatedArrows button:not(:disabled),
+.relatedArrows button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .relatedCarousel:hover .relatedArrows button:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .infoTemplate {

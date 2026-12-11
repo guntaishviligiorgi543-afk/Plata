@@ -180,8 +180,15 @@
         >
       </header>
       <div class="shelfViewport" appShelfScroll>
-        @for (listing of shelf.listings; track listing.id) {
-          <a class="shelfCard" [routerLink]="['/details', listing.id]">
+        @for (slide of shelf.slides; track $index) {
+          @let listing = slide.item;
+          <a
+            class="shelfCard"
+            [routerLink]="['/details', listing.id]"
+            [attr.data-shelf-copy]="slide.copyOf"
+            [attr.aria-hidden]="slide.copyOf !== null ? 'true' : null"
+            [attr.tabindex]="slide.copyOf !== null ? -1 : null"
+          >
             <app-listing-type-badge [type]="listing.type" />
             <app-listing-image class="shelfCardImage" [listing]="listing" />
             <div class="shelfDescription">
@@ -242,32 +249,61 @@
       <h2 id="trades-title">Latest trade offers</h2>
       <a routerLink="/trade">Browse trades</a>
     </header>
-    <div class="tradeGrid">
-      @for (listing of featuredTrades(); track listing.id) {
-        <a
-          class="tradeCard"
-          [routerLink]="['/details', listing.id]"
-          [state]="{ returnTo: '/trade' }"
-        >
-          <app-listing-type-badge [type]="listing.type" />
-          <app-listing-image [listing]="listing" />
-          <div class="listingDetails">
-            <h3>{{ listing.title }}</h3>
-            @if (listing.type !== 'Sale') {
-              <p>{{ listing.wanted ? 'Looking for ' + listing.wanted : 'Open to offers' }}</p>
+    @if (featuredTradeSlides().length) {
+      <div class="shelfViewport tradeCarousel" appShelfScroll role="group" aria-labelledby="trades-title">
+        @for (slide of featuredTradeSlides(); track $index) {
+          @let listing = slide.item;
+          @let activePhoto = activeTradePhoto(listing);
+          <article
+            class="tradeCard"
+            [attr.data-shelf-copy]="slide.copyOf"
+            [attr.aria-hidden]="slide.copyOf !== null ? 'true' : null"
+          >
+            <app-listing-type-badge [type]="listing.type" />
+            <a
+              class="tradeCardLink"
+              [routerLink]="['/details', listing.id]"
+              [state]="{ returnTo: '/trade' }"
+              [attr.tabindex]="slide.copyOf !== null ? -1 : null"
+            >
+              <app-listing-image
+                class="tradePhoto"
+                [listing]="listing"
+                [photo]="activePhoto"
+                [preferGallery]="true"
+              />
+              <div class="tradeInfo">
+                <h3>{{ listing.title }}</h3>
+                @if (listing.type !== 'Sale') {
+                  <p>{{ listing.wanted ? 'Looking for ' + listing.wanted : 'Open to offers' }}</p>
+                }
+              </div>
+            </a>
+            @if ((listing.photos?.length ?? 0) > 1) {
+              <div class="tradeThumbnails" role="group" [attr.aria-label]="listing.title + ' photos'">
+                @for (photo of listing.photos; track $index) {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Show photo ' + ($index + 1)"
+                    [attr.aria-pressed]="photo === activePhoto"
+                    [attr.tabindex]="slide.copyOf !== null ? -1 : null"
+                    (click)="selectTradePhoto(listing, photo)"
+                  >
+                    <app-listing-image [listing]="listing" [photo]="photo" />
+                  </button>
+                }
+              </div>
             }
-          </div>
-        </a>
-      } @empty {
-        @if (tradeStatus()) {
-          <p class="emptyState" role="status">{{ tradeStatus() }}</p>
-        } @else {
-          <div class="emptyState">
-            No trade listings yet <a routerLink="/add-product">List a device</a>
-          </div>
+          </article>
         }
-      }
-    </div>
+      </div>
+    } @else if (tradeStatus()) {
+      <p class="emptyState" role="status">{{ tradeStatus() }}</p>
+    } @else {
+      <div class="emptyState">
+        No trade listings yet <a routerLink="/add-product">List a device</a>
+      </div>
+    }
   </section>
 
   <section appScrollReveal class="sec4" aria-labelledby="sec4-title">

@@ -214,3 +214,9 @@ summary.iconButton:hover {
       background-color 180ms ease;
   }
 }
+
+.logo img {
+  display: block;
+  width: clamp(90px, 13vw, 144px);
+  height: auto;
+}

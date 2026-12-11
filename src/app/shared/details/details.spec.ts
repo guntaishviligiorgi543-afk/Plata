@@ -25,6 +25,7 @@ describe('Details', () => {
             ready: Promise.resolve(),
             listing: async () => remote,
             relatedListings,
+            recordListingView: vi.fn(async () => undefined),
           },
         },
       ],

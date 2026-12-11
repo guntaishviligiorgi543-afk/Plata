@@ -67,6 +67,60 @@
   display: none;
 }
 
+.catalogListingAction {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-self: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: #c6a8ff;
+  font-size: 0.875rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.catalogListingIcons {
+  display: flex;
+  gap: 8px;
+}
+
+.catalogListingIcons svg {
+  width: 24px;
+  height: 24px;
+}
+
+.catalogListingLabel {
+  opacity: 0;
+}
+
+.catalogListingAction:is(:hover, :focus-visible) .catalogListingLabel {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catalogListingAction {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .productCard:is(:hover, :focus-within) .catalogListingAction {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .catalogListingAction,
+  .catalogListingLabel {
+    transition: opacity 160ms ease;
+  }
+}
+
 @media (min-width: 1021px) and (hover: hover) and (pointer: fine) {
   .productCard.isSaved:not(.showConfirmation):is(:hover, :has(:focus-visible)) .productLink {
     filter: none;

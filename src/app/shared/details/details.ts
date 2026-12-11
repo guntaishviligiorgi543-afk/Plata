@@ -94,7 +94,7 @@ export class Details {
       returnTo?: unknown;
     } | null;
     const url = state?.returnTo;
-    return typeof url === 'string' && /^\/(allproducts|trade)(\?|$)/.test(url)
+    return typeof url === 'string' && /^\/(allproducts|trade|search)(\?|$)/.test(url)
       ? url
       : item?.type === 'Trade'
         ? '/trade'
@@ -177,7 +177,9 @@ export class Details {
       void this.api.ready
         .then(() => this.api.listing(id))
         .then((listing) => {
-          if (current) this.remote.set(listing);
+          if (!current) return;
+          this.remote.set(listing);
+          if (listing?.status === 'Available') void this.api.recordListingView(id);
         })
         .catch(() => {
           if (current) this.listingError.set('Could not load this listing.');

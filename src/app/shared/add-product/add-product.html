@@ -371,105 +371,97 @@
     </div>
 
     <div class="previewColumn">
-      @if (showPreview()) {
-        <aside class="previewPanel" aria-label="Listing preview">
-          <article class="productCard">
-            @let mode = values().mode;
-            <app-listing-type-badge [type]="mode === 'Sell' ? 'Sale' : mode ?? 'Sale'" />
-            <div class="productLink">
-              <div class="productImage previewImage">
-                @if (photos()[0]; as photo) {
-                  <img [src]="photo.url" alt="Listing cover" />
-                } @else {
-                  <span>No photo</span>
+      <aside class="previewPanel" aria-label="Listing preview">
+        @let draft = values();
+        <article class="productCard">
+          @let mode = draft.mode;
+          <app-listing-type-badge [type]="mode === 'Sell' ? 'Sale' : mode ?? 'Sale'" />
+          <div class="productLink">
+            <div class="productImage previewImage">
+              @if (photos()[0]; as photo) {
+                <img [src]="photo.url" alt="Listing cover" />
+              } @else {
+                <span>No photo</span>
+              }
+              @if (tradeEnabled()) {
+                <div class="previewImageBadges">
+                  <span class="previewDuration">{{ terms().trade_duration_days }} days</span>
+                </div>
+              }
+            </div>
+            <div class="previewContent">
+              <div class="previewMeta">
+                @if (categoryName(); as category) {
+                  <span>{{ category }}</span>
                 }
-                @if (tradeEnabled()) {
-                  <div class="previewImageBadges">
-                    <span class="previewDuration">{{ terms().trade_duration_days }} days</span>
-                  </div>
+                @if (draft.city; as city) {
+                  <span>{{ city }}</span>
                 }
               </div>
-              <div class="previewContent">
-                <div class="previewMeta">
-                  @if (categoryName(); as category) {
-                    <span>{{ category }}</span>
+              <h3>{{ draft.title?.trim() ? draft.title : 'Device title' }}</h3>
+              @if (draft.brand?.trim() || draft.model?.trim()) {
+                <p class="previewText">{{ draft.brand }} {{ draft.model }}</p>
+              }
+              @if (saleEnabled()) {
+                <p class="previewPrice">
+                  @if (draft.price?.trim()) {
+                    {{ draft.price }} GEL
+                  } @else {
+                    Price in GEL
                   }
-                  @if (values().city; as city) {
-                    <span>{{ city }}</span>
+                </p>
+              }
+              @if (draft.cosmetic || draft.functional) {
+                <ul class="previewConditions">
+                  @if (draft.cosmetic; as condition) {
+                    <li>{{ condition }}</li>
+                  }
+                  @if (draft.functional; as condition) {
+                    <li>{{ condition }}</li>
+                  }
+                </ul>
+              }
+              @if (tradeEnabled() && (draft.openToOffers || draft.wanted?.trim())) {
+                <div class="previewTrade">
+                  @if (draft.openToOffers) {
+                    <p>Open to offers</p>
+                  } @else {
+                    <p class="previewText">Looking for {{ draft.wanted }}</p>
                   }
                 </div>
-                <h3>{{ values().title?.trim() || 'Device title' }}</h3>
-                @if (saleEnabled()) {
-                  <p class="previewPrice">
-                    @if (terms().price_tetri; as price) {
-                      {{ price / 100 | number: '1.0-2' }} GEL
-                    } @else {
-                      Price in GEL
-                    }
-                  </p>
-                }
-                @if (values().cosmetic || values().functional) {
-                  <ul class="previewConditions">
-                    @if (values().cosmetic; as condition) {
-                      <li>{{ condition }}</li>
-                    }
-                    @if (values().functional; as condition) {
-                      <li>{{ condition }}</li>
-                    }
-                  </ul>
-                }
-                @if (tradeEnabled() && (values().openToOffers || terms().wanted_device)) {
-                  <div class="previewTrade">
-                    @if (values().openToOffers) {
-                      <p>Open to offers</p>
-                    } @else if (terms().wanted_device; as wanted) {
-                      <p>Looking for {{ wanted }}</p>
-                    }
-                  </div>
-                }
-              </div>
+              }
+              @if (draft.defects?.trim()) {
+                <p class="previewText"><strong>Known defects</strong> {{ draft.defects }}</p>
+              }
+              @if (draft.description?.trim()) {
+                <p class="previewText">{{ draft.description }}</p>
+              }
             </div>
-            <div class="productActions">
-              <button
-                type="button"
-                [attr.aria-label]="saleEnabled() ? 'Add to cart' : 'Make a trade offer'"
-                disabled
-              >
-                @if (saleEnabled()) {
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                  >
-                    <path
-                      d="M5 7h13.79a2 2 0 0 1 1.99 2.199l-.6 6A2 2 0 0 1 18.19 17H8.64a2 2 0 0 1-1.962-1.608z"
-                    />
-                    <path
-                      stroke-linecap="round"
-                      d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2"
-                    />
-                  </svg>
-                } @else {
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
+          </div>
+          <div class="productActions">
+            <button
+              type="button"
+              [attr.aria-label]="saleEnabled() ? 'Add to cart' : 'Make a trade offer'"
+              disabled
+            >
+              @if (saleEnabled()) {
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                >
+                  <path
+                    d="M5 7h13.79a2 2 0 0 1 1.99 2.199l-.6 6A2 2 0 0 1 18.19 17H8.64a2 2 0 0 1-1.962-1.608z"
+                  />
+                  <path
                     stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                  >
-                    <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" />
-                  </svg>
-                }
-                <span class="actionLabel" aria-hidden="true">{{
-                  saleEnabled() ? 'Add to cart' : 'Make a trade offer'
-                }}</span>
-              </button>
-              <button type="button" aria-label="Add to favorites" disabled>
+                    d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2"
+                  />
+                </svg>
+              } @else {
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
@@ -477,18 +469,34 @@
                   stroke="currentColor"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  stroke-width="1.5"
+                  stroke-width="2"
                 >
-                  <path
-                    d="M13.03 5.2c.95-.9 2.4-1.8 4.2-1.8c3.33 0 5.83 3.8 4.76 7.82c-.73 2.7-3.84 5.07-6.58 7.2c-1.81 1.41-2.72 2.12-3.41 2.12s-1.6-.7-3.41-2.12c-2.74-2.13-5.85-4.5-6.58-7.2C.94 7.2 3.44 3.4 6.78 3.4c1.79 0 3.24.9 4.2 1.8c.55.51.82.77 1.02.77s.47-.26 1.03-.78Z"
-                  />
+                  <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" />
                 </svg>
-                <span class="actionLabel favoriteLabel" aria-hidden="true">Add to favorites</span>
-              </button>
-            </div>
-          </article>
-        </aside>
-      }
+              }
+              <span class="actionLabel" aria-hidden="true">{{
+                saleEnabled() ? 'Add to cart' : 'Make a trade offer'
+              }}</span>
+            </button>
+            <button type="button" aria-label="Add to favorites" disabled>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+              >
+                <path
+                  d="M13.03 5.2c.95-.9 2.4-1.8 4.2-1.8c3.33 0 5.83 3.8 4.76 7.82c-.73 2.7-3.84 5.07-6.58 7.2c-1.81 1.41-2.72 2.12-3.41 2.12s-1.6-.7-3.41-2.12c-2.74-2.13-5.85-4.5-6.58-7.2C.94 7.2 3.44 3.4 6.78 3.4c1.79 0 3.24.9 4.2 1.8c.55.51.82.77 1.02.77s.47-.26 1.03-.78Z"
+                />
+              </svg>
+              <span class="actionLabel favoriteLabel" aria-hidden="true">Add to favorites</span>
+            </button>
+          </div>
+        </article>
+      </aside>
       @if (photos().length > 1) {
         <section class="previewGallery" aria-label="Additional photos">
           <ul class="previewGalleryTrack" tabindex="0" aria-label="Additional photo carousel">

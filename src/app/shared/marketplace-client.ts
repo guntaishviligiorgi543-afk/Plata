@@ -59,6 +59,7 @@ interface ListingRow extends ListingInput {
   owner_id: string;
   status: keyof typeof statuses;
   published_at: string;
+  listing_view_totals?: { view_count: number } | null;
   trade_expires_at: string | null;
   profiles: { display_name: string } | null;
   listing_images: {
@@ -107,6 +108,7 @@ export function isRemoteListing(id: string | null): id is string {
 @Injectable({ providedIn: 'root' })
 export class MarketplaceClient {
   private readonly client = connect();
+  private readonly viewedListings = new Set<string>();
   private registration?: ReturnType<typeof connect>;
   private pendingRegistration?: { email: string; userId: string };
   private readonly session = signal<Session | null>(null);
@@ -304,13 +306,27 @@ export class MarketplaceClient {
     return this.mapListings(data as ListingRow[], false);
   }
 
-  async saleCatalog(): Promise<MarketplaceListing[]> {
+  async saleCatalog(includeViews = false): Promise<MarketplaceListing[]> {
     const client = await this.client;
-    const { data, error } = await client.from('listings').select(selection)
+    const columns = includeViews ? selection + ', listing_view_totals(view_count)' : selection;
+    const { data, error } = await client.from('listings').select(columns)
       .eq('status', 'active').in('listing_type', ['sale', 'both'])
       .order('published_at', { ascending: false });
+    if (includeViews && error?.code === 'PGRST200') return this.saleCatalog();
     if (error) throw error;
-    return this.mapListings(data as ListingRow[]);
+    return this.mapListings(data as unknown as ListingRow[]);
+  }
+
+  async recordListingView(id: string): Promise<void> {
+    if (this.viewedListings.has(id)) return;
+    this.viewedListings.add(id);
+    try {
+      const client = await this.client;
+      const { error } = await client.from('listing_view_events').insert({ listing_id: id });
+      if (error) this.viewedListings.delete(id);
+    } catch {
+      this.viewedListings.delete(id);
+    }
   }
 
   async stageListing(id: string | undefined, user: string, input: ListingInput): Promise<{ id: string; staged: boolean }> {
@@ -528,6 +544,7 @@ export class MarketplaceClient {
         city: row.city,
         category: row.category_slug as CategoryId,
         publishedAt: row.published_at,
+        viewCount: row.listing_view_totals?.view_count,
         status: statuses[row.status],
         description: row.description,
         condition: labels[row.cosmetic_condition],

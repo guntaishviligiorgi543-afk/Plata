@@ -2,7 +2,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Allproducts } from './allproducts';
-import { listings } from '../listings';
+import { listings, MarketplaceListing } from '../listings';
 import { MarketplaceClient } from '../marketplace-client';
 import { signal } from '@angular/core';
 
@@ -17,7 +17,12 @@ describe('Allproducts', () => {
         provideRouter([]),
         {
           provide: MarketplaceClient,
-          useValue: { account: signal(null), ready: Promise.resolve(), saleCatalog: async () => [] },
+          useValue: {
+            account: signal(null),
+            ready: Promise.resolve(),
+            saleCatalog: async () => [],
+            tradeListings: async () => [],
+          },
         },
       ],
     }).compileComponents();
@@ -34,6 +39,7 @@ describe('Allproducts', () => {
 
 describe('Catalog interactions', () => {
   const saleCatalog = vi.fn(async () => listings);
+  const tradeListings = vi.fn(async (): Promise<MarketplaceListing[]> => []);
   const account = signal<{ user: { id: string } } | null>(null);
 
   beforeEach(() => {
@@ -43,9 +49,97 @@ describe('Catalog interactions', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'allproducts', component: Allproducts }]),
-        { provide: MarketplaceClient, useValue: { account, ready: Promise.resolve(), saleCatalog } },
+        {
+          provide: MarketplaceClient,
+          useValue: { account, ready: Promise.resolve(), saleCatalog, tradeListings },
+        },
       ],
     });
+  });
+
+  it('updates the Shop heading and breadcrumb with the active listing type', async () => {
+    const tradeExpiresAt = new Date(Date.now() + 86_400_000).toISOString();
+    saleCatalog.mockResolvedValueOnce(listings.map((listing) =>
+      listing.type === 'Both' ? { ...listing, tradeExpiresAt } : listing,
+    ));
+    tradeListings.mockResolvedValueOnce([{
+      ...listings[0],
+      id: 'trade-only',
+      type: 'Trade',
+      tradeExpiresAt,
+    }]);
+    const harness = await RouterTestingHarness.create('/allproducts');
+    const root = harness.routeNativeElement!;
+    const cards = () => Array.from(root.querySelectorAll('.productCard'));
+    await vi.waitFor(() => expect(cards()).toHaveLength(5));
+    const [all, sale, trade, both] = root.querySelectorAll<HTMLButtonElement>('.catalogTypes button');
+    expect(all.getAttribute('aria-pressed')).toBe('true');
+
+    for (const [button, count, label] of [
+      [sale, 2, 'For sale'],
+      [trade, 1, 'For trade'],
+      [both, 2, 'Sale & trade'],
+    ] as const) {
+      button.click();
+      await harness.fixture.whenStable();
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      expect(root.querySelector('h1')?.textContent).toBe(label);
+      expect(root.querySelector('.breadcrumbs [aria-current="page"]')?.textContent).toBe(label);
+      expect(cards()).toHaveLength(count);
+      expect(cards().every((card) =>
+        card.querySelector('app-listing-type-badge')?.textContent?.trim() === label,
+      )).toBe(true);
+      const action = root.querySelector('.catalogListingAction');
+      if (button === trade) {
+        expect(action?.getAttribute('href')).toBe('/details/trade-only');
+        expect(action?.textContent).toContain('Offer trade');
+      } else if (button === sale) {
+        expect(action?.textContent).toContain('Buy');
+        expect(action?.querySelectorAll('svg')).toHaveLength(1);
+      } else {
+        expect(action?.textContent).toContain('Make an offer to the owner');
+        expect(action?.querySelectorAll('svg')).toHaveLength(2);
+      }
+    }
+
+    all.click();
+    await harness.fixture.whenStable();
+    expect(cards()).toHaveLength(5);
+    expect(root.querySelector('h1')?.textContent).toBe('All Products');
+    expect(all.getAttribute('aria-pressed')).toBe('true');
+    expect(TestBed.inject(Router).url).toBe('/allproducts');
+  });
+
+  it('shows nine products per page and preserves the search while paging', async () => {
+    saleCatalog.mockResolvedValueOnce(
+      Array.from({ length: 11 }, (_, index) => ({
+        ...listings[0],
+        id: 'phone-' + index,
+        title: 'Test phone ' + index,
+        price: index + 1,
+      })),
+    );
+    const harness = await RouterTestingHarness.create('/allproducts?q=Test');
+    const root = harness.routeNativeElement!;
+    const cards = () => root.querySelectorAll('.productCard');
+    const pagination = () => root.querySelector('.catalogPagination');
+    await vi.waitFor(() => expect(cards()).toHaveLength(9));
+    expect(root.querySelector('.resultCount')?.textContent).toContain('11 products');
+
+    pagination()!.querySelector<HTMLAnchorElement>('a')!.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/allproducts?q=Test&page=2');
+    expect(cards()).toHaveLength(2);
+    expect(cards()[0].textContent).toContain('Test phone 9');
+    expect(pagination()?.textContent).toContain('Page 2 of 2');
+
+    const sort = root.querySelector<HTMLSelectElement>('[name=sort]')!;
+    sort.value = 'price-desc';
+    sort.dispatchEvent(new Event('change', { bubbles: true }));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/allproducts?q=Test&sort=price-desc');
+    expect(cards()).toHaveLength(9);
+    expect(cards()[0].textContent).toContain('Test phone 10');
   });
 
   it('keeps the last valid price results and clears all filters and sorting', async () => {

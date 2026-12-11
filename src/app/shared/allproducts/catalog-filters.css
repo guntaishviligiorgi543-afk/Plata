@@ -61,6 +61,74 @@
   font: inherit;
 }
 
+select {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.filterPanel select,
+.catalogSort select {
+  border-color: var(--catalog-border);
+  background: #2d2544;
+  color: #f5efff;
+}
+
+select:is(:hover, :focus-visible) {
+  border-color: #b195ff;
+}
+
+select option {
+  background: #2d2544;
+  color: #f5efff;
+}
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker-icon {
+    color: #c6a8ff;
+  }
+
+  select::picker(select) {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: block-end span-inline-start;
+    max-block-size: stretch;
+    overflow-y: auto;
+    scrollbar-width: none;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--catalog-border);
+    border-radius: 12px;
+    background: #2d2544;
+    color: #f5efff;
+    box-shadow: var(--catalog-shadow);
+  }
+
+  select option {
+    min-height: 36px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  select option:checked {
+    background: var(--catalog-accent);
+  }
+
+  select option:is(:hover, :focus-visible) {
+    background: #674aa2;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    select option {
+      transition: background-color 160ms ease;
+    }
+  }
+}
+
 .filterPanel fieldset {
   min-width: 0;
   margin: 0 0 8px;
@@ -110,12 +178,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
   font-size: 0.875rem;
+}
+
+.catalogSort label {
+  flex: none;
+  white-space: nowrap;
 }
 
 .catalogSort select {
   width: auto;
-  max-width: 100%;
+  min-width: 0;
 }
 
 .filterChips {

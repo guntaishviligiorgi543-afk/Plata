@@ -36,6 +36,7 @@ interface Listing {
   model?: string;
   category: CategoryId;
   publishedAt: string;
+  viewCount?: number;
   condition?: string;
   cosmeticCondition?: string;
   functionalCondition?: string;

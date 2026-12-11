@@ -1,5 +1,5 @@
 import { Component, computed, input, linkedSignal } from '@angular/core';
-import { MarketplaceListing } from './listings';
+import { ListingPhoto, MarketplaceListing } from './listings';
 
 @Component({
   selector: 'app-listing-image',
@@ -18,15 +18,19 @@ import { MarketplaceListing } from './listings';
 })
 export class ListingImage {
   readonly listing = input.required<MarketplaceListing>();
+  readonly photo = input<ListingPhoto>();
+  readonly preferGallery = input(false);
   private readonly failed = linkedSignal(() => {
     this.listing().id;
     return new Set<string>();
   });
   protected readonly source = computed(() => {
     const photos = this.listing().photos;
-    const photo = photos?.find(({ isCover }) => isCover) ?? photos?.[0];
-    return [photo?.thumbnail_path, photo?.gallery_path, photo?.original_path]
-      .find((url) => url && !this.failed().has(url));
+    const photo = this.photo() ?? photos?.find(({ isCover }) => isCover) ?? photos?.[0];
+    const paths = this.preferGallery()
+      ? [photo?.gallery_path, photo?.original_path, photo?.thumbnail_path]
+      : [photo?.thumbnail_path, photo?.gallery_path, photo?.original_path];
+    return paths.find((url) => url && !this.failed().has(url));
   });
 
   protected reject(url: string): void {

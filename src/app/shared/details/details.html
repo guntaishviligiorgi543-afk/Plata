@@ -202,63 +202,67 @@
     <section class="relatedPanel" aria-labelledby="related-title">
       <h2 id="related-title">Related listings</h2>
       @if (related().length) {
-        <ul
-          #relatedTrack
-          class="relatedTrack"
-          tabindex="0"
-          aria-label="Related listings carousel"
-          (keydown)="relatedKeys($event, relatedTrack)"
-          (scroll)="updateRelatedPosition(relatedTrack)"
-        >
-          @for (other of related(); track other.id) {
-            @let photo = other.photos?.find(isCoverPhoto) ?? other.photos?.[0];
-            @let image =
-              imageSource(photo?.thumbnail_path, photo?.original_path, photo?.gallery_path);
-            <li>
-              <a
-                class="relatedCard"
-                [routerLink]="['/details', other.id]"
-                [state]="{ returnTo: returnPath() }"
+        <div class="relatedCarousel">
+          <ul
+            #relatedTrack
+            class="relatedTrack"
+            tabindex="0"
+            aria-label="Related listings carousel"
+            (keydown)="relatedKeys($event, relatedTrack)"
+            (scroll)="updateRelatedPosition(relatedTrack)"
+          >
+            @for (other of related(); track other.id) {
+              @let photo = other.photos?.find(isCoverPhoto) ?? other.photos?.[0];
+              @let image =
+                imageSource(photo?.gallery_path, photo?.original_path, photo?.thumbnail_path);
+              <li>
+                <a
+                  class="relatedCard"
+                  [routerLink]="['/details', other.id]"
+                  [state]="{ returnTo: returnPath() }"
+                >
+                  <app-listing-type-badge [type]="other.type" />
+                  <div class="relatedPhoto">
+                    @if (image) {
+                      <img [src]="image" alt="" loading="lazy" (error)="rejectImage(image)" />
+                    } @else {
+                      <span>No photo</span>
+                    }
+                  </div>
+                  <div class="relatedInfo">
+                    <h3>{{ other.title }}</h3>
+                    @if (other.type !== 'Trade') {
+                      <p>{{ other.price | number: '1.0-2' }} GEL</p>
+                    }
+                    @if (other.type !== 'Sale') {
+                      <p>{{ relatedTradeLabel(other) }}</p>
+                    }
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+          @if (related().length !== 1) {
+            <div class="relatedArrows">
+              <button
+                type="button"
+                aria-label="Previous related listing"
+                [disabled]="!relatedPosition().previous"
+                (click)="slideRelated(-1, relatedTrack)"
               >
-                <app-listing-type-badge [type]="other.type" />
-                <div class="relatedPhoto">
-                  @if (image) {
-                    <img [src]="image" alt="" loading="lazy" (error)="rejectImage(image)" />
-                  } @else {
-                    <span>No photo</span>
-                  }
-                </div>
-                <h3>{{ other.title }}</h3>
-                @if (other.type !== 'Trade') {
-                  <p>{{ other.price | number: '1.0-2' }} GEL</p>
-                }
-                @if (other.type !== 'Sale') {
-                  <p>{{ relatedTradeLabel(other) }}</p>
-                }
-              </a>
-            </li>
+                ←
+              </button>
+              <button
+                type="button"
+                aria-label="Next related listing"
+                [disabled]="!relatedPosition().next"
+                (click)="slideRelated(1, relatedTrack)"
+              >
+                →
+              </button>
+            </div>
           }
-        </ul>
-        @if (related().length !== 1) {
-          <div class="relatedArrows">
-            <button
-              type="button"
-              aria-label="Previous related listing"
-              [disabled]="!relatedPosition().previous"
-              (click)="slideRelated(-1, relatedTrack)"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              aria-label="Next related listing"
-              [disabled]="!relatedPosition().next"
-              (click)="slideRelated(1, relatedTrack)"
-            >
-              →
-            </button>
-          </div>
-        }
+        </div>
       } @else if (relatedLoading()) {
         <p role="status">Loading related listings…</p>
       } @else {

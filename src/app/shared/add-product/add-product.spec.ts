@@ -20,6 +20,50 @@ describe('AddProduct', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('keeps the preview visible and updates it as the form and listing type change', async () => {
+    const root: HTMLElement = fixture.nativeElement;
+    const preview = root.querySelector('.previewPanel')!;
+    const enter = (name: string, value: string) => {
+      const field = root.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const chooseMode = async (mode: string) => {
+      const label = Array.from(root.querySelectorAll('.modes label')).find(
+        (option) => option.textContent?.trim() === mode,
+      );
+      label!.querySelector('input')!.click();
+      await fixture.whenStable();
+    };
+
+    expect(preview.textContent).toContain('Device title');
+    enter('brand', 'Apple');
+    enter('model', 'iPhone 13');
+    enter('description', 'Includes a charger.');
+    enter('defects', 'Scratch on the back');
+    enter('price', '125.50');
+    await fixture.whenStable();
+    expect(preview.querySelector('h3')?.textContent).toBe('Apple iPhone 13');
+    expect(preview.textContent).toContain('Includes a charger.');
+    expect(preview.textContent).toContain('Scratch on the back');
+    expect(preview.querySelector('.previewPrice')?.textContent).toContain('125.50 GEL');
+
+    await chooseMode('Both');
+    enter('wanted', 'Pixel 8');
+    await fixture.whenStable();
+    expect(preview.textContent).toContain('Sale & trade');
+    expect(preview.textContent).toContain('Looking for Pixel 8');
+    expect(preview.textContent).toContain('7 days');
+
+    await chooseMode('Trade');
+    expect(preview.querySelector('.previewPrice')).toBeNull();
+    expect(preview.textContent).toContain('For trade');
+    root.querySelector<HTMLInputElement>('[formControlName="openToOffers"]')!.click();
+    await fixture.whenStable();
+    expect(preview.textContent).toContain('Open to offers');
+    expect(preview.textContent).not.toContain('Pixel 8');
+  });
 });
 
 describe('priceInTetri', () => {
