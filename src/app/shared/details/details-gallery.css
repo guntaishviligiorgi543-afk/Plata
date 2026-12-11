@@ -67,12 +67,54 @@
   color: var(--ink);
 }
 .photoDialog::backdrop {
-  background: rgb(12 8 24 / 84%);
+  background: rgb(12 8 24 / 62%);
+  backdrop-filter: blur(10px);
 }
-.dialogActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.photoDialogControl {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(18 13 32 / 72%);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.photoDialogControl:hover {
+  background: #382850;
+}
+
+.photoDialogControl svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.photoDialogClose {
+  inset: 8px 8px auto auto;
+}
+
+.photoDialogPrevious,
+.photoDialogNext {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.photoDialogPrevious {
+  left: 8px;
+}
+
+.photoDialogNext {
+  right: 8px;
 }
 
 .thumbnailTrack button {
@@ -94,5 +136,14 @@
   height: auto;
   max-height: 76dvh;
   object-fit: contain;
-  margin-top: 8px;
+}
+
+.photoDialog img.photoSwipeEnabled {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+}
+
+.photoDialog img.photoSwipeEnabled:active {
+  cursor: grabbing;
 }

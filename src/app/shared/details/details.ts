@@ -73,6 +73,7 @@ export class Details {
   private readonly thumbnailTrack = viewChild<ElementRef<HTMLElement>>('thumbnailTrack');
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('photoOpener');
   private readonly clock = signal(Date.now());
+  private photoSwipe?: { id: number; x: number; y: number };
   private readonly failedPhotos = linkedSignal(() => {
     this.id();
     return new Set<string>();
@@ -322,7 +323,30 @@ export class Details {
   }
 
   protected restoreGalleryFocus(): void {
+    this.photoSwipe = undefined;
     this.opener()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  protected startPhotoSwipe(event: PointerEvent): void {
+    if (!event.isPrimary || event.button !== 0 || this.photos().length < 2) return;
+    this.photoSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  protected finishPhotoSwipe(event: PointerEvent): void {
+    const start = this.photoSwipe;
+    if (start?.id !== event.pointerId) return;
+    this.photoSwipe = undefined;
+
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (Math.abs(x) >= 36 && Math.abs(x) > Math.abs(y)) {
+      this.stepPhoto(x < 0 ? 1 : -1);
+    }
+  }
+
+  protected cancelPhotoSwipe(event: PointerEvent): void {
+    if (this.photoSwipe?.id === event.pointerId) this.photoSwipe = undefined;
   }
 
   protected stepPhoto(direction: -1 | 1): void {

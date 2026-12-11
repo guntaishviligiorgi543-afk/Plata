@@ -81,22 +81,54 @@
           (keydown)="galleryKeys($event)"
           (close)="restoreGalleryFocus()"
         >
-          <div class="dialogActions">
-            <button class="dialogClose" type="button" autofocus (click)="photoDialog.close()">
-              Close
+          <button
+            class="photoDialogControl photoDialogClose"
+            type="button"
+            aria-label="Close enlarged photo"
+            autofocus
+            (click)="photoDialog.close()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+          @if (photos().length > 1) {
+            <button
+              class="photoDialogControl photoDialogPrevious"
+              type="button"
+              aria-label="Previous photo"
+              (click)="stepPhoto(-1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m14 5-7 7 7 7" />
+              </svg>
             </button>
-            @if (photos().length > 1) {
-              <button class="dialogClose" type="button" (click)="stepPhoto(-1)">
-                Previous photo
-              </button>
-              <button class="dialogClose" type="button" (click)="stepPhoto(1)">Next photo</button>
-            }
-          </div>
+            <button
+              class="photoDialogControl photoDialogNext"
+              type="button"
+              aria-label="Next photo"
+              (click)="stepPhoto(1)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m10 5 7 7-7 7" />
+              </svg>
+            </button>
+          }
           @if (photoDialog.open) {
             @let full =
               imageSource(photo?.original_path, photo?.gallery_path, photo?.thumbnail_path);
             @if (full) {
-              <img [src]="full" [alt]="photo?.alt ?? item.title" (error)="rejectImage(full)" />
+              <img
+                [src]="full"
+                [alt]="photo?.alt ?? item.title"
+                [class.photoSwipeEnabled]="photos().length > 1"
+                draggable="false"
+                (pointerdown)="startPhotoSwipe($event)"
+                (pointerup)="finishPhotoSwipe($event)"
+                (pointercancel)="cancelPhotoSwipe($event)"
+                (lostpointercapture)="cancelPhotoSwipe($event)"
+                (error)="rejectImage(full)"
+              />
             } @else {
               <div class="photoFrame noPhoto">No photo</div>
             }

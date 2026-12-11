@@ -1,5 +1,4 @@
-.action,
-.dialogClose {
+.action {
   display: inline-grid;
   box-sizing: border-box;
   min-height: 44px;
@@ -16,16 +15,14 @@
   text-decoration: none;
   cursor: pointer;
 }
-.action.primary,
-.dialogClose {
+.action.primary {
   background: #6243b8;
 }
 .action:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
-.action:not(:disabled):hover,
-.dialogClose:hover {
+.action:not(:disabled):hover {
   filter: brightness(1.18);
 }
 .missing .action {
