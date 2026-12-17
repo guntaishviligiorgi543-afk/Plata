@@ -193,11 +193,12 @@
           <p class="description">{{ listing.description }}</p>
         }
         <div class="actionRow">
-          @if (canBuy() || (ownListing() && listing.status === 'Available' && listing.type !== 'Trade')) {
+          @if (canBuy()) {
             <button
               class="action primary"
               type="button"
-              [disabled]="inCart() || !!ownListing()"
+              [disabled]="inCart()"
+              [class.inCart]="inCart()"
               (click)="addToCart(listing.id)"
             >
               {{ inCart() ? 'In cart' : 'Add to cart' }}

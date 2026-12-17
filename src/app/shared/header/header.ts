@@ -5,19 +5,18 @@ import { MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
 import { findListings, loadSearchListings } from '../listing-search';
 import { listingTypeLabels } from '../listing-type-badge';
-import { SavedListings } from '../saved-listings';
+import { Cart } from '../cart/cart';
 import { type AuthMode, RegistrationEntry } from '../profile/registration-entry';
 import { MarketplaceClient } from '../marketplace-client';
 
 @Component({
-  imports: [DecimalPipe, ListingImage, RouterLink],
+  imports: [Cart, DecimalPipe, ListingImage, RouterLink],
   selector: 'app-header',
   styleUrls: ['./header.css', './header-upper.css', './header-lower.css'],
   templateUrl: './header.html',
 })
 export class Header {
   private readonly router = inject(Router);
-  protected readonly saved = inject(SavedListings);
   private readonly registration = inject(RegistrationEntry);
   private readonly api = inject(MarketplaceClient);
   protected readonly account = this.api.account;
@@ -34,8 +33,8 @@ export class Header {
   );
   protected readonly searchPreview = computed(() => this.searchResults().slice(0, 10));
   protected readonly panels = [
-    { id: 'cart', title: 'Cart', empty: 'Your cart is empty' },
-    { id: 'favorites', title: 'Favorites', empty: 'Your favorites are empty' },
+    { id: 'cart', title: 'Cart' },
+    { id: 'favorites', title: 'Favorites' },
   ] as const;
 
   protected openOnHover(event: PointerEvent, menu: HTMLDetailsElement): void {

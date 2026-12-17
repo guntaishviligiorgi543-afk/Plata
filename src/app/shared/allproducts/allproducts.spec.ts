@@ -247,6 +247,25 @@ describe('Catalog interactions', () => {
     expect(cart.disabled).toBe(true);
   });
 
+  it('adds every eligible catalog card, including listings outside the local fixtures', async () => {
+    saleCatalog.mockResolvedValueOnce([
+      ...listings,
+      { ...listings[0], id: 'new-phone', title: 'New phone' },
+    ]);
+    const harness = await RouterTestingHarness.create('/allproducts');
+    const root = harness.routeNativeElement!;
+    await vi.waitFor(() => expect(root.querySelectorAll('.productCard')).toHaveLength(5));
+    for (const card of Array.from(root.querySelectorAll('.productCard'))) {
+      const button = card.querySelector<HTMLButtonElement>('.productActions button')!;
+      expect(button.disabled).toBe(false);
+      button.click();
+      await harness.fixture.whenStable();
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      expect(card.classList.contains('showConfirmation')).toBe(true);
+    }
+    expect(JSON.parse(localStorage.getItem('plata:cart')!)).toHaveLength(5);
+  });
+
   it('updates brands with the category and removes only the requested active chip', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/allproducts?brand=Apple&minPrice=400', Allproducts);

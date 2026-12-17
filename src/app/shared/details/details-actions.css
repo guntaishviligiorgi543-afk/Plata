@@ -6,7 +6,7 @@
   padding: 8px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: rgb(255 255 255 / 9%);
+  background: var(--market-tint);
   color: var(--ink);
   font:
     700 0.875rem Helvetica,
@@ -16,11 +16,26 @@
   cursor: pointer;
 }
 .action.primary {
-  background: #6243b8;
+  background: var(--market-accent);
+  color: white;
 }
 .action:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+.action.inCart {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .action.inCart {
+    animation: cart-confirm 500ms ease-out;
+  }
+  @keyframes cart-confirm {
+    45% {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 6px rgb(198 168 255 / 28%);
+    }
+  }
 }
 .action:not(:disabled):hover {
   filter: brightness(1.18);
@@ -50,7 +65,7 @@
   background: none;
   color: var(--ink);
   font-size: 1.5rem;
-  text-shadow: 0 1px 4px #171426;
+  text-shadow: 0 1px 4px white;
   opacity: 0;
   cursor: pointer;
 }

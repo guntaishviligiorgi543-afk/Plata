@@ -20,7 +20,7 @@ p { line-height: 1.5; }
 }
 .market-results h2 { margin: 0; }
 label { display: grid; gap: 5px; font-size: .875rem; font-weight: 700; min-width: 0; }
-select, button {
+button {
   min-height: 44px;
   border: 1px solid #cfc3e8;
   border-radius: 12px;
@@ -30,7 +30,6 @@ select, button {
   font: inherit;
   cursor: pointer;
 }
-select { width: 100%; }
 button { background: #57369c; color: #fff; font-weight: 700; }
 :where(button, a, select, summary):focus-visible { outline: 3px solid #7947da; outline-offset: 3px; }
 a { color: #57369c; font-weight: 700; }
@@ -39,7 +38,7 @@ a { color: #57369c; font-weight: 700; }
   padding: clamp(14px, 2vw, 22px);
   border: 1px solid #ddd2ef;
   border-radius: 18px;
-  background: linear-gradient(145deg, #faf8ff, #f0ebfa);
+  background: #fff;
   overflow-wrap: anywhere;
 }
 .market-card h3, .market-status h3 { font-size: 1.125rem; margin-bottom: 6px; }
@@ -105,7 +104,7 @@ th, td { padding: 8px; border-bottom: 1px solid #ddd2ef; }
   inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #43346f;
+  color: var(--market-accent);
   pointer-events: none;
 }
 .metric-icon {

@@ -206,7 +206,11 @@
                 ><span>Shop now</span></a
               >
               <a routerLink="/chat" (click)="menu.hidePopover()"><span>Chat</span></a>
-              <a routerLink="/cart" (click)="menu.hidePopover()"><span>Cart</span></a>
+              @for (panel of panels; track panel.id) {
+                <button type="button" [attr.popovertarget]="'header-' + panel.id" (click)="menu.hidePopover()">
+                  {{ panel.title }}
+                </button>
+              }
               <a href="/profile" (click)="openProfile($event, mobileMenuButton); menu.hidePopover()"><span>Profile</span></a>
             </nav>
           </div>
@@ -276,30 +280,6 @@
       </button>
     </div>
 
-    @if (saved[panel.id](); as items) {
-      @if (items.length) {
-        <ul class="shoppingItems">
-          @for (item of items; track item.id) {
-            <li>
-              <a [routerLink]="['/details', item.id]" (click)="drawer.hidePopover()">{{
-                item.title
-              }}</a>
-              <button
-                type="button"
-                (click)="saved.remove(panel.id, item.id)"
-                [attr.aria-label]="'Remove ' + item.title"
-              >
-                Remove
-              </button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <div class="emptyShoppingPanel">
-          <p>{{ panel.empty }}</p>
-          <button type="button" (click)="drawer.hidePopover()">Continue Shopping</button>
-        </div>
-      }
-    }
+    <app-cart [collection]="panel.id" (dismissed)="drawer.hidePopover()" />
   </aside>
 }

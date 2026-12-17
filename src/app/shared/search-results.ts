@@ -13,7 +13,7 @@ import { MarketplaceClient } from './marketplace-client';
   imports: [DecimalPipe, ListingImage, ListingTypeBadge, RouterLink],
   styleUrl: './catalog-card.css',
   styles: `
-    main { width: min(92%, 1200px); min-height: 55vh; margin: 12px auto 48px; color: #f5efff; }
+    main { width: min(92%, 1200px); min-height: 55vh; margin: 12px auto 48px; color: var(--market-ink); }
     h1 { font-family: 'Luckiest Guy', cursive; font-weight: 400; }
     ul {
       display: grid;

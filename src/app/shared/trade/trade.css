@@ -14,8 +14,10 @@ main {
   display: block;
   height: 100%;
   padding: 1rem;
-  background: #302443;
-  color: #fff;
+  background: #fff;
+  border: 1px solid var(--market-border);
+  box-shadow: var(--market-shadow);
+  color: var(--market-ink);
   text-decoration: none;
   border: 1px solid #8069a6;
   border-radius: 20px;
@@ -27,7 +29,7 @@ main {
 .tradeGrid app-listing-image {
   aspect-ratio: 4 / 3;
   border-radius: 14px;
-  background: rgb(245 239 255 / 12%);
+  background: var(--market-tint);
 }
 .tradeGrid h2 {
   font-size: 1.15rem;

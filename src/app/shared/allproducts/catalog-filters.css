@@ -17,7 +17,7 @@
 }
 
 .filterPanel {
-  background: linear-gradient(145deg, rgb(59 47 86 / 92%), rgb(34 29 58 / 88%));
+  background: #fff;
   backdrop-filter: blur(16px);
   border-radius: 26px;
 }
@@ -38,7 +38,7 @@
   padding: 12px;
   border: 1px solid var(--catalog-border);
   border-radius: 16px;
-  background: rgb(255 255 255 / 5%);
+  background: var(--market-tint);
 }
 
 .filterPanel label,
@@ -47,86 +47,16 @@
   font-weight: 700;
 }
 
-.filterPanel select,
-.filterPanel input[type='text'],
-.catalogSort select {
+.filterPanel input[type='text'] {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid rgb(224 212 255 / 42%);
+  border: 1px solid var(--market-border);
   border-radius: 12px;
-  background: #f5efff;
+  background: #fff;
   color: #242348;
   font: inherit;
-}
-
-select {
-  color-scheme: dark;
-  cursor: pointer;
-}
-
-.filterPanel select,
-.catalogSort select {
-  border-color: var(--catalog-border);
-  background: #2d2544;
-  color: #f5efff;
-}
-
-select:is(:hover, :focus-visible) {
-  border-color: #b195ff;
-}
-
-select option {
-  background: #2d2544;
-  color: #f5efff;
-}
-
-@supports (appearance: base-select) {
-  select,
-  select::picker(select) {
-    appearance: base-select;
-  }
-
-  select::picker-icon {
-    color: #c6a8ff;
-  }
-
-  select::picker(select) {
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: block-end span-inline-start;
-    max-block-size: stretch;
-    overflow-y: auto;
-    scrollbar-width: none;
-    margin-block: 4px;
-    padding: 4px;
-    border: 1px solid var(--catalog-border);
-    border-radius: 12px;
-    background: #2d2544;
-    color: #f5efff;
-    box-shadow: var(--catalog-shadow);
-  }
-
-  select option {
-    min-height: 36px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-
-  select option:checked {
-    background: var(--catalog-accent);
-  }
-
-  select option:is(:hover, :focus-visible) {
-    background: #674aa2;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    select option {
-      transition: background-color 160ms ease;
-    }
-  }
 }
 
 .filterPanel fieldset {
@@ -153,7 +83,7 @@ select option {
 
 .filterError {
   margin: 0;
-  color: #ffbfd2;
+  color: #a22845;
   font-size: 0.82rem;
   line-height: 1.4;
 }
@@ -171,7 +101,7 @@ select option {
 .tradeFilter input {
   width: 18px;
   height: 18px;
-  accent-color: #b195ff;
+  accent-color: var(--market-accent);
 }
 
 .catalogSort {
@@ -212,7 +142,7 @@ select option {
   padding: 5px 10px;
   border: 1px solid var(--catalog-border);
   border-radius: 999px;
-  background: rgb(255 255 255 / 10%);
+  background: var(--market-tint);
   color: inherit;
   font: inherit;
   overflow-wrap: anywhere;

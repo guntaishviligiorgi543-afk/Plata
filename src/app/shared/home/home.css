@@ -57,7 +57,7 @@
 
 .home h1 {
   margin: 0 0 16px;
-  color: #f5efff;
+  color: var(--market-ink);
   font-size: clamp(1.35rem, 3vw, 2.5rem);
   text-align: center;
 }
@@ -70,7 +70,7 @@
   width: min(92%, 1200px);
   margin-inline: auto;
   border-radius: clamp(20px, 3vw, 36px);
-  background: #25213a;
+  background: var(--market-tint);
   box-shadow: 0 16px 40px rgb(46 37 78 / 20%);
 }
 
@@ -112,7 +112,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(180deg, rgb(11 10 23 / 47%), rgb(11 10 23 / 70%));
+  background: linear-gradient(180deg, transparent 65%, rgb(27 25 45 / 32%));
   content: '';
   pointer-events: none;
 }
@@ -120,7 +120,7 @@
 .slideControls {
   position: absolute;
   inset: 0;
-  color: #fff;
+  color: var(--market-ink);
   pointer-events: none;
 }
 
@@ -134,7 +134,7 @@
   place-items: center;
   border: 0;
   border-radius: 999px;
-  background: rgb(20 18 38 / 65%);
+  background: rgb(255 255 255 / 90%);
   color: inherit;
   font:
     1.25rem Helvetica,
@@ -154,7 +154,7 @@
 }
 
 .slideArrow:hover {
-  background: rgb(20 18 38 / 82%);
+  background: #fff;
 }
 
 .slideDots {

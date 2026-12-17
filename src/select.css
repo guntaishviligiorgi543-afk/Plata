@@ -1,0 +1,145 @@
+/* Shared single-choice controls. Keep the native picker on older browsers. */
+select:not([multiple]) {
+  --choice-bg: #fff;
+  --choice-text: var(--market-ink);
+  --choice-border: #c9c6da;
+  --choice-accent: var(--market-accent);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 38px 10px 13px;
+  border: 1px solid var(--choice-border);
+  border-radius: 12px;
+  color-scheme: light;
+  color: var(--choice-text);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='m4 7 5 5 5-5' fill='none' stroke='%2357369c' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E") right 12px center no-repeat,
+    var(--choice-bg);
+  box-shadow: inset 0 1px 0 #ffffffaa, 0 3px 8px #120a240a;
+  font: 500 0.9375rem/1.4 system-ui, sans-serif;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+}
+
+select:not([multiple]):enabled:hover {
+  border-color: var(--choice-accent);
+}
+
+select:not([multiple]):focus-visible {
+  outline: 3px solid #ad89fa;
+  outline-offset: 2px;
+}
+
+select:not([multiple])[aria-invalid='true'] {
+  border-color: #dc577e;
+}
+
+select:not([multiple]):disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+select:not([multiple]) option {
+  background: var(--choice-bg);
+  color: var(--choice-text);
+}
+
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+
+  select:not([multiple]) {
+    align-items: center;
+    padding-right: 12px;
+    background: var(--choice-bg);
+  }
+
+  select:not([multiple])::picker-icon {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: -4px 4px 0 auto;
+    border: solid var(--choice-accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  select:not([multiple]):open {
+    border-color: var(--choice-accent);
+    box-shadow: 0 0 0 3px #a47aed40;
+  }
+
+  select:not([multiple]):open::picker-icon {
+    transform: translateY(4px) rotate(225deg);
+  }
+
+  select:not([multiple])::picker(select) {
+    box-sizing: border-box;
+    width: max(14rem, anchor-size(width));
+    max-width: calc(100vw - 16px);
+    max-height: min(45dvh, 21rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c9c6da transparent;
+    margin-block: 6px;
+    padding: 5px;
+    border: 1px solid var(--choice-border);
+    border-radius: 14px;
+    background: var(--choice-bg);
+    color: var(--choice-text);
+    box-shadow: 0 12px 32px #10091f22;
+  }
+
+  select:not([multiple]) option {
+    min-height: 40px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  select:not([multiple]) option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    font-weight: 700;
+  }
+
+  select:not([multiple]) option:checked {
+    background: var(--market-accent);
+    color: white;
+    font-weight: 600;
+  }
+
+  select:not([multiple]) option:enabled:is(:hover, :focus-visible) {
+    background: #eeeaf9;
+    color: var(--market-ink);
+  }
+
+  select:not([multiple]) option:disabled {
+    color: #757387;
+    cursor: not-allowed;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  select:not([multiple]),
+  select:not([multiple]) option {
+    transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
+  }
+  select:not([multiple])::picker-icon {
+    transition: transform 150ms;
+  }
+}
+
+@media (pointer: coarse) {
+  select:not([multiple]) {
+    font-size: 1rem;
+  }
+}

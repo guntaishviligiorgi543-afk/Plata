@@ -9,7 +9,7 @@
   #dialog
   aria-labelledby="auth-title"
   (cancel)="$event.preventDefault(); close()"
-  (click)="$event.target === dialog && close()"
+  (click)="$event.target === dialog ? close() : undefined"
 >
   <div class="authFrame" (animationstart)="autofill($event)">
     <div class="dialogControls">
@@ -84,6 +84,7 @@
         </aside>
         <form
           #stepPanel
+          [class.login]="step() === 'login'"
           (ngSubmit)="advance(true)"
           (keydown.enter)="enter($event)"
           novalidate
@@ -276,7 +277,6 @@
                   type="email"
                   autocomplete="username"
                   [readOnly]="busy()"
-                  (blur)="finishOnBlur($event)"
                   required /><ng-container *ngTemplateOutlet="fieldComet"
               /></label>
               <label class="field" [attr.data-validation]="fieldStatus().password"
@@ -301,7 +301,6 @@
                   type="password"
                   autocomplete="current-password"
                   [readOnly]="busy()"
-                  (blur)="finishOnBlur($event)"
                   required /><ng-container *ngTemplateOutlet="fieldComet"
               /></label>
             }
@@ -333,6 +332,9 @@
             </button>
           }
           @if (step() === 'login') {
+            <button class="action signIn" type="submit" [disabled]="busy() || sliding()">
+              Sign in
+            </button>
             <button
               class="action google"
               type="button"

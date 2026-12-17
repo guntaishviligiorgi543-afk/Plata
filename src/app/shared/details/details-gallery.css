@@ -31,7 +31,7 @@
   bottom: 12px;
   padding: 7px 10px;
   border-radius: 999px;
-  background: rgb(23 20 38 / 85%);
+  background: rgb(255 255 255 / 95%);
   font-weight: 700;
 }
 .thumbnailTrack {
@@ -48,7 +48,7 @@
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: rgb(255 255 255 / 8%);
+  background: var(--market-tint);
   scroll-snap-align: start;
   cursor: pointer;
 }
@@ -63,7 +63,7 @@
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 20px;
-  background: #25213a;
+  background: #fff;
   color: var(--ink);
 }
 .photoDialog::backdrop {
@@ -80,13 +80,13 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: rgb(18 13 32 / 72%);
+  background: var(--market-tint);
   color: var(--ink);
   cursor: pointer;
 }
 
 .photoDialogControl:hover {
-  background: #382850;
+  background: #eceaf7;
 }
 
 .photoDialogControl svg {

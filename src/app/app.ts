@@ -1,5 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterOutlet } from '@angular/router';
 import { Footer } from './shared/footer/footer';
 import { Header } from './shared/header/header';
 import { AuthDialog } from './shared/profile/auth-dialog';
@@ -12,6 +12,10 @@ import { RegistrationEntry } from './shared/profile/registration-entry';
   templateUrl: './app.html',
 })
 export class App {
+  private readonly router = inject(Router);
+  protected readonly inChat = computed(
+    () => this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]?.path === 'chat',
+  );
   protected readonly registration = inject(RegistrationEntry);
   protected readonly title = signal('Plata');
 }

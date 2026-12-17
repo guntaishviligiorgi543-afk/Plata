@@ -13,18 +13,19 @@ export const listingTypeLabels = { Sale: 'For sale', Trade: 'For trade', Both: '
       z-index: 3;
       inset-block-start: 10px;
       inset-inline-end: 10px;
-      --badge-color: #8fffc2;
+      --badge-color: #136144;
       padding: 4px 8px;
       border-radius: 999px;
-      background: #171426;
+      background: #fff;
+      box-shadow: 0 1px 6px rgb(35 33 65 / 12%);
       color: var(--badge-color);
       font: 700 0.75rem/1.2 system-ui, sans-serif;
       white-space: nowrap;
       pointer-events: none;
     }
 
-    :host([data-type='Trade']) { --badge-color: #86e8ff; }
-    :host([data-type='Both']) { --badge-color: #efafff; }
+    :host([data-type='Trade']) { --badge-color: #146680; }
+    :host([data-type='Both']) { --badge-color: var(--market-accent); }
   `,
 })
 export class ListingTypeBadge {

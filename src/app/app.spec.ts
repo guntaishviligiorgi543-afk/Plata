@@ -28,4 +28,19 @@ describe('App', () => {
     expect(compiled.querySelector('app-header + router-outlet + app-home > main')).toBeTruthy();
     expect(compiled.querySelector('app-home + app-footer')).toBeTruthy();
   });
+
+  it('shows just the back control for site navigation in chat', async () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/home');
+    await router.navigateByUrl('/chat');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('app-header, app-footer')).toBeNull();
+    root.querySelector<HTMLButtonElement>('app-chat .back')!.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/home');
+    expect(root.querySelectorAll('app-header, app-footer')).toHaveLength(2);
+  });
 });

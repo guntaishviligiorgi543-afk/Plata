@@ -1,9 +1,9 @@
 ﻿dialog {
-  --ink: #f6efff;
-  --muted: #cabbdc;
-  --edge: #786196;
-  --field: #21182f;
-  --accent: #dfbaff;
+  --ink: var(--market-ink);
+  --muted: var(--market-muted);
+  --edge: #bdb9d1;
+  --field: #fff;
+  --accent: var(--market-accent);
   color-scheme: dark;
   position: fixed;
   inset: 0;
@@ -18,20 +18,20 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   color: var(--ink);
-  background: linear-gradient(145deg, #30233f, #21182f 55%, #34234a);
+  background: #fff;
   border: 2px solid var(--edge);
   border-radius: 24px;
   box-shadow:
     0 0 26px #b66cff65,
     0 0 66px #7b36d752,
-    0 18px 55px #0a0612a6;
+    0 18px 55px #0a061220;
   transform-origin: top center;
   font-family: Helvetica, Arial, sans-serif;
   font-size: 1rem;
   animation: enter 210ms ease-out both;
 }
 dialog::backdrop {
-  background: rgb(16 10 27 / 62%);
+  background: rgb(35 33 65 / 32%);
   backdrop-filter: blur(7px);
 }
 dialog.closing {
@@ -76,7 +76,7 @@ form {
   background:
     radial-gradient(ellipse at 15% -32%, #d8b8ff20 0 43%, transparent 44%),
     radial-gradient(ellipse at 100% 145%, #a364f044 0 47%, transparent 48%),
-    linear-gradient(145deg, #3c2952, #241731);
+    var(--market-tint);
 }
 .introTitle {
   display: block;
@@ -84,10 +84,10 @@ form {
   height: auto;
   max-width: 22rem;
   overflow: visible;
-  fill: #fff9ff;
+  fill: var(--market-accent);
   font-family: 'Luckiest Guy', Helvetica, Arial, sans-serif;
   font-size: 33px;
-  filter: drop-shadow(0 2px 3px #13091eaa) drop-shadow(0 0 9px #cf91ff50);
+  filter: drop-shadow(0 2px 3px #13091e18) drop-shadow(0 0 9px #cf91ff50);
 }
 .introComets {
   fill: none;
@@ -113,7 +113,7 @@ form,
   padding: clamp(0.85rem, 3.4vw, 1.9rem);
 }
 form {
-  background: linear-gradient(145deg, #352746, #2a2039);
+  background: #fff;
   box-shadow:
     0 0 22px #a76aff42,
     inset 0 0 24px #b273ff17,
@@ -200,7 +200,8 @@ svg {
     filter 150ms ease,
     transform 150ms ease;
 }
-.field:focus-within > svg:not(.fieldComet) {
+form:not(.login) .field:focus-within > svg:not(.fieldComet),
+.login .field[data-validation='checking'] > svg:not(.fieldComet) {
   color: var(--accent);
   filter: drop-shadow(0 0 4px #c27cff) drop-shadow(0 0 8px #b263ff);
   transform: translateY(-50%) scale(1.15);
@@ -256,11 +257,18 @@ input:disabled {
   color: var(--accent);
 }
 .action:hover:not(:disabled) {
-  background: #473258;
+  background: #eeebfa;
+}
+.action.signIn {
+  background: var(--accent);
+  color: white;
+}
+.action.signIn:hover:not(:disabled) {
+  background: #482881;
 }
 .google {
   margin-top: 0.25rem;
-  background: #3d2c50;
+  background: var(--market-tint);
 }
 .textButton {
   justify-self: center;
@@ -275,7 +283,7 @@ input:disabled {
   cursor: pointer;
 }
 .error {
-  color: #ffb7c4;
+  color: #a22845;
   font-size: 0.9rem;
 }
 .hint {
@@ -312,7 +320,7 @@ input:disabled {
 .successIcon {
   width: 4rem;
   height: 4rem;
-  stroke: #7ee7a6;
+  stroke: #197551;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -323,6 +331,9 @@ input:disabled {
 }
 .field input:focus {
   outline: none;
+}
+.login .field:not([data-validation]) input:focus {
+  border-color: var(--accent);
 }
 input:-webkit-autofill {
   animation: plataAuthAutofill 1ms;

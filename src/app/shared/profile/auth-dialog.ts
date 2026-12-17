@@ -36,7 +36,6 @@ export class AuthDialog {
   private readonly stepPanel = viewChild<ElementRef<HTMLElement>>('stepPanel');
   private active = true;
   private closing?: Promise<void>;
-  private loginAttempt: 'none' | 'invalid' | 'network' = 'none';
   private codeAttempted = false;
   private resendTimer?: ReturnType<typeof setTimeout>;
   private autoFillTimer?: ReturnType<typeof setTimeout>;
@@ -133,7 +132,6 @@ export class AuthDialog {
     this.sentTo.set('');
     this.canResend.set(false);
     this.profilePending.set(false);
-    this.loginAttempt = 'none';
     this.codeAttempted = false;
     this.error.set('');
     this.fieldStatus.set({});
@@ -152,7 +150,6 @@ export class AuthDialog {
       ...(this.step() === 'login' ? { email: undefined, password: undefined } : {}),
     }));
     this.error.set('');
-    this.loginAttempt = 'none';
     if (field === 'code') this.codeAttempted = false;
     if (this.step() === 'email' && field === 'email' && this.sentTo() !== this.email()) {
       this.sentTo.set('');
@@ -173,7 +170,7 @@ export class AuthDialog {
       if (!this.active || this.busy()) return;
       const inputs = this.dialog().nativeElement.querySelectorAll<HTMLInputElement>('input[name]');
       for (const input of inputs) this.edit(input.name as Field, input.value);
-      void this.advance();
+      if (this.step() !== 'login') void this.advance();
     }, 100);
   }
 
@@ -195,10 +192,6 @@ export class AuthDialog {
     }
     if (field === 'password' && this.step() === 'password' && !this.fields.confirmation) {
       void this.check(['password'], () => this.fields.password.length >= 8, false);
-      return;
-    }
-    if (field === 'email' && this.step() === 'login' && !this.fields.password) {
-      void this.check(['email'], () => emailPattern.test(this.email()), false);
       return;
     }
     if (
@@ -296,16 +289,15 @@ export class AuthDialog {
         return;
       }
       case 'login': {
-        if (
-          !email ||
-          !this.fields.password ||
-          this.loginAttempt === 'invalid' ||
-          (this.loginAttempt === 'network' && !explicit)
-        )
-          return;
-        if (!emailPattern.test(email)) {
-          await this.check(['email'], () => false);
-          if (this.active) this.error.set('Enter a valid email address.');
+        if (!explicit) return;
+        const invalid: Field[] = [];
+        if (!emailPattern.test(email)) invalid.push('email');
+        if (!this.fields.password) invalid.push('password');
+        if (invalid.length) {
+          await this.check(invalid, () => false);
+          if (this.active) {
+            this.error.set(invalid.includes('email') ? 'Enter a valid email address.' : 'Enter your password.');
+          }
           return;
         }
         await this.run(
@@ -458,10 +450,8 @@ export class AuthDialog {
         this.step() === 'login' &&
         (code === 'invalid_credentials' || code === 'email_not_confirmed')
       ) {
-        this.loginAttempt = 'invalid';
         this.error.set('Email or password is incorrect.');
       } else if (credentialAttempt) {
-        this.loginAttempt = 'network';
         this.error.set('Could not sign in. Check your connection and try again.');
       } else if (this.profilePending()) {
         this.error.set('Your password was saved. Your profile could not be saved. Try again.');

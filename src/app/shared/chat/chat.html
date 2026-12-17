@@ -1,63 +1,258 @@
-<main>
-  <h1>Conversation</h1>
-  @if (thread(); as thread) {
-    <p><a [routerLink]="['/details', thread.listing_id]">View requested listing</a></p>
-    @for (offer of thread.trade_offers; track offer.id) {
-      <section [class.highlight]="params().get('offer') === offer.id">
-        <h2>Trade offer · {{ offer.status | titlecase }}</h2>
-        <p>Requested device · {{ listingTitle(thread.listings) || 'Listing unavailable' }}</p>
-        <p>Offered device · {{ listingTitle(offer.offered) || 'Listing unavailable' }}</p>
-        @if (offer.trade_offer_revisions.at(-1); as terms) {
-          @if (terms.cash_tetri) {
-            <p>
-              {{ terms.cash_payer_id === api.account()?.user?.id ? 'You add' : 'They add' }}
-              {{ terms.cash_tetri / 100 | number: '1.0-2' }} GEL
-            </p>
-          } @else {
-            <p>No extra cash</p>
-          }
-          @if (offer.status === 'pending' && terms.author_id !== api.account()?.user?.id) {
-            <button
-              type="button"
-              [disabled]="accepting()"
-              (click)="accept(offer.id, terms.revision)"
+﻿<div class="top">
+  <img src="plata-logo.svg" alt="Plata" width="1562" height="508" />
+  <button class="back" type="button" aria-label="Back to offers" (click)="back()">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 12H4m7-7-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <span>Back to offers</span>
+  </button>
+</div>
+<main [class.open]="id()">
+  <aside>
+    <h1>Messages</h1>
+    @if (me()) {
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          aria-label="Search conversations"
+          placeholder="Search"
+          [(ngModel)]="search"
+        />
+      </label>
+      @for (c of conversations(); track c.id) {
+        @if (
+          (c.name + ' ' + content(c.body || '').label)
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())
+        ) {
+          <a
+            class="row"
+            routerLink="/chat"
+            [queryParams]="{ conversation: c.id }"
+            [class.active]="c.id === id()"
+          >
+            <span class="avatar">{{ c.name[0] }}</span>
+            <span class="summary"
+              ><strong>{{ c.name }}</strong
+              ><small>{{
+                c.body ? content(c.body).label : c.status ? 'Trade · ' + c.status : 'Conversation'
+              }}</small></span
             >
-              Accept offer
-            </button>
-          }
+            <span
+              ><small>{{ c.time | date: 'MMM d, HH:mm' }}</small>
+              @if (c.unread) {
+                <b>{{ c.unread }}</b>
+              }
+            </span>
+          </a>
         }
-      </section>
-    }
-    @if (thread.messages.length) {
-      <section aria-label="Messages">
-        <h2>Messages</h2>
-        @for (message of thread.messages; track message.id) {
-          <p>
-            <strong>{{ message.sender_id === api.account()?.user?.id ? 'You' : 'Them' }}</strong>
-            {{ message.body }}
-          </p>
-        }
-      </section>
-    }
-  } @else if (loading()) {
-    <p role="status">Loading conversation…</p>
-  } @else if (!error()) {
-    @if (conversations().length) {
-      <ul>
-        @for (conversation of conversations(); track conversation.id) {
-          <li>
-            <a routerLink="/chat" [queryParams]="{ conversation: conversation.id }">{{
-              listingTitle(conversation.listings) || 'Trade conversation'
-            }}</a>
-          </li>
-        }
-      </ul>
-    } @else if (!api.account()) {
-      <p><a routerLink="/profile">Sign in</a> to view your conversations.</p>
+      } @empty {
+        <p>{{ loading() ? 'Loading…' : 'No conversations yet.' }}</p>
+      }
     } @else {
-      <p>No conversations yet.</p>
+      <a routerLink="/profile">Sign in to view conversations</a>
     }
-  }
+  </aside>
+  <section>
+    <header>
+      @if (thread()) {
+        <span class="avatar">{{ peer()[0] }}</span><strong>{{ peer() }}</strong>
+      } @else {
+        {{ loading() ? 'Loading…' : id() ? 'Conversation unavailable' : 'Choose a conversation' }}
+      }
+    </header>
+    @if (thread(); as row) {
+      @if (offer(); as o) {
+        <div class="trade">
+          <div class="line">
+            @if (row.trade_offers.length > 1) {
+              <select
+                aria-label="Select offer"
+                [ngModel]="o.id"
+                (ngModelChange)="selected.set($event); panel = ''"
+              >
+                @for (option of row.trade_offers; track option.id) {
+                  <option [value]="option.id">
+                    {{ items()[option.offered_id]?.title || 'Offer' }} ·
+                    {{ status(option) | titlecase }}
+                  </option>
+                }
+              </select>
+            } @else {
+              <strong>⇄ Trade offer</strong>
+            }
+            <b>{{ status(o) | titlecase }}</b>
+            <button
+              class="trade-toggle"
+              aria-label="Toggle trade details"
+              [attr.aria-expanded]="!folded"
+              (click)="folded = !folded"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+          @if (!folded) {
+            @let owner = row.owner_id === me();
+            @let terms = o.trade_offer_revisions.at(-1);
+            <div class="pair">
+              @for (
+                key of owner ? [o.requested_id, o.offered_id] : [o.offered_id, o.requested_id];
+                track key
+              ) {
+                <a class="device" [routerLink]="['/details', key]">
+                  @let item = items()[key];
+                  @if (item) {
+                    <app-listing-image [listing]="item" [preferGallery]="true" />
+                  }
+                  <small>{{ $first ? 'You give' : 'You receive' }}</small>
+                  @if (item) {
+                    <strong>{{ item.title }}</strong>
+                  } @else {
+                    {{ loading() ? 'Loading…' : 'Listing unavailable' }}
+                  }
+                  @if (terms?.cash_tetri && (terms?.cash_payer_id === me()) === $first) {
+                    <small
+                      >{{ $first ? 'You add' : peer() + ' adds' }}
+                      {{ terms!.cash_tetri / 100 | number: '1.0-2' }} GEL</small
+                    >
+                  }
+                </a>
+              }
+            </div>
+            @if (status(o) === 'pending' && terms) {
+              <div class="actions">
+                @if (terms.author_id === me()) {
+                  <button [disabled]="busy()" (click)="act('withdraw', o)">Withdraw offer</button>
+                } @else {
+                  <button class="primary" [disabled]="busy()" (click)="act('accept', o)">
+                    Accept
+                  </button>
+                  <button [disabled]="busy()" (click)="act('decline', o)">Decline</button>
+                  <button [disabled]="busy()" (click)="toggle('counter')">Counteroffer</button>
+                }
+              </div>
+              @if (panel === 'counter' && terms.author_id !== me()) {
+                <form (ngSubmit)="act('counter', o)">
+                  <select name="side" aria-label="Cash adjustment" [(ngModel)]="side">
+                    <option value="none">No extra cash</option>
+                    <option value="mine">You add</option>
+                    <option value="other">{{ peer() }} adds</option>
+                  </select>
+                  @if (side !== 'none') {
+                    <input
+                      name="amount"
+                      aria-label="Amount in GEL"
+                      inputmode="decimal"
+                      placeholder="GEL"
+                      [(ngModel)]="amount"
+                    />
+                  }
+                  <button class="primary" [disabled]="busy()">Send counteroffer</button>
+                </form>
+              }
+            }
+          }
+        </div>
+      }
+      <div #log role="log">
+        @for (m of row.messages; track m.id) {
+          @let body = content(m.body);
+          <article [class.mine]="m.sender_id === me()">
+            @if (body.address) {
+              <strong>⚲ Meeting spot</strong>
+              <p>{{ body.address }}</p>
+              <a [href]="body.url" target="_blank" rel="noopener noreferrer">Open in Maps ↗</a>
+            } @else if (body.photoId === m.id) {
+              @if (photos()[m.id]; as url) {
+                <a [href]="url" target="_blank" rel="noopener noreferrer"
+                  ><img [src]="url" alt="Shared photo"
+                /></a>
+              } @else {
+                Photo unavailable
+              }
+            } @else {
+              <p>{{ body.label }}</p>
+            }
+            <small>{{ m.created_at | date: 'MMM d, HH:mm' }}</small>
+          </article>
+        } @empty {
+          <p>Start the conversation</p>
+        }
+      </div>
+      @if (offer()?.status === 'accepted' && panel === 'spot') {
+        <form class="spot" (ngSubmit)="send('spot')">
+          <label
+            >Meeting spot<input
+              name="address"
+              maxlength="240"
+              [(ngModel)]="address"
+              placeholder="Place, address or coordinates"
+          /></label>
+          @if (address.trim()) {
+            <strong>{{ address.trim() }}</strong><a
+              [href]="maps(address)"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Preview in Maps ↗</a
+            >
+          }
+          <div class="actions">
+            <button type="button" (click)="panel = ''">Cancel</button
+            ><button class="primary" [disabled]="busy() || !address.trim()">Send location</button>
+          </div>
+        </form>
+      }
+      <form class="composer" (ngSubmit)="send('text')">
+        <input
+          hidden
+          type="file"
+          #file
+          accept="image/jpeg,image/png,image/webp"
+          (change)="send('photo', file.files?.[0]); file.value = ''"
+        />
+        <button
+          type="button"
+          aria-label="Attach photo"
+          title="Attach photo"
+          [disabled]="busy()"
+          (click)="file.click()"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M20 12l-8 8a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6L9 18a2 2 0 0 1-3-3l9-9" />
+          </svg>
+        </button>
+        @if (offer()?.status === 'accepted') {
+          <button
+            type="button"
+            aria-label="Share location"
+            title="Share location"
+            (click)="toggle('spot')"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12Z" />
+              <circle cx="12" cy="10" r="3" /></svg
+            ><span>Share location</span>
+          </button>
+        }
+        <input
+          name="draft"
+          [(ngModel)]="draft"
+          maxlength="2000"
+          aria-label="Message"
+          placeholder="Type a message…"
+        />
+        <button class="primary" aria-label="Send message" [disabled]="busy() || !draft.trim()">
+          ➤
+        </button>
+      </form>
+    }
+  </section>
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }

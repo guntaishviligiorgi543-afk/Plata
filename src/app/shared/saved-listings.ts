@@ -40,12 +40,11 @@ export class SavedListings {
   }
 
   toggle(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
-    if (listing?.id === id && isRemoteListing(id)) this.cacheListing(listing);
     if (this[collection]().some((item) => item.id === id)) {
       this.remove(collection, id);
       return false;
     }
-    return this.add(collection, id);
+    return this.add(collection, id, listing);
   }
 
   canAddToCart(listing: MarketplaceListing): boolean {
@@ -56,7 +55,9 @@ export class SavedListings {
   }
 
   add(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
-    if (listing?.id === id && isRemoteListing(id)) this.cacheListing(listing);
+    if (listing?.id === id && !listings.some((item) => item.id === id)) {
+      this.cacheListing(listing);
+    }
     const eligible = this.available().find((candidate) => candidate.id === id);
     if (!eligible || (collection === 'cart' && !this.canAddToCart(eligible))) {
       return false;
@@ -78,6 +79,10 @@ export class SavedListings {
       collection,
       this.ids(collection)().filter((savedId) => savedId !== id),
     );
+  }
+
+  clear(collection: Collection): void {
+    this.save(collection, []);
   }
 
   private ids(collection: Collection) {

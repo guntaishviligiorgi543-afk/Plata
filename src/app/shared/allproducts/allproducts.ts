@@ -1,4 +1,4 @@
-import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
+﻿import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -112,6 +112,7 @@ export class Allproducts {
   );
   protected readonly filtersOpen = signal(false);
   protected readonly confirmationId = signal<string | null>(null);
+  private confirmationTimer?: ReturnType<typeof setTimeout>;
   protected readonly headerHeight = signal(0);
   protected readonly categories = buyCategories;
   protected readonly cosmeticOptions = cosmeticOptions;
@@ -247,6 +248,7 @@ export class Allproducts {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => clearTimeout(this.confirmationTimer));
     const marketplace = inject(MarketplaceClient);
     void loadSearchListings(marketplace).then(
       ({ listings, partial }) => {
@@ -271,7 +273,9 @@ export class Allproducts {
       if (!browser) return;
       const now = Math.max(this.clock(), Date.now());
       const next = Math.min(
-        ...this.source().map(activeTradeDeadline).filter((deadline) => deadline > now),
+        ...this.source()
+          .map(activeTradeDeadline)
+          .filter((deadline) => deadline > now),
       );
       if (!Number.isFinite(next)) return;
       const timer = browser.setTimeout(
@@ -292,7 +296,11 @@ export class Allproducts {
 
   protected toggleSaved(collection: Collection, listing: MarketplaceListing): void {
     const added = this.saved.toggle(collection, listing.id, listing);
+    clearTimeout(this.confirmationTimer);
     this.confirmationId.set(added ? listing.id : null);
+    if (added) {
+      this.confirmationTimer = setTimeout(() => this.confirmationId.set(null), 900);
+    }
   }
 
   protected dismissConfirmationOnBlur(event: FocusEvent, card: HTMLElement): void {

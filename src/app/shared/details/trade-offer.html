@@ -23,12 +23,16 @@
     </section>
 
     @if (!receipt()) {
-      <fieldset [disabled]="busy()">
-        <legend>You offer</legend>
+      <div class="devices">
+        <strong>You offer</strong>
+        <button [disabled]="busy()" class="link" type="button" (click)="addDevice()">
+          + Add a device
+        </button>
         @if (loading()) {
           <p role="status">Loading your devices…</p>
         } @else if (devices().length) {
           <select
+            [disabled]="busy()"
             aria-label="Device to offer"
             name="offered"
             [ngModel]="draft().offered"
@@ -37,32 +41,33 @@
           >
             <option value="">Choose a device</option>
             @for (device of devices(); track device.id) {
-              <option [value]="device.id">
-                {{ device.title }} · {{ device.condition }}
-              </option>
+              <option [value]="device.id">{{ device.title }} · {{ device.condition }}</option>
             }
           </select>
         } @else {
           <p>No eligible devices yet</p>
         }
-        <button class="link" type="button" (click)="addDevice()">Add a device</button>
-      </fieldset>
-      <fieldset [disabled]="busy()">
-        <legend>Cash adjustment</legend>
-        <select
-          name="cashSide"
-          aria-label="Cash adjustment"
-          [ngModel]="draft().cashSide"
-          (ngModelChange)="edit('cashSide', $event)"
+      </div>
+      <div class="cash">
+        <label
+          >Cash adjustment
+          <select
+            [disabled]="busy()"
+            name="cashSide"
+            aria-label="Cash adjustment"
+            [ngModel]="draft().cashSide"
+            (ngModelChange)="edit('cashSide', $event)"
+          >
+            <option value="none">No extra cash</option>
+            <option value="mine">I add cash</option>
+            <option value="theirs">They add cash</option>
+          </select></label
         >
-          <option value="none">No extra cash</option>
-          <option value="mine">I add cash</option>
-          <option value="theirs">They add cash</option>
-        </select>
         @if (draft().cashSide !== 'none') {
           <label
-            >Amount (GEL)
+            ><span>Amount (GEL)</span>
             <input
+              [disabled]="busy()"
               name="amount"
               inputmode="decimal"
               [ngModel]="draft().amount"
@@ -73,25 +78,21 @@
           </label>
           <small id="cash-hint">Enter a positive amount with up to two decimal places.</small>
         }
-      </fieldset>
+      </div>
       <label
-        >Message to seller <small>(optional)</small>
+        ><span>Message to seller <small>(optional)</small></span>
         <textarea
           name="message"
-          rows="3"
+          rows="2"
           maxlength="4000"
           [disabled]="busy()"
           [ngModel]="draft().message"
           (ngModelChange)="edit('message', $event)"
         ></textarea>
       </label>
-      <section class="summary">
-        <h3>Offer summary</h3>
-        <p>{{ summary() }}</p>
-        @if (offered() && draft().cashSide === 'none') {
-          <p>No extra cash.</p>
-        }
-      </section>
+      @if (offered()) {
+        <p class="summary" aria-live="polite">{{ summary() }}</p>
+      }
       @if (availabilityError()) {
         <p role="status">{{ availabilityError() }}</p>
       }

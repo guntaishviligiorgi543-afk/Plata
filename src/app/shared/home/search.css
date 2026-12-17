@@ -9,7 +9,7 @@
   padding: clamp(12px, 2.5vw, 24px);
   border: 1px solid white;
   border-radius: 22px;
-  background: linear-gradient(135deg, #f5efff, #e9f5ff);
+  background: #fff;
   color: #242348;
   box-shadow: 0 8px 24px rgb(46 37 78 / 12%);
 }

@@ -1,22 +1,75 @@
-<main>
+﻿@let cart = kind() === 'cart';
+@if (!collection()) {
   <h1>Cart</h1>
-  @if (saved.cart().length) {
-    <ul>
-      @for (item of saved.cart(); track item.id) {
-        <li>
-          <a [routerLink]="['/details', item.id]">{{ item.title }}</a>
+}
+@if (items().length) {
+  <ul>
+    @for (item of items(); track item.id) {
+      @let category = categories.get(item.category);
+      <li>
+        <a class="product" [routerLink]="['/details', item.id]" (click)="dismissed.emit()">
+          <span class="picture">
+            @if (item.photos?.length || !category) {
+              <app-listing-image [listing]="item" [preferGallery]="true" />
+            } @else {
+              <img [src]="category.image" alt="" />
+            }
+            <span class="category">{{ category?.title ?? item.category }}</span>
+          </span>
+          <span class="info">
+            <strong>{{ item.title }}</strong>
+            <span class="price">
+              @if (item.type === 'Trade') {
+                For trade
+              } @else {
+                {{ item.price | number: '1.0-2' }} GEL
+              }
+            </span>
+          </span>
+        </a>
+        <div class="actions">
+          @if (cart) {
+            <button
+              #opener
+              class="primary"
+              type="button"
+              (click)="contact(item, opener)"
+              [disabled]="!item.ownerId || !!contacting()"
+              [title]="item.ownerId ? 'Contact seller' : 'Seller unavailable'"
+            >
+              {{ contacting() === item.id ? 'Opening…' : 'Contact' }}
+            </button>
+          }
           <button
             type="button"
-            (click)="saved.remove('cart', item.id)"
+            (click)="saved.remove(kind(), item.id)"
             [attr.aria-label]="'Remove ' + item.title"
           >
             Remove
           </button>
-        </li>
-      }
-    </ul>
-  } @else {
-    <p>Your cart is empty.</p>
-  }
+        </div>
+        @if (failed() === item.id) {
+          <p role="alert">Could not open this conversation. Please try again.</p>
+        }
+      </li>
+    }
+  </ul>
+  <footer>
+    <div class="total">
+      <span>Total items</span><strong>{{ items().length }}</strong>
+    </div>
+    <button type="button" (click)="saved.clear(kind())">
+      {{ cart ? 'Clear cart' : 'Clear favorites' }}
+    </button>
+  </footer>
+} @else {
+  <div class="empty">
+    <p>{{ cart ? 'Your cart is empty' : 'Your favorites are empty' }}</p>
+    @if (collection()) {
+      <button type="button" (click)="dismissed.emit()">Continue Shopping</button>
+    }
+  </div>
+}
+@if (!collection()) {
   <a routerLink="/allproducts">Back to listings</a>
-</main>
+}

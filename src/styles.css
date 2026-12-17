@@ -1,48 +1,35 @@
+@import './select.css';
+
 /* You can add global styles to this file, and also import other style files */
 
 html {
   scrollbar-gutter: stable;
 }
 
+body:has(app-chat) {
+  margin: 0;
+}
+
 body:has(app-auth-dialog dialog[open]) {
   overflow: hidden;
 }
 
-body:has(app-home, app-allproducts, app-details, app-search-results) {
-  --home-background: #171426;
+body {
+  color-scheme: light;
+  --home-background: #fff;
+  --market-ink: #24233a;
+  --market-muted: #59586e;
+  --market-border: #e2e1eb;
+  --market-glass: #fff;
+  --market-tint: #f6f6fa;
+  --market-accent: #57369c;
+  --market-shadow: 0 4px 20px rgb(35 33 65 / 7%);
   background: var(--home-background);
+  color: var(--market-ink);
 }
 
 .productImagePlaceholder {
   border-radius: 12px;
-  background: linear-gradient(145deg, #f7f4ff, var(--placeholder-tint, #ded6f1));
+  background: var(--market-tint);
   box-shadow: inset 0 0 0 1px rgb(114 92 154 / 18%);
-}
-
-@supports (animation-timeline: scroll()) {
-  body:has(app-home, app-allproducts, app-details) app-header::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 var(--header-fade-bottom, -24px);
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(
-      to bottom,
-      var(--home-background) calc(100% - var(--header-fade-length, 54px)),
-      transparent
-    );
-    animation: home-header-fade linear both;
-    animation-timeline: scroll(root block);
-    animation-range: 0px 40px;
-  }
-
-  body:has(app-allproducts) app-header {
-    --header-fade-bottom: -12px;
-    --header-fade-length: 64px;
-  }
-}
-
-@keyframes home-header-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }

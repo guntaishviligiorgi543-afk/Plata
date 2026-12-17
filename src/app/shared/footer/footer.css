@@ -8,10 +8,10 @@
   max-width: 1200px;
   margin-inline: auto;
   padding: clamp(12px, 2vw, 20px);
-  border: 1px solid rgb(224 212 255 / 24%);
+  border: 1px solid var(--market-border);
   border-radius: 28px;
-  background: linear-gradient(135deg, #25213a, #373052);
-  color: #f5efff;
+  background: var(--market-tint);
+  color: var(--market-ink);
 }
 
 .footerInner {
@@ -26,7 +26,7 @@
 }
 
 .brand {
-  color: #f5efff;
+  color: var(--market-ink);
   font-size: clamp(1.875rem, 3vw, 2.5rem);
   font-weight: 800;
   letter-spacing: -0.06em;
@@ -35,7 +35,7 @@
 .footerBrand p {
   max-width: 32ch;
   margin: 8px 0 0;
-  color: #e1dbed;
+  color: var(--market-muted);
 }
 
 h2 {
@@ -52,13 +52,13 @@ ul {
 }
 
 a {
-  color: #e1dbed;
+  color: var(--market-muted);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 a:hover {
-  color: #fff;
+  color: var(--market-accent);
   text-decoration: underline;
 }
 
@@ -75,7 +75,7 @@ a:focus-visible {
   gap: 8px 16px;
   margin: 36px 0 0;
   padding-top: 20px;
-  border-top: 1px solid rgb(224 212 255 / 24%);
+  border-top: 1px solid var(--market-border);
 }
 
 .footerContact {
@@ -91,7 +91,7 @@ a:focus-visible {
 }
 
 .footerCopyright {
-  color: #e1dbed;
+  color: var(--market-muted);
   font-size: 0.875rem;
 }
 

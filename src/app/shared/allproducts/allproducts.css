@@ -5,11 +5,11 @@
 }
 
 .catalog {
-  --catalog-accent: #57369c;
+  --catalog-accent: var(--market-accent);
   --filter-width: clamp(220px, 22vw, 260px);
-  --catalog-glass: linear-gradient(135deg, rgb(245 239 255 / 13%), rgb(233 245 255 / 5%));
-  --catalog-border: rgb(224 212 255 / 24%);
-  --catalog-shadow: inset 0 1px 1px rgb(255 255 255 / 8%), 0 12px 32px rgb(8 5 25 / 20%);
+  --catalog-glass: var(--market-glass);
+  --catalog-border: var(--market-border);
+  --catalog-shadow: var(--market-shadow);
   display: grid;
   grid-template-columns: var(--filter-width) minmax(0, 1fr);
   align-items: start;
@@ -25,7 +25,7 @@
   border: 1px solid var(--catalog-border);
   border-radius: clamp(18px, 2.5vw, 28px);
   background: var(--catalog-glass);
-  color: #f5efff;
+  color: var(--market-ink);
   box-shadow: var(--catalog-shadow);
 }
 
@@ -78,7 +78,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  color: #e2d8fa;
+  color: var(--market-muted);
   font-size: 0.875rem;
 }
 
@@ -109,11 +109,13 @@
 
 .catalogTypes button {
   border-color: var(--catalog-border);
-  background: #2d2544;
+  background: var(--market-tint);
+  color: var(--market-ink);
 }
 
 .catalogTypes button[aria-pressed='true'] {
-  border-color: #b195ff;
+  color: white;
+  border-color: var(--market-accent);
   background: var(--catalog-accent);
 }
 
@@ -140,7 +142,7 @@
   margin-top: 8px;
   padding: 12px;
   border-radius: 14px;
-  background: rgb(245 239 255 / 13%);
+  background: var(--market-tint);
 }
 
 .productGrid .productNamePrice {
@@ -160,7 +162,7 @@
   justify-content: center;
   gap: 12px;
   margin-top: 20px;
-  color: #e2d8fa;
+  color: var(--market-muted);
 }
 
 .clearFilters:hover,

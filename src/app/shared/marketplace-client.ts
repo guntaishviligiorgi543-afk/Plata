@@ -458,29 +458,102 @@ export class MarketplaceClient {
       .from('conversations')
       .select(
         `
-      id, listing_id, listings!conversations_listing_id_fkey(title),
-      trade_offers(id, requested_id, offered_id, status,
-        offered:listings!trade_offers_offered_id_fkey(title),
+      id, listing_id, owner_id, initiator_id,
+      trade_offers(id, requested_id, offered_id, status, response_deadline,
         trade_offer_revisions(revision, cash_tetri, cash_payer_id, author_id)),
-      messages(id, sender_id, body, created_at)
+      messages(id,sender_id,body,created_at)
     `,
       )
       .eq('id', id)
       .order('revision', { referencedTable: 'trade_offers.trade_offer_revisions' })
-      .order('created_at', { referencedTable: 'messages' })
+      .order('response_deadline', { referencedTable: 'trade_offers', ascending: false })
+      .order('created_at', { referencedTable: 'messages', ascending: false })
       .single();
     if (result.error) throw result.error;
-    return result.data;
+    const row = result.data;
+    const messages = row.messages.reverse();
+    return { ...row, messages };
   }
 
   async conversations() {
     const client = await this.client;
+    const me = this.account()?.user.id;
+    if (!me) return [];
     const { data, error } = await client
       .from('conversations')
-      .select('id, listing_id, listings!conversations_listing_id_fkey(title)')
-      .order('created_at', { ascending: false });
+      .select(
+        'id, created_at, owner_id, initiator_id, messages(*), trade_offers(status,response_deadline)',
+      )
+      .or(`owner_id.eq.${me},initiator_id.eq.${me}`)
+      .order('created_at', { referencedTable: 'messages', ascending: false })
+      .order('response_deadline', { referencedTable: 'trade_offers', ascending: false })
+      .limit(1, { referencedTable: 'trade_offers' });
     if (error) throw error;
-    return data;
+    if (!data.length) return [];
+    const peer = (row: (typeof data)[number]) =>
+      row.owner_id === me ? row.initiator_id : row.owner_id;
+    const profiles = await client
+      .from('profiles')
+      .select('id,display_name')
+      .in('id', [...new Set(data.map(peer))]);
+    if (profiles.error) throw profiles.error;
+    const names = new Map(profiles.data.map((p) => [p.id, p.display_name]));
+    return data
+      .map((row) => {
+        const messages = row.messages as {
+          body: string;
+          sender_id: string;
+          created_at: string;
+          read_at?: string | null;
+        }[];
+        const last = messages[0];
+        return {
+          id: row.id,
+          name: String(names.get(peer(row)) || 'Plata member'),
+          time: last?.created_at ?? row.created_at,
+          body: last?.body,
+          status: row.trade_offers[0]?.status,
+          unread: messages.filter((m) => m.sender_id !== me && m.read_at === null).length,
+        };
+      })
+      .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  }
+
+  async chatAction(
+    action: 'withdraw' | 'decline' | 'counter',
+    id: string,
+    revision: number,
+    cash: number,
+    payer: string | null,
+  ) {
+    const { error } = await (
+      await this.client
+    ).rpc('chat_trade_action', {
+      p_action: action,
+      p_offer: id,
+      p_revision: revision,
+      p_cash: cash,
+      p_payer: payer,
+    });
+    if (error) throw error;
+  }
+
+  async uploadChatPhoto(conversation: string, user: string, id: string, file: File) {
+    const { error } = await (
+      await this.client
+    ).storage
+      .from('chat-photos')
+      .upload([conversation, user, id].join('/'), file);
+    if (error) throw error;
+  }
+
+  async chatPhoto(path: string) {
+    const { data } = await (
+      await this.client
+    ).storage
+      .from('chat-photos')
+      .createSignedUrl(path, 3600);
+    return data?.signedUrl;
   }
 
   async acceptOffer(id: string, revision: number): Promise<void> {

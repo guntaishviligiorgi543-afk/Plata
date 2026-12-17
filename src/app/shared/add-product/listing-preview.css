@@ -8,7 +8,7 @@
   width: min(100%, 380px);
   box-sizing: border-box;
   margin-inline: auto;
-  background-color: #171426;
+  background-color: #fff;
 }
 
 .previewPanel .productActions button {
@@ -81,14 +81,14 @@
   padding: 3px 7px;
   border: 1px solid rgb(245 239 255 / 28%);
   border-radius: 999px;
-  background: rgb(23 20 38 / 92%);
-  color: #f5efff;
+  background: #fff;
+  color: var(--market-ink);
   font-size: 0.75rem;
   line-height: 1.2;
 }
 
 .previewImageBadges .previewDuration {
-  color: #c9ebd8;
+  color: #166044;
 }
 .previewContent {
   padding: 10px 4px;
@@ -100,7 +100,7 @@
 }
 .previewPrice {
   margin: 0 0 8px;
-  color: #e2d8fa;
+  color: var(--market-muted);
   font-weight: 800;
 }
 .previewConditions {

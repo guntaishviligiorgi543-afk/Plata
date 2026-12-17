@@ -223,7 +223,7 @@
   padding: 8px 12px;
   border: 1px solid #bb8bff;
   border-radius: 999px;
-  background: linear-gradient(115deg, #f5e8ff, #e4e5ff 54%, #dcf8ff);
+  background: var(--market-tint);
   box-shadow:
     0 0 9px rgb(153 89 255 / 48%),
     inset 0 0 5px rgb(198 159 255 / 45%);
@@ -254,7 +254,7 @@
 .headerOffers .routerlinks {
   border: 1px solid #bb8bff;
   border-radius: 16px;
-  background: linear-gradient(145deg, #f6eaff, #eae8ff 52%, #def7ff);
+  background: #fff;
   box-shadow:
     0 0 12px rgb(153 89 255 / 46%),
     inset 0 0 7px rgb(198 159 255 / 36%),

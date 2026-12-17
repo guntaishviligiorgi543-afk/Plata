@@ -15,7 +15,7 @@
   --muted: #514766;
   --border: #cfc2e5;
   --accent: #57369c;
-  --surface: linear-gradient(135deg, #faf6ff, #edf4ff);
+  --surface: #fff;
   width: min(94%, 1160px);
   margin-inline: auto;
   color: var(--ink);
@@ -26,8 +26,6 @@
   max-width: 100%;
   margin-bottom: var(--editor-heading-gap);
   padding: 4px 12px 6px;
-  border-radius: 14px;
-  background: #f5efff;
 }
 
 .editorHeading h1 {
@@ -193,7 +191,7 @@ input[type='checkbox'] {
   font-weight: 400;
 }
 
-.field :is(input, select, textarea) {
+.field :is(input, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;

@@ -1,84 +1,235 @@
-import { DecimalPipe, TitleCasePipe } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  ElementRef,
+  viewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { isRemoteListing, MarketplaceClient, marketplaceError } from '../marketplace-client';
+import { ListingImage } from '../listing-image';
+import { MarketplaceListing } from '../listings';
+import { priceInTetri } from '../price';
+import { content, encodeMessage, maps } from './content';
+
+type Thread = Awaited<ReturnType<MarketplaceClient['thread']>>;
+type Offer = Thread['trade_offers'][number];
 
 @Component({
-  imports: [DecimalPipe, TitleCasePipe, RouterLink],
+  imports: [FormsModule, DatePipe, DecimalPipe, TitleCasePipe, RouterLink, ListingImage],
   selector: 'app-chat',
   styleUrl: './chat.css',
   templateUrl: './chat.html',
 })
 export class Chat {
-  protected readonly api = inject(MarketplaceClient);
-  protected readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
-  protected readonly thread = signal<Awaited<ReturnType<MarketplaceClient['thread']>> | null>(null);
-  protected readonly conversations = signal<
-    Awaited<ReturnType<MarketplaceClient['conversations']>>
-  >([]);
-  protected readonly error = signal('');
-  protected readonly loading = signal(false);
-  protected readonly accepting = signal(false);
-
-  protected listingTitle(
-    value: { title: string } | { title: string }[] | null,
-  ): string | undefined {
-    return Array.isArray(value) ? value[0]?.title : value?.title;
+  private api = inject(MarketplaceClient);
+  private params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  protected me = computed(() => this.api.account()?.user.id);
+  protected id = computed(() => this.params().get('conversation'));
+  protected thread = signal<Thread | null>(null);
+  protected conversations = signal<Awaited<ReturnType<MarketplaceClient['conversations']>>>([]);
+  protected peer = computed(
+    () => this.conversations().find((c) => c.id === this.id())?.name ?? 'Plata member',
+  );
+  protected selected = signal('');
+  protected offer = computed(() => {
+    const list = this.thread()?.trade_offers ?? [];
+    return (
+      list.find((o) => o.id === this.selected()) ??
+      list.find((o) => o.status === 'accepted') ??
+      list[0]
+    );
+  });
+  protected status(o: Offer) {
+    return o.status === 'pending' && Date.parse(o.response_deadline) <= Date.now()
+      ? 'expired'
+      : o.status;
   }
+  protected items = signal<Record<string, MarketplaceListing>>({});
+  protected photos = signal<Record<string, string>>({});
+  protected error = signal('');
+  protected loading = signal(false);
+  protected busy = signal(false);
+  protected folded = false;
+  protected address = '';
+  protected draft = '';
+  protected search = '';
+  protected side = 'none';
+  protected amount = '';
+  protected panel: '' | 'counter' | 'spot' = '';
+  protected content = content;
+  protected maps = maps;
+  private log = viewChild<ElementRef<HTMLElement>>('log');
+  private reload = signal(0);
+  private generation = 0;
 
-  constructor() {
-    effect((onCleanup) => {
-      const id = this.params().get('conversation');
-      let cancelled = false;
-      onCleanup(() => {
-        cancelled = true;
-      });
-      this.thread.set(null);
-      this.error.set('');
-      if (!isRemoteListing(id)) {
-        this.loading.set(false);
-        void this.api.ready
-          .then(async () => {
-            if (!cancelled && this.api.account()) {
-              const threads = await this.api.conversations();
-              if (!cancelled) this.conversations.set(threads);
-            }
-          })
-          .catch(() => {
-            if (!cancelled) this.error.set('Conversations could not be loaded.');
-          });
-        return;
-      }
-      this.loading.set(true);
-      void this.api.ready
-        .then(() => this.api.thread(id))
-        .then((thread) => {
-          if (!cancelled) this.thread.set(thread);
-        })
-        .catch(() => {
-          if (!cancelled) this.error.set('This conversation could not be loaded.');
-        })
-        .finally(() => {
-          if (!cancelled) this.loading.set(false);
-        });
+  private readonly router = inject(Router);
+  private readonly previous = this.router.currentNavigation()?.previousNavigation?.finalUrl;
+
+  protected back(): void {
+    const showList = this.id() && window.matchMedia('(max-width: 760px)').matches;
+    void this.router.navigateByUrl(showList ? '/chat' : (this.previous ?? '/home'), {
+      replaceUrl: true,
     });
   }
 
-  protected async accept(id: string, revision: number): Promise<void> {
-    const conversation = this.thread()?.id;
-    if (!conversation || this.accepting()) return;
-    this.accepting.set(true);
+  constructor() {
+    effect(() => {
+      const user = this.me();
+      this.selected.set(this.params().get('offer') ?? '');
+      this.generation++;
+      this.thread.set(null);
+      this.conversations.set([]);
+      this.items.set({});
+      this.photos.set({});
+      this.error.set('');
+      this.busy.set(false);
+      this.loading.set(!!user);
+      this.panel = '';
+      this.draft = this.address = this.search = '';
+      this.folded = false;
+    });
+    effect((cleanup) => {
+      const user = this.me(),
+        id = this.params().get('conversation');
+      this.reload();
+      if (!user) return;
+      let stale = false;
+      let timer: ReturnType<typeof setTimeout>;
+      cleanup(() => {
+        stale = true;
+        clearTimeout(timer);
+      });
+      const refresh = async () => {
+        try {
+          await this.api.ready;
+          if (stale) return;
+          const [list, row] = await Promise.all([
+            this.api.conversations(),
+            isRemoteListing(id) ? this.api.thread(id) : null,
+          ]);
+          if (stale) return;
+          if (this.error() === 'Could not refresh conversations. Retrying…') this.error.set('');
+          this.conversations.set(list);
+          if (!row) return;
+          const log = this.log()?.nativeElement;
+          const scroll =
+            !log ||
+            log.scrollHeight - log.scrollTop - log.clientHeight < 80 ||
+            row.messages.at(-1)?.sender_id === user;
+          const changed = this.thread()?.messages.at(-1)?.id !== row.messages.at(-1)?.id;
+          const previous = this.offer();
+          this.thread.set(row);
+          const current = this.offer();
+          if (
+            previous?.id !== current?.id ||
+            previous?.status !== current?.status ||
+            previous?.trade_offer_revisions.at(-1)?.revision !==
+              current?.trade_offer_revisions.at(-1)?.revision
+          )
+            this.panel = '';
+          if (changed && scroll) requestAnimationFrame(() => this.bottom());
+          const ids = new Set(row.trade_offers.flatMap((o) => [o.requested_id, o.offered_id]));
+          await Promise.all(
+            [...ids]
+              .filter((key) => !this.items()[key])
+              .map(async (key) => {
+                const item = await this.api.listing(key);
+                if (item && !stale) this.items.update((old) => ({ ...old, [key]: item }));
+              }),
+          );
+          await Promise.all(
+            row.messages.map(async (message) => {
+              const key = content(message.body).photoId;
+              if (!key || key !== message.id || this.photos()[key]) return;
+              const url = await this.api.chatPhoto([row.id, message.sender_id, key].join('/'));
+              if (!stale && url) this.photos.update((old) => ({ ...old, [key]: url }));
+            }),
+          );
+        } catch {
+          if (!stale) this.error.set('Could not refresh conversations. Retrying…');
+        } finally {
+          if (!stale) {
+            this.loading.set(false);
+            timer = setTimeout(refresh, 10000);
+          }
+        }
+      };
+      void refresh();
+    });
+  }
+  private bottom() {
+    const log = this.log()?.nativeElement;
+    if (log) log.scrollTop = log.scrollHeight;
+  }
+  protected toggle(panel: 'counter' | 'spot') {
+    this.panel = this.panel === panel ? '' : panel;
+    this.amount = this.address = '';
+    this.side = 'none';
+    this.error.set('');
+  }
+  private async run(work: () => Promise<void>) {
+    if (this.busy()) return;
+    const generation = this.generation;
+    this.busy.set(true);
     this.error.set('');
     try {
-      await this.api.acceptOffer(id, revision);
-      if (this.params().get('conversation') === conversation) {
-        this.thread.set(await this.api.thread(conversation));
-      }
+      await work();
+      if (generation !== this.generation) return;
+      this.panel = '';
+      this.reload.update((n) => n + 1);
+      this.bottom();
     } catch (error) {
-      this.error.set(marketplaceError(error, 'Could not confirm acceptance.'));
+      if (generation === this.generation)
+        this.error.set(marketplaceError(error, 'Please try again.'));
     } finally {
-      this.accepting.set(false);
+      if (generation === this.generation) this.busy.set(false);
     }
+  }
+  protected act(action: 'accept' | 'decline' | 'withdraw' | 'counter', offer: Offer) {
+    const terms = offer.trade_offer_revisions.at(-1),
+      row = this.thread(),
+      me = this.me();
+    if (!row || !terms || !me || this.status(offer) !== 'pending') return;
+    if (action === 'accept' || action === 'decline') {
+      if (!confirm(action === 'accept' ? 'Accept this trade offer?' : 'Decline this trade offer?'))
+        return;
+    }
+    const cash = action === 'counter' && this.side !== 'none' ? priceInTetri(this.amount) : 0;
+    if (cash === null) return this.error.set('Enter a positive amount in GEL.');
+    const other = row.owner_id === me ? row.initiator_id : row.owner_id;
+    const payer = cash ? (this.side === 'mine' ? me : other) : null;
+    return this.run(() =>
+      action === 'accept'
+        ? this.api.acceptOffer(offer.id, terms.revision)
+        : this.api.chatAction(action, offer.id, terms.revision, cash, payer),
+    );
+  }
+  protected send(kind: 'text' | 'spot' | 'photo', file?: File) {
+    const row = this.thread(),
+      me = this.me(),
+      id = crypto.randomUUID();
+    if (!row || !me) return;
+    if (kind === 'spot' && this.offer()?.status !== 'accepted') return;
+    if (
+      kind === 'photo' &&
+      (!file ||
+        !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+        file.size > 5242880)
+    )
+      return this.error.set('Choose a JPEG, PNG or WebP up to 5 MB.');
+    const value = kind === 'spot' ? this.address.trim() : kind === 'photo' ? id : this.draft.trim();
+    if (!value) return;
+    return this.run(async () => {
+      if (file) await this.api.uploadChatPhoto(row.id, me, id, file);
+      await this.api.sendMessage(id, row.id, me, encodeMessage(value, kind));
+      if (this.thread()?.id === row.id && kind === 'text' && this.draft.trim() === value)
+        this.draft = '';
+    });
   }
 }
