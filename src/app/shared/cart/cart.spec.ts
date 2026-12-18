@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Cart } from './cart';
 import { SavedListings } from '../saved-listings';
+import { MarketplaceClient } from '../marketplace-client';
+import { signal } from '@angular/core';
 
 describe('Cart', () => {
   let component: Cart;
@@ -10,7 +12,10 @@ describe('Cart', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Cart],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: MarketplaceClient, useValue: { account: signal({ user: { id: 'buyer' } }), ready: Promise.resolve() } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Cart);
@@ -20,6 +25,27 @@ describe('Cart', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it.each(['cart', 'favorites'] as const)('closes an empty %s drawer and opens Shop', (kind) => {
+    const saved = TestBed.inject(SavedListings);
+    const key = 'plata:' + kind;
+    const original = localStorage.getItem(key);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const dismiss = vi.fn();
+    component.dismissed.subscribe(dismiss);
+    try {
+      saved.clear(kind);
+      fixture.componentRef.setInput('collection', kind);
+      fixture.detectChanges();
+      const button: HTMLButtonElement = fixture.nativeElement.querySelector('.empty button');
+      button.click();
+      expect(dismiss).toHaveBeenCalledOnce();
+      expect(navigate).toHaveBeenCalledWith(['/allproducts']);
+    } finally {
+      if (original === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, original);
+    }
   });
 
   it('links the whole product to its details and keeps collection actions separate', () => {

@@ -199,7 +199,7 @@
               type="button"
               [disabled]="inCart()"
               [class.inCart]="inCart()"
-              (click)="addToCart(listing.id)"
+              (click)="addToCart(listing.id, $event)"
             >
               {{ inCart() ? 'In cart' : 'Add to cart' }}
             </button>

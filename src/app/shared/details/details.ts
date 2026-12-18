@@ -256,7 +256,11 @@ export class Details {
     });
   }
 
-  protected addToCart(id: string): void {
+  protected addToCart(id: string, event: MouseEvent): void {
+    if (!this.api.account()) {
+      this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement });
+      return;
+    }
     this.cartError.set(
       this.canBuy() && this.saved.add('cart', id, this.listing())
         ? ''

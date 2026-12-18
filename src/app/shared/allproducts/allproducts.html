@@ -304,6 +304,7 @@
                 type="button"
                 [attr.aria-label]="cartLabel + ': ' + listing.title"
                 [attr.aria-pressed]="inCart"
+                [disabled]="!canAddToCart"
                 [attr.aria-disabled]="!canAddToCart"
                 (click)="toggleSaved('cart', listing, $event)"
               >

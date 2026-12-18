@@ -66,7 +66,7 @@
   <div class="empty">
     <p>{{ cart ? 'Your cart is empty' : 'Your favorites are empty' }}</p>
     @if (collection()) {
-      <button type="button" (click)="dismissed.emit()">Continue Shopping</button>
+      <button type="button" (click)="continueShopping()">Continue Shopping</button>
     }
   </div>
 }

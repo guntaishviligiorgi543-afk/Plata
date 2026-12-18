@@ -41,6 +41,7 @@ describe('Header', () => {
   });
 
   it('replays the matching icon border only when an item is added', async () => {
+    account.set({ user: { id: 'buyer' } });
     const saved = TestBed.inject(SavedListings);
     saved.clear('cart');
     saved.clear('favorites');

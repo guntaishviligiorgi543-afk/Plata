@@ -17,6 +17,7 @@ import { ListingImage } from '../listing-image';
 import { loadSearchListings } from '../listing-search';
 import { ListingTypeBadge, listingTypeLabels } from '../listing-type-badge';
 import { MarketplaceClient } from '../marketplace-client';
+import { RegistrationEntry } from '../profile/registration-entry';
 import { Collection, SavedListings } from '../saved-listings';
 
 const labels = { laptops: 'Computers', phones: 'Mobile Phones' } as const;
@@ -103,6 +104,7 @@ export class Allproducts {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly marketplace = inject(MarketplaceClient);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly clock = signal(Date.now());
   protected readonly saved = inject(SavedListings);
@@ -110,6 +112,7 @@ export class Allproducts {
   protected readonly favoriteIds = computed(
     () => new Set(this.saved.favorites().map(({ id }) => id)),
   );
+  private readonly registration = inject(RegistrationEntry);
   protected readonly filtersOpen = signal(false);
   protected readonly confirmationId = signal<string | null>(null);
   private confirmationTimer?: ReturnType<typeof setTimeout>;
@@ -300,6 +303,10 @@ export class Allproducts {
     event: MouseEvent,
   ): void {
     if (collection === 'cart' && !this.saved.canAddToCart(listing)) return;
+    if (!this.marketplace.account()) {
+      this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement });
+      return;
+    }
     const added = this.saved.toggle(collection, listing.id, listing);
     clearTimeout(this.confirmationTimer);
     this.confirmationId.set(added ? listing.id : null);

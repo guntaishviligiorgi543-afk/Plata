@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Allproducts } from './allproducts';
 import { listings, MarketplaceListing } from '../listings';
 import { MarketplaceClient } from '../marketplace-client';
+import { RegistrationEntry } from '../profile/registration-entry';
 import { signal } from '@angular/core';
 
 describe('Allproducts', () => {
@@ -43,7 +44,7 @@ describe('Catalog interactions', () => {
   const account = signal<{ user: { id: string } } | null>(null);
 
   beforeEach(() => {
-    account.set(null);
+    account.set({ user: { id: 'buyer' } });
     localStorage.removeItem('plata:cart');
     localStorage.removeItem('plata:favorites');
     TestBed.configureTestingModule({
@@ -193,6 +194,23 @@ describe('Catalog interactions', () => {
     sort.dispatchEvent(new Event('change', { bubbles: true }));
     await harness.fixture.whenStable();
     expect(links()[0]).toBe('/details/computer-accessories');
+  });
+
+  it('opens the sign-in form for guests from either save button', async () => {
+    account.set(null);
+    const harness = await RouterTestingHarness.create('/allproducts');
+    const buttons = await vi.waitFor(() => {
+      const actions = harness.routeNativeElement!.querySelectorAll<HTMLButtonElement>('.productCard:first-child .productActions button');
+      expect(actions).toHaveLength(2);
+      return actions;
+    });
+    const registration = TestBed.inject(RegistrationEntry);
+    for (const button of buttons) {
+      button.click();
+      expect(registration.request()).toEqual({ mode: 'signin', opener: button });
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+      registration.close();
+    }
   });
 
   it('toggles saved states without following the product Details link', async () => {

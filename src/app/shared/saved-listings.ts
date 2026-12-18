@@ -1,4 +1,5 @@
 ﻿import { computed, Injectable, signal } from '@angular/core';
+import { effect } from '@angular/core';
 import { inject } from '@angular/core';
 import { listings, MarketplaceListing } from './listings';
 import { isRemoteListing, MarketplaceClient } from './marketplace-client';
@@ -19,16 +20,27 @@ export class SavedListings {
     ),
   );
 
-  readonly cart = computed(() =>
-    this.available().filter((listing) =>
-      this.cartIds().includes(listing.id) && this.canAddToCart(listing),
-    ),
-  );
-  readonly favorites = computed(() =>
-    this.available().filter(({ id }) => this.favoriteIds().includes(id)),
-  );
+  readonly cart = computed(() => {
+    if (!this.marketplace.account()) return [];
+    return this.available().filter(
+      (listing) => this.cartIds().includes(listing.id) && this.canAddToCart(listing),
+    );
+  });
+  readonly favorites = computed(() => {
+    if (!this.marketplace.account()) return [];
+    return this.available().filter(({ id }) => this.favoriteIds().includes(id));
+  });
 
   constructor() {
+    let previousUserId: string | null = null;
+    effect(() => {
+      const userId = this.marketplace.account()?.user.id ?? null;
+      if (previousUserId && !userId) {
+        this.clear('cart');
+        this.clear('favorites');
+      }
+      previousUserId = userId;
+    });
     const ids = [...new Set([...this.cartIds(), ...this.favoriteIds()])].filter(isRemoteListing);
     if (!ids.length) return;
     void this.marketplace.ready
@@ -54,6 +66,7 @@ export class SavedListings {
   }
 
   add(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
+    if (!this.marketplace.account()) return false;
     if (listing?.id === id && !listings.some((item) => item.id === id)) {
       this.cacheListing(listing);
     }

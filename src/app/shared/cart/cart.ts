@@ -27,6 +27,11 @@ export class Cart {
   private readonly registration = inject(RegistrationEntry);
   private readonly router = inject(Router);
 
+  protected continueShopping(): void {
+    this.dismissed.emit();
+    void this.router.navigate(['/allproducts']);
+  }
+
   protected canContact(item: MarketplaceListing): boolean {
     return !!item.ownerId && item.ownerId !== this.api.account()?.user.id;
   }
