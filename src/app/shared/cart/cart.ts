@@ -1,6 +1,6 @@
 ﻿import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ListingImage } from '../listing-image';
 import { categories, MarketplaceListing } from '../listings';
 import { MarketplaceClient } from '../marketplace-client';
@@ -17,7 +17,10 @@ import { Collection, SavedListings } from '../saved-listings';
 export class Cart {
   readonly collection = input<Collection>();
   readonly dismissed = output<void>();
-  protected readonly kind = computed(() => this.collection() ?? 'cart');
+  private readonly routeCollection: Collection = inject(ActivatedRoute).snapshot.data['collection'] === 'favorites'
+    ? 'favorites'
+    : 'cart';
+  protected readonly kind = computed(() => this.collection() ?? this.routeCollection);
   protected readonly saved = inject(SavedListings);
   protected readonly items = computed(() => this.saved[this.kind()]());
   protected readonly categories = new Map(categories.map((c) => [c.id, c]));

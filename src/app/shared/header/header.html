@@ -134,20 +134,20 @@
           </svg>
         </button>
       </div>
-      <a class="iconButton" routerLink="/chat" aria-label="Chat">
-        <svg
-          width="1em"
-          height="1em"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path d="M4 4h16v12H9l-5 4z" stroke-linejoin="round" />
-          <path d="M8 9h8m-8 3h5" />
-        </svg>
-      </a>
+        <a class="iconButton" href="/chat" aria-label="Chat" (click)="openShopAuth($event, shopAuthDialog)">
+          <svg
+            width="1em"
+            height="1em"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M4 4h16v12H9l-5 4z" stroke-linejoin="round" />
+            <path d="M8 9h8m-8 3h5" />
+          </svg>
+        </a>
       <details
         #accountMenu
         class="headerAccount"
@@ -197,34 +197,39 @@
             <path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
           </svg>
         </button>
-        <div class="burgerPanel" id="header-menu" #menu popover>
-          <div class="burHeader">
+        <aside class="shoppingPanel burgerPanel" id="header-menu" #menu popover aria-label="Mobile menu">
+          <div class="shoppingPanelHeader burHeader">
             <a class="logo" routerLink="/home" (click)="menu.hidePopover()"><img src="plata-logo.svg" alt="Plata" width="1562" height="508" /></a>
             <button
               class="close iconButton"
               type="button"
               popovertarget="header-menu"
               popovertargetaction="hide"
-              aria-label="Close"
+              aria-label="Close menu"
             >
               &times;
             </button>
           </div>
-          <div class="burBody">
-            <nav class="navlinks" aria-label="Mobile navigation">
-              <a class="headerShopLink" routerLink="/allproducts" (click)="menu.hidePopover()"
-                ><span>Shop now</span></a
-              >
-              <a routerLink="/chat" (click)="menu.hidePopover()"><span>Chat</span></a>
-              @for (panel of panels; track panel.id) {
-                <button type="button" [attr.popovertarget]="'header-' + panel.id" (click)="menu.hidePopover()">
-                  {{ panel.title }}
-                </button>
+          <nav class="burBody navlinks" aria-label="Mobile navigation">
+            <a routerLink="/allproducts" (click)="menu.hidePopover()">Shop</a>
+            <a href="/chat" (click)="menu.hidePopover(); openShopAuth($event, shopAuthDialog, mobileMenuButton)">Chat</a>
+            <a routerLink="/cart" (click)="menu.hidePopover()">Cart</a>
+            <a routerLink="/favorites" (click)="menu.hidePopover()">Favorites</a>
+            <a routerLink="/profile" (click)="menu.hidePopover(); openProfile($event, mobileMenuButton)">Profile</a>
+            <a routerLink="/add-product" (click)="menu.hidePopover()">Add listing</a>
+          </nav>
+          <div class="burAccount" aria-label="Account actions" role="group">
+            @if (account()) {
+              <button type="button" [disabled]="signingOut()" (click)="signOut(menu, mobileMenuButton)">Log out</button>
+              @if (signOutError()) {
+                <p role="alert">{{ signOutError() }}</p>
               }
-              <a href="/profile" (click)="openProfile($event, mobileMenuButton); menu.hidePopover()"><span>Profile</span></a>
-            </nav>
+            } @else {
+              <button type="button" (click)="menu.hidePopover(); openAuth('signin', mobileMenuButton)">Sign in</button>
+              <button type="button" (click)="menu.hidePopover(); openAuth('signup', mobileMenuButton)">Register</button>
+            }
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   </div>
@@ -267,6 +272,26 @@
       <a class="headerEmail" href="mailto:info@plata.com">info@plata.com</a>
     </div>
   </div>
+  <dialog
+    #shopAuthDialog
+    class="shopAuthDialog"
+    aria-labelledby="shop-auth-title"
+    (click)="closeShopAuthOnBackdrop($event, shopAuthDialog)"
+    (cancel)="closeShopAuth(shopAuthDialog)"
+  >
+    <div class="shopAuthBox">
+      <h2 id="shop-auth-title">Authorization required</h2>
+      <p>To view your chat history, please sign in first.</p>
+      <div class="shopAuthActions">
+        <button type="button" class="shopAuthLogin" (click)="loginFromShopAuth(shopAuthDialog)">
+          Sign in
+        </button>
+        <button type="button" class="shopAuthCancel" (click)="cancelShopAuth(shopAuthDialog)">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </dialog>
 </header>
 
 @for (panel of panels; track panel.id) {

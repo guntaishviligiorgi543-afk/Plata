@@ -29,6 +29,7 @@ export class Header {
   protected readonly searchOpen = signal(false);
   protected readonly searchLoading = signal(false);
   protected readonly searchError = signal('');
+  private readonly shopAuthOpener = signal<HTMLElement | null>(null);
   protected readonly listingTypeLabels = listingTypeLabels;
   private readonly searchListings = signal<MarketplaceListing[] | null>(null);
   protected readonly searchResults = computed(() =>
@@ -76,6 +77,45 @@ export class Header {
     if (!search.contains(event.relatedTarget as Node | null)) this.searchOpen.set(false);
   }
 
+  protected openShopAuth(event: MouseEvent, dialog: HTMLDialogElement, opener = event.currentTarget as HTMLElement): void {
+    event.preventDefault();
+    if (this.account()) {
+      void this.router.navigate(['/chat']);
+      return;
+    }
+    this.shopAuthOpener.set(opener);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  protected closeShopAuth(dialog: HTMLDialogElement): void {
+    if (dialog.open) dialog.close();
+    this.shopAuthOpener()?.focus({ preventScroll: true });
+  }
+
+  protected async cancelShopAuth(dialog: HTMLDialogElement): Promise<void> {
+    if (!dialog.open || dialog.classList.contains('isClosing')) return;
+    const reducedMotion = dialog.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion && typeof dialog.animate === 'function') {
+      dialog.classList.add('isClosing');
+      await dialog.animate(
+        [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(36px)' }],
+        { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+      ).finished.catch(() => undefined);
+      dialog.classList.remove('isClosing');
+    }
+    this.closeShopAuth(dialog);
+  }
+
+  protected loginFromShopAuth(dialog: HTMLDialogElement): void {
+    const opener = this.shopAuthOpener();
+    this.closeShopAuth(dialog);
+    if (opener) void this.openAuth('signin', opener);
+  }
+
+  protected closeShopAuthOnBackdrop(event: MouseEvent, dialog: HTMLDialogElement): void {
+    if (event.target === dialog) void this.cancelShopAuth(dialog);
+  }
+
   private async loadSearchListings(): Promise<void> {
     this.searchLoading.set(true);
     this.searchError.set('');
@@ -95,15 +135,19 @@ export class Header {
     if (!this.account()) this.registration.open({ mode, opener });
   }
 
-  protected async signOut(menu: HTMLDetailsElement, opener: HTMLElement): Promise<void> {
+  protected async signOut(menu: HTMLElement, opener: HTMLElement): Promise<void> {
     if (this.signingOut()) return;
     this.signingOut.set(true);
     this.signOutError.set('');
     try {
       await this.api.signOut();
-      if (menu.open) {
-        opener.focus();
-        menu.open = false;
+      if (menu instanceof HTMLDetailsElement) {
+        if (menu.open) {
+          opener.focus();
+          menu.open = false;
+        }
+      } else {
+        menu.hidePopover();
       }
       await this.router.navigate(['/home']);
     } catch {

@@ -98,6 +98,7 @@
               <button
                 class="slideDot"
                 type="button"
+                [style.--slide-thumbnail]="'url(' + slide.image + ')'"
                 [attr.aria-label]="slide.title"
                 [attr.aria-current]="index === activeSlide() ? 'true' : null"
                 (click)="selectSlide(index)"

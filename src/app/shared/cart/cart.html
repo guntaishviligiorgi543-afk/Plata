@@ -1,6 +1,6 @@
 ﻿@let cart = kind() === 'cart';
 @if (!collection()) {
-  <h1>Cart</h1>
+  <h1>{{ cart ? 'Cart' : 'Favorites' }}</h1>
 }
 @if (items().length) {
   <ul>

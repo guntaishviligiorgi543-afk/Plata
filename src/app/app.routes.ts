@@ -19,6 +19,7 @@ export const routes: Routes = [
   { path: 'allproducts', component: Allproducts },
   { path: 'analytics', component: Analytics },
   { path: 'cart', component: Cart },
+  { path: 'favorites', component: Cart, data: { collection: 'favorites' } },
   { path: 'chat', loadComponent: () => import('./shared/chat/chat').then(({ Chat }) => Chat) },
   { path: 'checkout', component: Checkout },
   { path: 'contact', component: Contact },

@@ -78,8 +78,12 @@
 }
 
 @media (max-width: 520px) {
+  .headerLower {
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  }
+
   .headerOffers summary {
-    white-space: normal;
+    font-size: clamp(0.72rem, 2.9vw, 0.875rem);
   }
 
   .headerContactInfo {

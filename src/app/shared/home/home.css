@@ -205,8 +205,30 @@
 }
 
 @media (max-width: 760px) {
-  .homeSlider {
-    --arrow-inset: 5px;
+  .slideArrow {
+    display: none;
+  }
+
+  .slideDots {
+    gap: 6px;
+  }
+
+  .slideDot {
+    width: 48px;
+  }
+
+  .slideDot::before,
+  .slideDot:is(:hover, [aria-current='true'])::before {
+    box-sizing: border-box;
+    width: 44px;
+    height: 32px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background: var(--slide-thumbnail) center / cover no-repeat;
+  }
+
+  .slideDot[aria-current='true']::before {
+    border-color: white;
   }
 }
 
