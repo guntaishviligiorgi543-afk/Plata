@@ -27,8 +27,12 @@ export class Cart {
   private readonly registration = inject(RegistrationEntry);
   private readonly router = inject(Router);
 
+  protected canContact(item: MarketplaceListing): boolean {
+    return !!item.ownerId && item.ownerId !== this.api.account()?.user.id;
+  }
+
   protected async contact(item: MarketplaceListing, opener: HTMLElement) {
-    if (!item.ownerId || this.contacting()) return;
+    if (!item.ownerId || !this.canContact(item) || this.contacting()) return;
     this.contacting.set(item.id);
     this.failed.set('');
     try {
@@ -38,6 +42,7 @@ export class Cart {
         this.registration.open({ mode: 'signin', opener });
         return;
       }
+      if (user === item.ownerId) return;
       const conversation = await this.api.conversation(item.id, user, item.ownerId);
       await this.router.navigate(['/chat'], { queryParams: { conversation } });
     } catch {

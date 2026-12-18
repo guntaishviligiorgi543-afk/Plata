@@ -63,8 +63,21 @@
   color: var(--market-accent);
 }
 
+.actionFace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  pointer-events: none;
+}
+
 .productActions button:disabled {
   display: none;
+}
+
+.productActions button[aria-disabled='true'] {
+  color: var(--market-muted);
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -137,7 +150,7 @@
   }
 }
 
-@media (min-width: 1021px) and (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) {
   .productCard.isSaved:not(.showConfirmation):is(:hover, :has(:focus-visible)) .productLink {
     filter: none;
   }
@@ -212,7 +225,7 @@
     transform: scale(1.45);
   }
 
-  .productActions button:is(:hover, :focus-visible) {
+  .productActions button:not(:has(.actionFace)):is(:hover, :focus-visible) {
     z-index: 1;
     left: 50%;
     gap: 12px;
@@ -245,11 +258,33 @@
 
   .productActions:has(button:is(:hover, :focus-visible)) button:not(:hover, :focus-visible) {
     opacity: 0;
-    pointer-events: none;
+  }
+
+  .productActions button:first-child {
+    --action-center-offset: 24px;
+  }
+
+  .productActions button:last-child {
+    --action-center-offset: -24px;
+  }
+
+  .productActions button:disabled + button {
+    --action-center-offset: 0px;
+  }
+
+  .actionFace {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  .productActions button:is(:hover, :focus-visible) .actionFace {
+    left: calc(50% + var(--action-center-offset));
+    gap: 12px;
   }
 }
 
-@media (min-width: 1021px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .productCard {
     --action-easing: cubic-bezier(0.2, 0.7, 0.25, 1);
   }
@@ -275,6 +310,10 @@
       color 220ms ease,
       filter 220ms ease,
       transform 300ms var(--action-easing);
+  }
+
+  .actionFace {
+    transition: left 300ms var(--action-easing), gap 300ms var(--action-easing);
   }
 
   .actionLabel {

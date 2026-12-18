@@ -110,9 +110,9 @@ describe('Catalog interactions', () => {
     expect(TestBed.inject(Router).url).toBe('/allproducts');
   });
 
-  it('shows nine products per page and preserves the search while paging', async () => {
+  it('appends batches of twelve, shows the final partial batch and collapses to twelve', async () => {
     saleCatalog.mockResolvedValueOnce(
-      Array.from({ length: 11 }, (_, index) => ({
+      Array.from({ length: 27 }, (_, index) => ({
         ...listings[0],
         id: 'phone-' + index,
         title: 'Test phone ' + index,
@@ -122,27 +122,38 @@ describe('Catalog interactions', () => {
     const harness = await RouterTestingHarness.create('/allproducts?q=Test');
     const root = harness.routeNativeElement!;
     const cards = () => root.querySelectorAll('.productCard');
-    const pagination = () => root.querySelector('.catalogPagination');
-    await vi.waitFor(() => expect(cards()).toHaveLength(9));
-    expect(root.querySelector('.resultCount')?.textContent).toContain('11 products');
+    const more = () => root.querySelector<HTMLButtonElement>('.catalogMore button')!;
+    await vi.waitFor(() => expect(cards()).toHaveLength(12));
+    expect(root.querySelector('.resultCount')?.textContent).toContain('27 products');
 
-    pagination()!.querySelector<HTMLAnchorElement>('a')!.click();
+    more().click();
     await harness.fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/allproducts?q=Test&page=2');
-    expect(cards()).toHaveLength(2);
-    expect(cards()[0].textContent).toContain('Test phone 9');
-    expect(pagination()?.textContent).toContain('Page 2 of 2');
+    expect(cards()).toHaveLength(24);
+    expect(more().textContent).toContain('See more');
 
+    more().click();
+    await harness.fixture.whenStable();
+    expect(cards()).toHaveLength(27);
+    expect(more().textContent).toContain('See less');
+    expect(TestBed.inject(Router).url).toBe('/allproducts?q=Test');
+
+    more().click();
+    await harness.fixture.whenStable();
+    expect(cards()).toHaveLength(12);
+    expect(more().textContent).toContain('See more');
+
+    more().click();
+    await harness.fixture.whenStable();
     const sort = root.querySelector<HTMLSelectElement>('[name=sort]')!;
     sort.value = 'price-desc';
     sort.dispatchEvent(new Event('change', { bubbles: true }));
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/allproducts?q=Test&sort=price-desc');
-    expect(cards()).toHaveLength(9);
-    expect(cards()[0].textContent).toContain('Test phone 10');
+    expect(cards()).toHaveLength(12);
+    expect(cards()[0].textContent).toContain('Test phone 26');
   });
 
-  it('keeps the last valid price results and clears all filters and sorting', async () => {
+  it('filters by the slider maximum and resets the price and sorting', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(
       '/allproducts?category=phones&minPrice=1000&sort=price-desc',
@@ -151,7 +162,7 @@ describe('Catalog interactions', () => {
     const root = harness.routeNativeElement!;
     const links = () =>
       Array.from(root.querySelectorAll('a.productLink'), (link) => link.getAttribute('href'));
-    const max = root.querySelector<HTMLInputElement>('[name=maxPrice]')!;
+    const max = root.querySelector<HTMLInputElement>('#catalog-max-price')!;
     const enterMax = async (value: string) => {
       max.value = value;
       max.dispatchEvent(new Event('input', { bubbles: true }));
@@ -164,16 +175,16 @@ describe('Catalog interactions', () => {
     await vi.waitFor(() => expect(links()).toEqual(['/details/iphone-13']));
 
     await enterMax('900');
-    expect(root.querySelector('#catalog-max-error')).not.toBeNull();
-    expect(links()).toEqual(['/details/iphone-13']);
-
-    await enterMax('1025');
+    expect(root.querySelector('.priceValue')?.textContent).toContain('900 GEL');
     expect(root.querySelector('.emptyCatalog h2')?.textContent).toBe('No listings found');
+
+    await enterMax('1100');
+    expect(links()).toEqual(['/details/iphone-13']);
 
     root.querySelector<HTMLButtonElement>('#catalog-filters button[type=button]')!.click();
     await harness.fixture.whenStable();
     expect(root.querySelector('h1')?.textContent).toBe('All Products');
-    expect(max.value).toBe('');
+    expect(max.value).toBe(max.max);
     expect(root.querySelector<HTMLSelectElement>('[name=sort]')?.value).toBe('latest');
     expect(links()).toHaveLength(4);
 
@@ -207,7 +218,7 @@ describe('Catalog interactions', () => {
     expect(card.querySelector('img')?.getAttribute('src')).toBe('/phone.webp');
     expect(card.querySelector('app-listing-type-badge')?.textContent?.trim()).toBe('Sale & trade');
     expect(card.querySelector('.productDetails')?.textContent).not.toContain('Sale & trade');
-    expect(cart.disabled).toBe(false);
+    expect(cart.getAttribute('aria-disabled')).toBe('false');
     cart.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     await harness.fixture.whenStable();
     expect(card.classList.contains('showConfirmation')).toBe(true);
@@ -244,7 +255,11 @@ describe('Catalog interactions', () => {
 
     account.set({ user: { id: 'seller' } });
     await harness.fixture.whenStable();
-    expect(cart.disabled).toBe(true);
+    expect(cart.getAttribute('aria-disabled')).toBe('false');
+    expect(cart.textContent).toContain('Add to cart');
+    cart.click();
+    await harness.fixture.whenStable();
+    expect(cart.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('adds every eligible catalog card, including listings outside the local fixtures', async () => {
@@ -252,18 +267,19 @@ describe('Catalog interactions', () => {
       ...listings,
       { ...listings[0], id: 'new-phone', title: 'New phone' },
     ]);
+    tradeListings.mockResolvedValueOnce([{ ...listings[0], id: 'trade-phone', type: 'Trade' }]);
     const harness = await RouterTestingHarness.create('/allproducts');
     const root = harness.routeNativeElement!;
-    await vi.waitFor(() => expect(root.querySelectorAll('.productCard')).toHaveLength(5));
+    await vi.waitFor(() => expect(root.querySelectorAll('.productCard')).toHaveLength(6));
     for (const card of Array.from(root.querySelectorAll('.productCard'))) {
       const button = card.querySelector<HTMLButtonElement>('.productActions button')!;
-      expect(button.disabled).toBe(false);
+      expect(button.getAttribute('aria-disabled')).toBe('false');
       button.click();
       await harness.fixture.whenStable();
       expect(button.getAttribute('aria-pressed')).toBe('true');
       expect(card.classList.contains('showConfirmation')).toBe(true);
     }
-    expect(JSON.parse(localStorage.getItem('plata:cart')!)).toHaveLength(5);
+    expect(JSON.parse(localStorage.getItem('plata:cart')!)).toHaveLength(6);
   });
 
   it('updates brands with the category and removes only the requested active chip', async () => {

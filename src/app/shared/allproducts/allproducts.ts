@@ -37,7 +37,7 @@ const sortOptions = [
   { value: 'price-asc', label: 'Price: low to high' },
   { value: 'price-desc', label: 'Price: high to low' },
 ];
-const pageSize = 9;
+const batchSize = 12;
 const listingTypes = ['All', 'Sale', 'Trade', 'Both'] as const;
 
 const emptyFilters = {
@@ -167,21 +167,16 @@ export class Allproducts {
     const label = listingTypeLabels[type];
     return category ? `${category} · ${label}` : label;
   });
-  protected readonly priceErrors = computed(() => {
-    const { minPrice, maxPrice } = this.draft();
-    const min = readPrice(minPrice);
-    const max = readPrice(maxPrice);
-    const invalid = 'Enter a non-negative price in GEL.';
-    return {
-      min: minPrice.trim() && min === null ? invalid : '',
-      max:
-        maxPrice.trim() && max === null
-          ? invalid
-          : min !== null && max !== null && min > max
-            ? 'Max price must be at least the min price.'
-            : '',
-    };
-  });
+  protected readonly priceCeiling = computed(() =>
+    this.source().reduce(
+      (ceiling, listing) =>
+        listing.type === 'Trade' ? ceiling : Math.max(ceiling, Math.ceil(listing.price)),
+      Math.max(1, Math.ceil(readPrice(this.applied().maxPrice) ?? 0)),
+    ),
+  );
+  protected readonly priceValue = computed(
+    () => readPrice(this.draft().maxPrice) ?? this.priceCeiling(),
+  );
 
   protected readonly chips = computed(() => {
     const f = this.applied();
@@ -235,16 +230,21 @@ export class Allproducts {
     return results;
   });
 
-  protected readonly pageCount = computed(() => Math.ceil(this.results().length / pageSize));
-  protected readonly page = computed(() => {
-    const requested = Number(this.params().get('page'));
-    if (!Number.isSafeInteger(requested) || requested < 1) return 1;
-    return Math.min(requested, Math.max(1, this.pageCount()));
+  protected readonly visibleLimit = linkedSignal({
+    source: this.params,
+    computation: () => batchSize,
   });
-  protected readonly pageResults = computed(() => {
-    const start = (this.page() - 1) * pageSize;
-    return this.results().slice(start, start + pageSize);
-  });
+  protected readonly visibleResults = computed(() => this.results().slice(0, this.visibleLimit()));
+  protected readonly hasMoreResults = computed(() => this.visibleLimit() < this.results().length);
+  protected readonly hasExtraResults = computed(() => this.results().length > batchSize);
+
+  protected toggleVisibleResults(): void {
+    this.visibleLimit.set(
+      this.hasMoreResults()
+        ? Math.min(this.visibleLimit() + batchSize, this.results().length)
+        : batchSize,
+    );
+  }
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -294,11 +294,19 @@ export class Allproducts {
     return activeTradeDeadline(listing) > Math.max(this.clock(), Date.now());
   }
 
-  protected toggleSaved(collection: Collection, listing: MarketplaceListing): void {
+  protected toggleSaved(
+    collection: Collection,
+    listing: MarketplaceListing,
+    event: MouseEvent,
+  ): void {
+    if (collection === 'cart' && !this.saved.canAddToCart(listing)) return;
     const added = this.saved.toggle(collection, listing.id, listing);
     clearTimeout(this.confirmationTimer);
     this.confirmationId.set(added ? listing.id : null);
-    if (added) {
+    const desktopHover = this.document.defaultView?.matchMedia?.(
+      '(hover: hover) and (pointer: fine)',
+    ).matches;
+    if (added && !(event.detail > 0 && desktopHover)) {
       this.confirmationTimer = setTimeout(() => this.confirmationId.set(null), 900);
     }
   }
@@ -337,9 +345,15 @@ export class Allproducts {
     }
   }
 
+  protected setPriceLimit(price: number): void {
+    this.draft.update((draft) => ({
+      ...draft,
+      minPrice: '',
+      maxPrice: price >= this.priceCeiling() ? '' : String(price),
+    }));
+  }
+
   protected async applyFilters(button?: HTMLButtonElement): Promise<void> {
-    const error = this.priceErrors();
-    if (error.min || error.max) return;
     const f = this.draft();
     await this.navigate({
       ...f,

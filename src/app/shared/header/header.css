@@ -59,6 +59,58 @@ a.iconButton {
   font-size: 1.15rem;
 }
 
+.header .iconButton {
+  color: var(--market-accent);
+}
+
+.savedCollectionButton {
+  position: relative;
+}
+
+.savedCollectionCount {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 3px;
+  inset-inline-end: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.savedBorderPulse {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--market-accent);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .savedBorderPulse {
+    animation: saved-border-pulse 1.2s ease-out infinite;
+  }
+}
+
+@keyframes saved-border-pulse {
+  0% {
+    opacity: 0;
+    box-shadow: 0 0 0 0 rgb(87 54 156 / 38%);
+  }
+
+  25% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgb(87 54 156 / 38%);
+  }
+
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 8px rgb(87 54 156 / 0%);
+  }
+}
+
 .auth > div,
 .routerlinks a,
 .navlinks a {
@@ -175,10 +227,6 @@ summary.iconButton:hover {
 }
 
 @media (hover: hover) {
-  .header .iconButton:hover {
-    color: #35145c;
-  }
-
   .header .iconButton:hover svg {
     transform: scale(1.22);
   }

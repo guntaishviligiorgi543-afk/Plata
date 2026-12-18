@@ -21,12 +21,14 @@
   width: min(100%, 33rem);
   padding: clamp(16px, 3vw, 38px);
   border-radius: var(--content-radius);
-  background: rgb(255 255 255 / 92%);
-  color: var(--market-ink);
+  background:
+    radial-gradient(ellipse at top left, rgb(255 255 255 / 17%), transparent 70%),
+    linear-gradient(145deg, rgb(38 32 57 / 28%), rgb(20 18 38 / 39%));
+  color: white;
   text-align: center;
   box-shadow:
     inset 0 6px 18px rgb(255 255 255 / 8%),
-    0 14px 34px rgb(8 6 23 / 12%);
+    0 14px 34px rgb(8 6 23 / 24%);
   -webkit-backdrop-filter: blur(32px) saturate(140%);
   backdrop-filter: blur(32px) saturate(140%);
 }
@@ -93,7 +95,7 @@
 .slideContent p {
   max-width: 35ch;
   margin: 12px auto 20px;
-  color: var(--market-muted);
+  color: #f5f1ff;
   line-height: 1.5;
 }
 

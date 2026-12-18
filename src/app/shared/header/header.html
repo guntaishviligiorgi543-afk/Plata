@@ -87,7 +87,12 @@
     <div class="headerRight">
       <a class="headerShopLink" routerLink="/allproducts">Shop now</a>
       <div class="cart">
-        <button class="iconButton" type="button" popovertarget="header-cart" aria-label="Cart">
+        @let cartCount = saved.cart().length;
+        <button class="iconButton savedCollectionButton" type="button" popovertarget="header-cart" [attr.aria-label]="cartCount ? 'Cart, ' + cartCount + ' items' : 'Cart'">
+          @if (cartCount) { <span class="savedCollectionCount" aria-hidden="true">{{ cartCount }}</span> }
+          @for (addition of [savedAdditions().cart]; track addition) {
+            @if (addition) { <span class="savedBorderPulse" aria-hidden="true"></span> }
+          }
           <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
             <path d="M0 0h24v24H0z" fill="none" />
             <g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2">
@@ -100,12 +105,17 @@
         </button>
       </div>
       <div class="favorites">
+        @let favoritesCount = saved.favorites().length;
         <button
-          class="iconButton"
+          class="iconButton savedCollectionButton"
           type="button"
           popovertarget="header-favorites"
-          aria-label="Favorites"
+          [attr.aria-label]="favoritesCount ? 'Favorites, ' + favoritesCount + ' items' : 'Favorites'"
         >
+          @if (favoritesCount) { <span class="savedCollectionCount" aria-hidden="true">{{ favoritesCount }}</span> }
+          @for (addition of [savedAdditions().favorites]; track addition) {
+            @if (addition) { <span class="savedBorderPulse" aria-hidden="true"></span> }
+          }
           <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24">
             <path d="M0 0h24v24H0z" fill="none" />
             <g fill="none">

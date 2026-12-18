@@ -34,8 +34,8 @@
               class="primary"
               type="button"
               (click)="contact(item, opener)"
-              [disabled]="!item.ownerId || !!contacting()"
-              [title]="item.ownerId ? 'Contact seller' : 'Seller unavailable'"
+              [disabled]="!canContact(item) || !!contacting()"
+              [title]="canContact(item) ? 'Contact seller' : 'Seller unavailable'"
             >
               {{ contacting() === item.id ? 'Opening…' : 'Contact' }}
             </button>

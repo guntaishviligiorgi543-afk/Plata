@@ -8,6 +8,7 @@ import { listingTypeLabels } from '../listing-type-badge';
 import { Cart } from '../cart/cart';
 import { type AuthMode, RegistrationEntry } from '../profile/registration-entry';
 import { MarketplaceClient } from '../marketplace-client';
+import { SavedListings } from '../saved-listings';
 
 @Component({
   imports: [Cart, DecimalPipe, ListingImage, RouterLink],
@@ -19,6 +20,8 @@ export class Header {
   private readonly router = inject(Router);
   private readonly registration = inject(RegistrationEntry);
   private readonly api = inject(MarketplaceClient);
+  protected readonly saved = inject(SavedListings);
+  protected readonly savedAdditions = this.saved.additions;
   protected readonly account = this.api.account;
   protected readonly signingOut = signal(false);
   protected readonly signOutError = signal('');

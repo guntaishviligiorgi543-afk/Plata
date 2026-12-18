@@ -22,134 +22,121 @@
         id="catalog-filters"
         (ngSubmit)="applyFilters(filtersOpen() ? filterToggle : undefined)"
       >
-        <div class="filterGroup">
-          <label for="catalog-category">Category</label>
-          <select
-            id="catalog-category"
-            name="category"
-            [ngModel]="draft().category"
-            (ngModelChange)="editFilter('category', $event)"
-          >
-            <option value="">All categories</option>
-            @for (option of categories; track option.id) {
-              <option [value]="option.id">{{ option.title }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="filterGroup">
-          <label for="catalog-brand">Brand</label>
-          <select
-            id="catalog-brand"
-            name="brand"
-            [ngModel]="draft().brand"
-            (ngModelChange)="editFilter('brand', $event)"
-          >
-            <option value="">All brands</option>
-            @for (brand of brandOptions(); track brand) {
-              <option [value]="brand">{{ brand }}</option>
-            }
-          </select>
-        </div>
-
-        <fieldset class="priceFields">
-          <legend>Price range (GEL)</legend>
-          <div class="priceField">
-            <label for="catalog-min-price">Min price</label>
-            <input
-              id="catalog-min-price"
-              name="minPrice"
-              type="text"
-              inputmode="decimal"
-              [ngModel]="draft().minPrice"
-              (ngModelChange)="editFilter('minPrice', $event, false)"
-              (change)="commitDesktop()"
-              [attr.aria-invalid]="!!priceErrors().min"
-              [attr.aria-describedby]="priceErrors().min ? 'catalog-min-error' : null"
-            />
-            @if (priceErrors().min) {
-              <p class="filterError" id="catalog-min-error">{{ priceErrors().min }}</p>
-            }
+        <div class="filterFields">
+          <div class="filterGroup">
+            <label for="catalog-category">Category</label>
+            <select
+              id="catalog-category"
+              name="category"
+              [ngModel]="draft().category"
+              (ngModelChange)="editFilter('category', $event)"
+            >
+              <option value="">All categories</option>
+              @for (option of categories; track option.id) {
+                <option [value]="option.id">{{ option.title }}</option>
+              }
+            </select>
           </div>
-          <div class="priceField">
-            <label for="catalog-max-price">Max price</label>
-            <input
-              id="catalog-max-price"
-              name="maxPrice"
-              type="text"
-              inputmode="decimal"
-              [ngModel]="draft().maxPrice"
-              (ngModelChange)="editFilter('maxPrice', $event, false)"
-              (change)="commitDesktop()"
-              [attr.aria-invalid]="!!priceErrors().max"
-              [attr.aria-describedby]="priceErrors().max ? 'catalog-max-error' : null"
-            />
-            @if (priceErrors().max) {
-              <p class="filterError" id="catalog-max-error">{{ priceErrors().max }}</p>
-            }
+
+          <div class="filterGroup">
+            <label for="catalog-brand">Brand</label>
+            <select
+              id="catalog-brand"
+              name="brand"
+              [ngModel]="draft().brand"
+              (ngModelChange)="editFilter('brand', $event)"
+            >
+              <option value="">All brands</option>
+              @for (brand of brandOptions(); track brand) {
+                <option [value]="brand">{{ brand }}</option>
+              }
+            </select>
           </div>
-        </fieldset>
 
-        <div class="filterGroup">
-          <label for="catalog-cosmetic">Cosmetic condition</label>
-          <select
-            id="catalog-cosmetic"
-            name="cosmetic"
-            [ngModel]="draft().cosmetic"
-            (ngModelChange)="editFilter('cosmetic', $event)"
-          >
-            <option value="">Any cosmetic condition</option>
-            @for (condition of cosmeticOptions; track condition) {
-              <option [value]="condition">{{ condition }}</option>
-            }
-          </select>
+          <fieldset class="priceFields">
+            <legend>Price range (GEL)</legend>
+            <div class="priceSlider" [style.--price-progress]="priceValue() / priceCeiling()">
+              <output for="catalog-max-price" class="priceValue"
+                >{{ priceValue() | number: '1.0-2' }} GEL</output
+              >
+              <input
+                #priceSlider
+                id="catalog-max-price"
+                type="range"
+                min="0"
+                [max]="priceCeiling()"
+                step="0.01"
+                [value]="priceValue()"
+                aria-label="Max price"
+                [attr.aria-valuetext]="(priceValue() | number: '1.0-2') + ' GEL'"
+                (input)="setPriceLimit(priceSlider.valueAsNumber)"
+                (change)="commitDesktop()"
+              />
+            </div>
+          </fieldset>
+
+          <div class="filterGroup">
+            <label for="catalog-cosmetic">Cosmetic condition</label>
+            <select
+              id="catalog-cosmetic"
+              name="cosmetic"
+              [ngModel]="draft().cosmetic"
+              (ngModelChange)="editFilter('cosmetic', $event)"
+            >
+              <option value="">Any cosmetic condition</option>
+              @for (condition of cosmeticOptions; track condition) {
+                <option [value]="condition">{{ condition }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filterGroup">
+            <label for="catalog-functional">Functional condition</label>
+            <select
+              id="catalog-functional"
+              name="functional"
+              [ngModel]="draft().functional"
+              (ngModelChange)="editFilter('functional', $event)"
+            >
+              <option value="">Any functional condition</option>
+              @for (condition of functionalOptions; track condition) {
+                <option [value]="condition">{{ condition }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="filterGroup">
+            <label for="catalog-city">City</label>
+            <select
+              id="catalog-city"
+              name="city"
+              [ngModel]="draft().city"
+              (ngModelChange)="editFilter('city', $event)"
+            >
+              <option value="">All cities</option>
+              @for (city of cityOptions(); track city) {
+                <option [value]="city">{{ city }}</option>
+              }
+            </select>
+          </div>
         </div>
+        <div class="filterFooter">
+          <label class="tradeFilter">
+            <input
+              type="checkbox"
+              role="switch"
+              name="trade"
+              [ngModel]="draft().trade === '1'"
+              (ngModelChange)="editFilter('trade', $event ? '1' : '')"
+            />
+            Also open to trade
+          </label>
 
-        <div class="filterGroup">
-          <label for="catalog-functional">Functional condition</label>
-          <select
-            id="catalog-functional"
-            name="functional"
-            [ngModel]="draft().functional"
-            (ngModelChange)="editFilter('functional', $event)"
-          >
-            <option value="">Any functional condition</option>
-            @for (condition of functionalOptions; track condition) {
-              <option [value]="condition">{{ condition }}</option>
-            }
-          </select>
+          <button class="clearFilters applyFilters" type="submit">Apply filters</button>
+          <button class="clearFilters" type="button" (click)="clearFilters(filterToggle)">
+            Clear filters
+          </button>
         </div>
-
-        <div class="filterGroup">
-          <label for="catalog-city">City</label>
-          <select
-            id="catalog-city"
-            name="city"
-            [ngModel]="draft().city"
-            (ngModelChange)="editFilter('city', $event)"
-          >
-            <option value="">All cities</option>
-            @for (city of cityOptions(); track city) {
-              <option [value]="city">{{ city }}</option>
-            }
-          </select>
-        </div>
-
-        <label class="tradeFilter">
-          <input
-            type="checkbox"
-            role="switch"
-            name="trade"
-            [ngModel]="draft().trade === '1'"
-            (ngModelChange)="editFilter('trade', $event ? '1' : '')"
-          />
-          Also open to trade
-        </label>
-
-        <button class="clearFilters applyFilters" type="submit">Apply filters</button>
-        <button class="clearFilters" type="button" (click)="clearFilters(filterToggle)">
-          Clear filters
-        </button>
       </form>
     </aside>
   </div>
@@ -214,10 +201,12 @@
         <p role="status">{{ catalogStatus() }}</p>
       }
       <ul class="productGrid">
-        @for (listing of pageResults(); track listing.id) {
+        @for (listing of visibleResults(); track listing.id) {
           @let inCart = cartIds().has(listing.id);
           @let isFavorite = favoriteIds().has(listing.id);
           @let forSale = listing.type !== 'Trade';
+          @let canAddToCart = saved.canAddToCart(listing);
+          @let cartLabel = inCart ? 'Remove from cart' : 'Add to cart';
           @let forTrade = canOfferTrade(listing);
           <li
             #card
@@ -247,7 +236,12 @@
               </div>
             </a>
             @if (forSale || forTrade) {
-              @let action = forSale && forTrade ? 'Make an offer to the owner' : forSale ? 'Buy' : 'Offer trade';
+              @let action =
+                forSale && forTrade
+                  ? 'Make an offer to the owner'
+                  : forSale
+                    ? 'Buy'
+                    : 'Offer trade';
               <a
                 class="catalogListingAction"
                 [routerLink]="['/details', listing.id]"
@@ -308,61 +302,47 @@
             <div class="productActions">
               <button
                 type="button"
-                [attr.aria-label]="(inCart ? 'Remove from cart: ' : 'Add to cart: ') + listing.title"
+                [attr.aria-label]="cartLabel + ': ' + listing.title"
                 [attr.aria-pressed]="inCart"
-                [disabled]="!saved.canAddToCart(listing)"
-                (click)="toggleSaved('cart', listing)"
+                [attr.aria-disabled]="!canAddToCart"
+                (click)="toggleSaved('cart', listing, $event)"
               >
-                <ng-container
-                  [ngTemplateOutlet]="cartIcon"
-                  [ngTemplateOutletContext]="{ filled: inCart }"
-                />
-                <span class="actionLabel" aria-hidden="true">
-                  {{ inCart ? 'Remove from cart' : 'Add to cart' }}
+                <span class="actionFace">
+                  <ng-container
+                    [ngTemplateOutlet]="cartIcon"
+                    [ngTemplateOutletContext]="{ filled: inCart }"
+                  />
+                  <span class="actionLabel" aria-hidden="true">
+                    {{ cartLabel }}
+                  </span>
                 </span>
               </button>
               <button
                 type="button"
                 [attr.aria-label]="'Favorite ' + listing.title"
                 [attr.aria-pressed]="isFavorite"
-                (click)="toggleSaved('favorites', listing)"
+                (click)="toggleSaved('favorites', listing, $event)"
               >
-                <ng-container
-                  [ngTemplateOutlet]="favoriteIcon"
-                  [ngTemplateOutletContext]="{ filled: isFavorite }"
-                />
-                <span class="actionLabel favoriteLabel" aria-hidden="true">
-                  {{ isFavorite ? 'Remove from fav' : 'Add to favorites' }}
+                <span class="actionFace">
+                  <ng-container
+                    [ngTemplateOutlet]="favoriteIcon"
+                    [ngTemplateOutletContext]="{ filled: isFavorite }"
+                  />
+                  <span class="actionLabel favoriteLabel" aria-hidden="true">
+                    {{ isFavorite ? 'Remove from fav' : 'Add to favorites' }}
+                  </span>
                 </span>
               </button>
             </div>
           </li>
         }
       </ul>
-      @if (pageCount() > 1) {
-        <nav class="catalogPagination" aria-label="Product pages">
-          @if (page() > 1) {
-            <a
-              class="clearFilters"
-              routerLink="."
-              [queryParams]="{ page: page() === 2 ? null : page() - 1 }"
-              queryParamsHandling="merge"
-            >
-              Previous
-            </a>
-          }
-          <span aria-live="polite">Page {{ page() }} of {{ pageCount() }}</span>
-          @if (page() < pageCount()) {
-            <a
-              class="clearFilters"
-              routerLink="."
-              [queryParams]="{ page: page() + 1 }"
-              queryParamsHandling="merge"
-            >
-              Next
-            </a>
-          }
-        </nav>
+      @if (hasExtraResults()) {
+        <div class="catalogMore">
+          <button class="clearFilters" type="button" (click)="toggleVisibleResults()">
+            {{ hasMoreResults() ? 'See more' : 'See less' }}
+          </button>
+        </div>
       }
     } @else if (catalogStatus()) {
       <p role="status">{{ catalogStatus() }}</p>
@@ -388,7 +368,11 @@
     <path
       d="M5 7h13.79a2 2 0 0 1 1.99 2.199l-.6 6A2 2 0 0 1 18.19 17H8.64a2 2 0 0 1-1.962-1.608z"
     />
-    <path fill="none" stroke-linecap="round" d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2" /></svg
+    <path
+      fill="none"
+      stroke-linecap="round"
+      d="m5 7l-.81-3.243A1 1 0 0 0 3.22 3H2m6 18h2m6 0h2"
+    /></svg
 ></ng-template>
 <ng-template #favoriteIcon let-filled="filled"
   ><svg

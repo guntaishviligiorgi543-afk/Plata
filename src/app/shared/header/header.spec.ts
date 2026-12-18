@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { listings, MarketplaceListing } from '../listings';
 import { MarketplaceClient } from '../marketplace-client';
 import { RegistrationEntry } from '../profile/registration-entry';
+import { SavedListings } from '../saved-listings';
 import { Header } from './header';
 
 describe('Header', () => {
@@ -37,6 +38,40 @@ describe('Header', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('replays the matching icon border only when an item is added', async () => {
+    const saved = TestBed.inject(SavedListings);
+    saved.clear('cart');
+    saved.clear('favorites');
+    const root: HTMLElement = fixture.nativeElement;
+    const pulse = (target: string) =>
+      root.querySelector(`[popovertarget="header-${target}"] .savedBorderPulse`);
+    const id = listings[0].id;
+
+    expect(pulse('cart')).toBeNull();
+    expect(pulse('favorites')).toBeNull();
+    try {
+      expect(saved.add('cart', id)).toBe(true);
+      await fixture.whenStable();
+      const first = pulse('cart');
+      expect(first).not.toBeNull();
+      expect(pulse('favorites')).toBeNull();
+
+      saved.add('cart', id);
+      saved.remove('cart', id);
+      await fixture.whenStable();
+      expect(pulse('cart')).toBe(first);
+
+      saved.add('cart', id);
+      saved.add('favorites', id);
+      await fixture.whenStable();
+      expect(pulse('cart')).not.toBe(first);
+      expect(pulse('favorites')).not.toBeNull();
+    } finally {
+      saved.clear('cart');
+      saved.clear('favorites');
+    }
   });
 
   it('shows product and type matches in place with links to listing details', async () => {
@@ -88,7 +123,9 @@ describe('Header', () => {
 
     await search('Test');
     expect(root.querySelectorAll('.headerSearchCard')).toHaveLength(10);
-    expect(root.querySelector('.headerSearchFooter a')?.getAttribute('href')).toBe('/search?q=Test');
+    expect(root.querySelector('.headerSearchFooter a')?.getAttribute('href')).toBe(
+      '/search?q=Test',
+    );
   });
 
   it('allows the account disclosure to toggle and closes it on an outside click', () => {

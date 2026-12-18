@@ -10,9 +10,25 @@
     z-index: 2;
     box-sizing: border-box;
     height: calc(100dvh - var(--filter-top));
+    display: flex;
+    flex-direction: column;
+  }
+
+  .filterPanel form {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .filterFields {
     overflow-y: auto;
     scrollbar-width: none;
     overscroll-behavior-y: contain;
+  }
+
+  .filterFooter {
+    padding-top: 12px;
+    border-top: 1px solid var(--catalog-border);
   }
 }
 
@@ -27,7 +43,9 @@
   font-size: 1.2rem;
 }
 
-.filterPanel form {
+.filterPanel form,
+.filterFields,
+.filterFooter {
   display: grid;
   gap: 14px;
 }
@@ -76,20 +94,32 @@
   gap: 8px;
 }
 
-.priceField {
-  display: grid;
-  gap: 4px;
+.priceSlider {
+  --price-thumb-size: 16px;
+  position: relative;
+  margin-inline: 18px;
+  padding-top: 22px;
 }
 
-.filterError {
+.priceValue {
+  position: absolute;
+  top: 0;
+  left: calc(
+    var(--price-thumb-size) / 2 + (100% - var(--price-thumb-size)) * var(--price-progress)
+  );
+  translate: -50% 0;
+  color: var(--market-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.priceSlider input {
+  display: block;
+  width: 100%;
   margin: 0;
-  color: #a22845;
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
-.filterPanel input[aria-invalid='true'] {
-  border-color: #da6d90;
+  accent-color: var(--market-accent);
+  cursor: pointer;
 }
 
 .tradeFilter {

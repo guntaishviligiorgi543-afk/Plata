@@ -10,6 +10,8 @@ export class SavedListings {
   private readonly marketplace = inject(MarketplaceClient);
   private readonly cartIds = signal(this.read('cart'));
   private readonly favoriteIds = signal(this.read('favorites'));
+  private readonly additionCounts = signal({ cart: 0, favorites: 0 });
+  readonly additions = this.additionCounts.asReadonly();
   private readonly remote = signal<MarketplaceListing[]>([]);
   private readonly available = computed(() =>
     [...listings, ...this.remote()].filter(
@@ -48,10 +50,7 @@ export class SavedListings {
   }
 
   canAddToCart(listing: MarketplaceListing): boolean {
-    const own = listing.ownerId
-      ? listing.ownerId === this.marketplace.account()?.user.id
-      : listing.isOwnListing;
-    return listing.status === 'Available' && listing.readable !== false && listing.type !== 'Trade' && !own;
+    return listing.status === 'Available' && listing.readable !== false;
   }
 
   add(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
@@ -63,7 +62,10 @@ export class SavedListings {
       return false;
     }
     const ids = this.ids(collection)();
-    if (!ids.includes(id)) this.save(collection, [...ids, id]);
+    if (!ids.includes(id)) {
+      this.save(collection, [...ids, id]);
+      this.additionCounts.update((counts) => ({ ...counts, [collection]: counts[collection] + 1 }));
+    }
     return true;
   }
 
