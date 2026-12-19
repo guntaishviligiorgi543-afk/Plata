@@ -28,6 +28,7 @@ type ListingMode = 'Sell' | 'Trade' | 'Both';
 interface SelectedPhoto {
   id: number;
   objectName: string;
+  stored?: boolean;
   file: File;
   url: string;
   outputFormat: 'webp' | 'png';
@@ -170,6 +171,15 @@ export class AddProduct {
       )
       .subscribe((requestedMode) => mode.setValue(requestedMode));
     this.updateValidators();
+    this.route.queryParamMap
+      .pipe(
+        map((params) => params.get('draft')),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((id) => {
+        if (id !== null || this.publication || this.resuming()) void this.resume(id);
+      });
     destroyRef.onDestroy(() => {
       for (const photo of this.photos()) URL.revokeObjectURL(photo.url);
     });
@@ -209,7 +219,9 @@ export class AddProduct {
       } else {
         photos.push({
           id: this.nextPhotoId++,
-          objectName: crypto.randomUUID() + (file.type === "image/png" ? ".png" : file.type === "image/webp" ? ".webp" : ".jpg"),
+          objectName:
+            crypto.randomUUID() +
+            (file.type === 'image/png' ? '.png' : file.type === 'image/webp' ? '.webp' : '.jpg'),
           file,
           url: URL.createObjectURL(file),
           outputFormat: 'webp',
@@ -243,16 +255,60 @@ export class AddProduct {
     );
   }
 
-  protected saveDraft(): void {
-    this.status.set('Draft saving is unavailable until a marketplace account is connected.');
+  protected resuming = signal(false);
+  private async resume(id: string | null) {
+    this.resuming.set(true);
+    this.publication = undefined;
+    this.status.set('Loading draft?');
+    for (const p of this.photos()) URL.revokeObjectURL(p.url);
+    this.photos.set([]);
+    this.form.reset();
+    if (!id) {
+      this.status.set('');
+      this.resuming.set(false);
+      return;
+    }
+    try {
+      await this.api.ready;
+      const user = this.api.account()?.user.id;
+      if (!user || !isRemoteListing(id)) throw new Error();
+      const { row, photos, cosmetic, functional } = await this.api.draft(id, user);
+      if (this.query().get('draft') !== id || this.api.account()?.user.id !== user) return;
+      this.titleEdited = true;
+      this.form.patchValue({
+        mode: row.listing_type === 'sale' ? 'Sell' : row.listing_type === 'both' ? 'Both' : 'Trade',
+        category: row.category_slug ?? '',
+        brand: row.brand ?? '',
+        model: row.model ?? '',
+        title: row.title ?? '',
+        city: row.city ?? '',
+        cosmetic: cosmetic ?? '',
+        functional: functional ?? '',
+        defects: row.defect_notes ?? '',
+        description: row.description ?? '',
+        price: row.price_tetri ? String(row.price_tetri / 100) : '',
+        wanted: row.wanted_device ?? '',
+        openToOffers: !row.wanted_device,
+        duration: row.trade_duration_days ?? 7,
+      });
+      this.photos.set(
+        photos.map((p) => ({ ...p, id: this.nextPhotoId++, url: URL.createObjectURL(p.file) })),
+      );
+      this.publication = { user, id };
+      this.status.set('');
+      this.resuming.set(false);
+    } catch {
+      if (this.query().get('draft') === id)
+        this.status.set('Draft unavailable. Return to My Listings and try again.');
+    }
   }
 
-  protected async publish(): Promise<void> {
-    if (this.publishing()) return;
-    this.submitted.set(true);
+  protected async publish(draftOnly = false): Promise<void> {
+    if (this.publishing() || this.resuming()) return;
+    this.submitted.set(!draftOnly);
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.photos().length < 2) {
-      this.status.set('');
+    if (this.form.invalid || (!draftOnly && this.photos().length < 2)) {
+      this.status.set(draftOnly ? 'Complete the required fields before saving.' : '');
       const fields = Array.from(
         this.host.nativeElement.querySelectorAll<HTMLElement>('[formControlName]'),
       );
@@ -277,6 +333,11 @@ export class AddProduct {
         this.status.set('Sign in to publish your listing.');
         return;
       }
+      if (
+        this.query().has('draft') &&
+        (this.publication?.user !== user || this.publication.id !== this.query().get('draft'))
+      )
+        throw new Error('Draft unavailable.');
       const draftId = this.publication?.user === user ? this.publication.id : undefined;
       const { id, staged } = await this.api.stageListing(draftId, user, {
         category_slug: values.category,
@@ -295,6 +356,13 @@ export class AddProduct {
         ...terms,
       });
       this.publication = { user, id };
+      if (draftOnly) {
+        if (!staged) throw new Error('This listing has already been published.');
+        await this.api.saveDraftPhotos(id, user, photos);
+        this.status.set('Draft saved.');
+        this.submitted.set(false);
+        return;
+      }
       if (staged) await this.api.publish(id, user, photos);
       if (target) {
         writeTradeDraft(user, target, { ...readTradeDraft(user, target), offered: id });

@@ -219,8 +219,14 @@
           @if (ownListing() && listing.status === 'Available') {
             <button class="action templateMessage" type="button" disabled>Message seller</button>
           }
+          @if(listing.status==='Available'){
+            <button class="action" type="button" [disabled]="saved.loading()" [attr.aria-pressed]="isFavorite()" (click)="toggleFavorite($event)">
+              {{isFavorite()?'? Remove from favorites':'? Add to favorites'}}
+            </button>
+            @if(saved.failure()){<p role="alert">{{saved.failure()}}</p>}
+          }
           @if (listing.seller) {
-            <div class="sellerCard"><span class="muted">Seller</span> {{ listing.seller.name }}</div>
+            <div class="sellerCard"><span class="muted">Seller</span> @if(listing.ownerId){<a [routerLink]="['/profile',listing.ownerId]">{{listing.seller.name}}</a>}@else{ {{listing.seller.name}} }</div>
           }
         </div>
         @if (cartError()) {

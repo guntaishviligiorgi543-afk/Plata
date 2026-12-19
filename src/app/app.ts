@@ -13,9 +13,10 @@ import { RegistrationEntry } from './shared/profile/registration-entry';
 })
 export class App {
   private readonly router = inject(Router);
-  protected readonly inChat = computed(
-    () => this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]?.path === 'chat',
+  protected readonly page = computed(
+    () => this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]?.path,
   );
+  protected readonly inChat = computed(() => this.page() === 'chat');
   protected readonly registration = inject(RegistrationEntry);
   protected readonly title = signal('Plata');
 }

@@ -22,6 +22,7 @@ const connect = async (registration = false) =>
 const bucket = 'listing-images';
 const selection = '*, profiles!listings_owner_id_fkey(display_name), listing_images(*)';
 const statuses = {
+  draft: 'Draft',
   active: 'Available',
   reserved: 'Reserved',
   sold: 'Sold',
@@ -54,6 +55,30 @@ export interface ListingInput {
   trade_duration_days: number | null;
 }
 
+interface Device {
+  id: string;
+  title: string;
+  photo_path: string | null;
+  url?: string;
+}
+export interface ProfileTrade {
+  offer_id: string;
+  conversation_id: string;
+  partner_name: string;
+  status: string;
+  created_at: string;
+  accepted_at: string | null;
+  response_deadline: string;
+  offered_device: Device;
+  received_device: Device;
+}
+export interface Review {
+  id: string;
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  author: { display_name: string } | null;
+}
 interface ListingRow extends ListingInput {
   id: string;
   owner_id: string;
@@ -63,6 +88,7 @@ interface ListingRow extends ListingInput {
   trade_expires_at: string | null;
   profiles: { display_name: string } | null;
   listing_images: {
+    output_format: string;
     position: number;
     object_path: string;
     gallery_path: string | null;
@@ -84,7 +110,6 @@ export interface MarketSnapshot {
   source_url: string | null;
   summary: string | null;
   refreshed_at: string;
-
 }
 
 export interface OfferReceipt {
@@ -122,14 +147,20 @@ export class MarketplaceClient {
     this.session.set(data.session);
   });
 
-  async marketSnapshots(market: 'georgia' | 'global', period: SnapshotPeriod): Promise<MarketSnapshot[]> {
+  async marketSnapshots(
+    market: 'georgia' | 'global',
+    period: SnapshotPeriod,
+  ): Promise<MarketSnapshot[]> {
     const client = await this.client;
     const rows: MarketSnapshot[] = [];
     const pageSize = 200;
     const periods = market === 'georgia' && period !== 'day' ? [period, 'day'] : [period];
     for (let offset = 0; ; offset += pageSize) {
-      const { data, error } = await client.from('market_snapshots')
-        .select('id, period, period_start, period_end, metric, category_slug, value, source_name, source_url, summary, refreshed_at')
+      const { data, error } = await client
+        .from('market_snapshots')
+        .select(
+          'id, period, period_start, period_end, metric, category_slug, value, source_name, source_url, summary, refreshed_at',
+        )
         .eq('market', market)
         .in('period', periods)
         .order('period_start', { ascending: false })
@@ -309,8 +340,11 @@ export class MarketplaceClient {
   async saleCatalog(includeViews = false): Promise<MarketplaceListing[]> {
     const client = await this.client;
     const columns = includeViews ? selection + ', listing_view_totals(view_count)' : selection;
-    const { data, error } = await client.from('listings').select(columns)
-      .eq('status', 'active').in('listing_type', ['sale', 'both'])
+    const { data, error } = await client
+      .from('listings')
+      .select(columns)
+      .eq('status', 'active')
+      .in('listing_type', ['sale', 'both'])
       .order('published_at', { ascending: false });
     if (includeViews && error?.code === 'PGRST200') return this.saleCatalog();
     if (error) throw error;
@@ -329,7 +363,11 @@ export class MarketplaceClient {
     }
   }
 
-  async stageListing(id: string | undefined, user: string, input: ListingInput): Promise<{ id: string; staged: boolean }> {
+  async stageListing(
+    id: string | undefined,
+    user: string,
+    input: ListingInput,
+  ): Promise<{ id: string; staged: boolean }> {
     const client = await this.client;
     await this.ensureProfile(user);
     if (!id) {
@@ -337,35 +375,58 @@ export class MarketplaceClient {
       if (error) throw error;
       return { id: data.id, staged: true };
     }
-    const existing = await client.from('listings').select('status').eq('id', id).eq('owner_id', user).single();
+    const existing = await client
+      .from('listings')
+      .select('status')
+      .eq('id', id)
+      .eq('owner_id', user)
+      .single();
     if (existing.error) throw existing.error;
     if (existing.data.status === 'active') return { id, staged: false };
-    const { error } = await client.from('listings').update(input).eq('id', id)
-      .eq('owner_id', user).eq('status', 'draft').select('id').single();
+    const { error } = await client
+      .from('listings')
+      .update(input)
+      .eq('id', id)
+      .eq('owner_id', user)
+      .eq('status', 'draft')
+      .select('id')
+      .single();
     if (error) throw error;
     return { id, staged: true };
   }
 
-  async publish(
+  async saveDraftPhotos(
     id: string,
     user: string,
-    photos: readonly { file: File; objectName: string; outputFormat: string }[],
+    photos: readonly { file: File; objectName: string; outputFormat: string; stored?: boolean }[],
   ): Promise<void> {
     const client = await this.client;
     const storage = client.storage.from(bucket);
     const images = [];
     for (const [position, photo] of photos.entries()) {
       const object_path = `${user}/${id}/${photo.objectName}`;
-      const { error } = await storage.upload(object_path, photo.file, {
-        contentType: photo.file.type,
-      });
-      if (error && !(await storage.exists(object_path)).data) throw error;
+      if (!photo.stored) {
+        const { error } = await storage.upload(object_path, photo.file, {
+          contentType: photo.file.type,
+        });
+        if (error && !(await storage.exists(object_path)).data) throw error;
+      }
       images.push({ listing_id: id, position, object_path, output_format: photo.outputFormat });
     }
     const removed = await client.from('listing_images').delete().eq('listing_id', id);
     if (removed.error) throw removed.error;
+    if (!images.length) return;
     const inserted = await client.from('listing_images').insert(images);
     if (inserted.error) throw inserted.error;
+  }
+
+  async publish(
+    id: string,
+    user: string,
+    photos: readonly { file: File; objectName: string; outputFormat: string; stored?: boolean }[],
+  ) {
+    await this.saveDraftPhotos(id, user, photos);
+    const client = await this.client;
     const { data, error } = await client.rpc('publish_listing', { p_listing_id: id });
     if (error) throw error;
     if (data?.id !== id) throw new Error('Publishing could not be confirmed.');
@@ -578,6 +639,183 @@ export class MarketplaceClient {
       },
       { ignoreDuplicates: true },
     );
+    if (error) throw error;
+  }
+
+  async profile(id: string) {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('profiles')
+      .select('display_name,city,avatar_path')
+      .eq('id', id)
+      .single();
+    if (error) throw new Error('Profile unavailable.');
+    let avatar = '';
+    if (data.avatar_path) {
+      const signed = await client.storage
+        .from('profile-avatars')
+        .createSignedUrl(data.avatar_path, 3600);
+      avatar = signed.data?.signedUrl ?? '';
+    }
+    return { name: String(data.display_name), city: String(data.city ?? ''), avatar };
+  }
+
+  async updateProfile(id: string, display_name: string, city: string, file?: File) {
+    const client = await this.client;
+    let avatar_path: string | undefined;
+    if (file) {
+      const ext = new Map([
+        ['image/png', 'png'],
+        ['image/jpeg', 'jpg'],
+        ['image/webp', 'webp'],
+      ]).get(file.type);
+      if (!ext || !file.size || file.size > 5 * 1024 ** 2)
+        throw new Error('Choose a PNG, JPEG or WebP image up to 5 MB.');
+      avatar_path = id + '/' + crypto.randomUUID() + '.' + ext;
+      const storage = client.storage.from('profile-avatars');
+      const upload = await storage.upload(avatar_path, file);
+      if (upload.error) throw upload.error;
+      const signed = await storage.createSignedUrl(avatar_path, 3600);
+      if (signed.error) throw signed.error;
+    }
+    const { error } = await client
+      .from('profiles')
+      .update({ display_name, city: city || null, avatar_path })
+      .eq('id', id)
+      .select('id')
+      .single();
+    if (error) throw error;
+  }
+
+  async changePassword(password: string) {
+    const { error } = await (await this.client).auth.updateUser({ password });
+    if (error) throw error;
+  }
+
+  async profileListings(owner: string | null, ids?: string[], privateView = false) {
+    if (ids && !ids.length) return [];
+    let q = (await this.client)
+      .from('listings')
+      .select(selection)
+      .order('created_at', { ascending: false });
+    if (owner) q = q.eq('owner_id', owner);
+    if (ids) q = q.in('id', ids);
+    if (!privateView)
+      q = q
+        .eq('status', 'active')
+        .or('listing_type.in.(sale,both),trade_expires_at.gt.' + new Date().toISOString());
+    const { data, error } = await q;
+    if (error) throw error;
+    return this.mapListings(data as ListingRow[]);
+  }
+
+  async draft(id: string, user: string) {
+    const client = await this.client;
+    const { data, error } = await client
+      .from('listings')
+      .select(selection)
+      .eq('id', id)
+      .eq('owner_id', user)
+      .eq('status', 'draft')
+      .single();
+    if (error) throw error;
+    const row = data as ListingRow;
+    const photos = await Promise.all(
+      row.listing_images
+        .sort((a, b) => a.position - b.position)
+        .map(async (photo) => {
+          const { data, error } = await client.storage.from(bucket).download(photo.object_path);
+          if (error) throw error;
+          const objectName = photo.object_path.split('/').pop()!;
+          return {
+            stored: true,
+            objectName,
+            file: new File([data], objectName, { type: data.type }),
+            outputFormat: (photo.output_format === 'png' ? 'png' : 'webp') as 'png' | 'webp',
+          };
+        }),
+    );
+    return {
+      row,
+      photos,
+      cosmetic: labels[row.cosmetic_condition],
+      functional: labels[row.functional_condition],
+    };
+  }
+
+  async manageListing(
+    p_listing_id: string,
+    p_action: 'edit' | 'archive',
+    p_title?: string,
+    p_description?: string,
+    p_price_tetri?: number,
+  ) {
+    const { error } = await (
+      await this.client
+    ).rpc('manage_profile_listing', {
+      p_listing_id,
+      p_action,
+      p_title,
+      p_description,
+      p_price_tetri,
+    });
+    if (error) throw error;
+  }
+
+  async profileTrades() {
+    const client = await this.client;
+    const { data, error } = await client.rpc('my_profile_trades');
+    if (error) throw error;
+    const trades = data as ProfileTrade[];
+    const devices = trades.flatMap((t) => [t.offered_device, t.received_device]);
+    const paths = devices.flatMap((d) => (d.photo_path ? [d.photo_path] : []));
+    if (paths.length) {
+      const { data } = await client.storage.from(bucket).createSignedUrls(paths, 3600);
+      for (const d of devices)
+        d.url = data?.find((p) => p.path === d.photo_path)?.signedUrl ?? undefined;
+    }
+    return trades;
+  }
+
+  async reviewSummary(p_profile_id: string) {
+    const { data, error } = await (
+      await this.client
+    )
+      .rpc('profile_review_summary', { p_profile_id })
+      .single();
+    if (error) throw error;
+    return data as { review_count: number; average_rating: number | null };
+  }
+
+  async reviews(id: string) {
+    const { data, error } = await (
+      await this.client
+    )
+      .from('reviews')
+      .select('id,rating,comment,created_at,author:profiles!reviews_author_id_fkey(display_name)')
+      .eq('subject_id', id)
+      .lte('visible_at', new Date().toISOString())
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    return data as unknown as Review[];
+  }
+
+  async favoriteIds(user: string) {
+    const { data, error } = await (
+      await this.client
+    )
+      .from('favorite_listings')
+      .select('listing_id')
+      .eq('user_id', user);
+    if (error) throw error;
+    return data.map((r) => String(r.listing_id));
+  }
+
+  async setFavorite(user_id: string, listing_id: string, add: boolean) {
+    const table = (await this.client).from('favorite_listings');
+    const { error } = await (add
+      ? table.upsert({ user_id, listing_id }, { ignoreDuplicates: true })
+      : table.delete().match({ user_id, listing_id }));
     if (error) throw error;
   }
 

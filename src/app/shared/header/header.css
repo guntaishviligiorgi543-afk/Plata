@@ -8,6 +8,11 @@
   font-family: system-ui, sans-serif;
 }
 
+:host(.profile-page) {
+  position: relative;
+  top: auto;
+}
+
 .header {
   max-width: 1200px;
   margin-inline: auto;

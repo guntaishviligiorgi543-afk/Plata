@@ -10,7 +10,17 @@ export type Collection = 'cart' | 'favorites';
 export class SavedListings {
   private readonly marketplace = inject(MarketplaceClient);
   private readonly cartIds = signal(this.read('cart'));
-  private readonly favoriteIds = signal(this.read('favorites'));
+  private readonly favoriteIds = signal<string[]>([]);
+  readonly loading = signal(false);
+  readonly failure = signal('');
+  private owner = signal<string | null>(null);
+  private generation = 0;
+  private pending = new Set<string>();
+  readonly unavailable = computed(() =>
+    this.owner() === this.marketplace.account()?.user.id
+      ? this.favoriteIds().filter((id) => !this.favorites().some((l) => l.id === id))
+      : [],
+  );
   private readonly additionCounts = signal({ cart: 0, favorites: 0 });
   readonly additions = this.additionCounts.asReadonly();
   private readonly remote = signal<MarketplaceListing[]>([]);
@@ -27,7 +37,7 @@ export class SavedListings {
     );
   });
   readonly favorites = computed(() => {
-    if (!this.marketplace.account()) return [];
+    if (!this.owner() || this.owner() !== this.marketplace.account()?.user.id) return [];
     return this.available().filter(({ id }) => this.favoriteIds().includes(id));
   });
 
@@ -35,13 +45,18 @@ export class SavedListings {
     let previousUserId: string | null = null;
     effect(() => {
       const userId = this.marketplace.account()?.user.id ?? null;
-      if (previousUserId && !userId) {
-        this.clear('cart');
-        this.clear('favorites');
-      }
+      if (previousUserId === userId) return;
+      if (previousUserId) this.clear('cart');
       previousUserId = userId;
+      this.owner.set(userId);
+      this.favoriteIds.set([]);
+      this.failure.set('');
+      this.pending = new Set();
+      this.generation++;
+      this.loading.set(false);
+      if (userId && isRemoteListing(userId)) void this.refreshFavorites(userId);
     });
-    const ids = [...new Set([...this.cartIds(), ...this.favoriteIds()])].filter(isRemoteListing);
+    const ids = [...new Set([...this.cartIds()])].filter(isRemoteListing);
     if (!ids.length) return;
     void this.marketplace.ready
       .then(() => Promise.allSettled(ids.map((id) => this.marketplace.listing(id))))
@@ -51,6 +66,39 @@ export class SavedListings {
         }
       })
       .catch(() => undefined);
+  }
+
+  async refreshFavorites(user = this.marketplace.account()?.user.id) {
+    if (!user || this.pending.size) return;
+    const generation = ++this.generation;
+    this.loading.set(true);
+    this.failure.set('');
+    try {
+      const ids = await this.marketplace.favoriteIds(user);
+      const items = await this.marketplace.profileListings(null, ids);
+      if (generation !== this.generation) return;
+      this.remote.update((rows) => [...rows.filter((r) => !ids.includes(r.id)), ...items]);
+      this.favoriteIds.set(ids);
+    } catch {
+      if (generation === this.generation) this.failure.set('Could not load favorites.');
+    } finally {
+      if (generation === this.generation) this.loading.set(false);
+    }
+  }
+
+  private async persist(user: string, id: string, add: boolean) {
+    const pending = this.pending;
+    pending.add(id);
+    this.failure.set('');
+    try {
+      await this.marketplace.setFavorite(user, id, add);
+    } catch {
+      if (this.pending !== pending) return;
+      this.favoriteIds.update((ids) => (add ? ids.filter((key) => key !== id) : [...ids, id]));
+      this.failure.set('Could not update favorites. Try again.');
+    } finally {
+      pending.delete(id);
+    }
   }
 
   toggle(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
@@ -83,10 +131,7 @@ export class SavedListings {
   }
 
   private cacheListing(listing: MarketplaceListing): void {
-    this.remote.update((records) => [
-      ...records.filter(({ id }) => id !== listing.id),
-      listing,
-    ]);
+    this.remote.update((records) => [...records.filter(({ id }) => id !== listing.id), listing]);
   }
 
   remove(collection: Collection, id: string): void {
@@ -114,6 +159,18 @@ export class SavedListings {
   }
 
   private save(collection: Collection, ids: string[]): void {
+    if (collection === 'favorites') {
+      const user = this.marketplace.account()?.user.id;
+      if (!user || this.loading()) return;
+      const before = this.favoriteIds();
+      const changes = [...before, ...ids].filter((id) => before.includes(id) !== ids.includes(id));
+      if (changes.some((id) => this.pending.has(id))) return;
+      this.favoriteIds.set(ids);
+      for (const id of changes)
+        if (isRemoteListing(id) && isRemoteListing(user))
+          void this.persist(user, id, ids.includes(id));
+      return;
+    }
     this.ids(collection).set(ids);
     try {
       localStorage.setItem('plata:' + collection, JSON.stringify(ids));

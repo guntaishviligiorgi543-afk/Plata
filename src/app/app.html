@@ -1,5 +1,5 @@
 @if (!inChat()) {
-  <app-header></app-header>
+  <app-header [class.profile-page]="page() === 'profile'"></app-header>
 }
 <router-outlet></router-outlet>
 @if (!inChat()) {

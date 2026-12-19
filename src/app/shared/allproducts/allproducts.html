@@ -152,6 +152,7 @@
         }
         <span aria-current="page">{{ catalogTitle() }}</span>
       </nav>
+      @if(saved.failure()){<p role="alert">{{saved.failure()}}</p>}
       <h1 id="catalog-heading">{{ catalogTitle() }}</h1>
       <p class="resultCount" aria-live="polite" [hidden]="!!catalogStatus()">
         {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
@@ -322,6 +323,7 @@
                 type="button"
                 [attr.aria-label]="'Favorite ' + listing.title"
                 [attr.aria-pressed]="isFavorite"
+                [disabled]="saved.loading()"
                 (click)="toggleSaved('favorites', listing, $event)"
               >
                 <span class="actionFace">

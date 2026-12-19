@@ -15,12 +15,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  categories,
-  ListingPhoto,
-  listings,
-  MarketplaceListing,
-} from '../listings';
+import { categories, ListingPhoto, listings, MarketplaceListing } from '../listings';
 import { SavedListings } from '../saved-listings';
 import { isRemoteListing, MarketplaceClient } from '../marketplace-client';
 import { RegistrationEntry } from '../profile/registration-entry';
@@ -254,6 +249,15 @@ export class Details {
       observer.observe(track);
       onCleanup(() => observer.disconnect());
     });
+  }
+
+  protected toggleFavorite(event: MouseEvent) {
+    if (!this.api.account()) {
+      this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement });
+      return;
+    }
+    const item = this.listing();
+    if (item) this.saved.toggle('favorites', item.id, item);
   }
 
   protected addToCart(id: string, event: MouseEvent): void {

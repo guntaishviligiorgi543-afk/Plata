@@ -32,12 +32,17 @@ export const routes: Routes = [
     loadComponent: () => import('./shared/details/details').then(({ Details }) => Details),
   },
   {
+    path: 'profile/:id',
+    loadComponent: () => import('./shared/profile/profile').then(({ Profile }) => Profile),
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./shared/profile/profile').then(({ Profile }) => Profile),
   },
   {
     path: 'search',
-    loadComponent: () => import('./shared/search-results').then(({ SearchResults }) => SearchResults),
+    loadComponent: () =>
+      import('./shared/search-results').then(({ SearchResults }) => SearchResults),
   },
   { path: 'trade', loadComponent: () => import('./shared/trade/trade').then(({ Trade }) => Trade) },
 ];

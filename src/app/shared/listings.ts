@@ -47,7 +47,7 @@ interface Listing {
   isOwnListing?: boolean;
   readable?: boolean;
   city: string;
-  status: 'Available' | 'Reserved' | 'Sold' | 'Completed' | 'Traded' | 'Archived';
+  status: 'Draft' | 'Available' | 'Reserved' | 'Sold' | 'Completed' | 'Traded' | 'Archived';
 }
 
 export type MarketplaceListing = Listing &

@@ -352,13 +352,13 @@
                 <button
                   class="editorButton secondary"
                   type="button"
-                  [disabled]="publishing()"
-                  (click)="saveDraft()"
+                  [disabled]="publishing() || resuming()"
+                  (click)="publish(true)"
                 >
                   Save draft
                 </button>
               }
-              <button class="editorButton primary" type="submit" [disabled]="publishing()">
+              <button class="editorButton primary" type="submit" [disabled]="publishing() || resuming()">
                 {{
                   publishing() ? 'Publishing…' : offer() ? 'Publish & return to offer' : 'Publish'
                 }}

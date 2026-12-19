@@ -1,13 +1,275 @@
 ﻿<main>
-  @if (api.account(); as account) {
-    <h1>Profile</h1>
-    <p>{{ account.user.email }}</p>
-    <button type="button" (click)="signOut()">Sign out</button>
+  @if (!publicId() && !user()) {
+    <section class="panel">
+      <h1>My Profile</h1>
+      <button class="primary" (click)="open()">Sign in or register</button>
+    </section>
   } @else {
-    <h1>Profile</h1>
-    <button type="button" (click)="open()">Register</button>
-  }
-  @if (error()) {
-    <p role="alert">{{ error() }}</p>
+    <aside class="panel">
+      @if (person(); as p) {
+        <div class="identity">
+          @if (p.avatar) {
+            <img class="avatar" [src]="p.avatar" alt="" />
+          } @else {
+            <span class="avatar">{{ p.name.charAt(0) }}</span>
+          }
+          <div>
+            <h2>{{ p.name }}</h2>
+            <p>{{ p.city }}</p>
+            @if (!publicId()) {
+              <a class="editLink" routerLink="/profile" [queryParams]="{ tab: 'settings' }"
+                >Edit profile</a
+              >
+            } @else if (summary(); as score) {
+              @if (score.review_count) {
+                <strong>★ {{ score.average_rating }} · {{ score.review_count }} reviews</strong>
+              } @else {
+                No reviews yet
+              }
+            }
+          </div>
+        </div>
+      }
+      <nav aria-label="Profile">
+        @for (t of tabs(); track t) {
+          <a
+            routerLink="."
+            [queryParams]="{ tab: key(t) }"
+            [attr.aria-current]="tab() === t ? 'page' : null"
+            >{{ t }}</a
+          >
+        }
+      </nav>
+    </aside>
+    <section>
+      <div class="row">
+        <h1>{{ tab() }}</h1>
+        @if (tab() === 'My Listings') {
+          <a class="primary" routerLink="/add-product">List a device</a>
+        }
+      </div>
+      @if (notice()) {
+        <p role="status">{{ notice() }}</p>
+      }
+      @if (error()) {
+        <div role="alert">{{ error() }} <button (click)="retry()">Reload</button></div>
+      }
+      @if (loading()) {
+        <p role="status">Loading…</p>
+      } @else if (person()) {
+        @if (tab() === 'My Listings' || tab() === 'My Trades') {
+          <div class="filters">
+            @for (
+              f of tab() === 'My Listings'
+                ? ['All', 'Active', 'Drafts']
+                : ['All', 'In progress', 'Completed'];
+              track f
+            ) {
+              <button [attr.aria-pressed]="filter() === f" (click)="filter.set(f); edit.set(null)">
+                {{ f }}
+              </button>
+            }
+          </div>
+        }
+        @if (tab() === 'Settings' && !publicId()) {
+          <form class="panel" (ngSubmit)="save('profile')">
+            <h2>Edit profile</h2>
+            <div class="fields">
+              <label
+                >Change photo<input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  #photo
+                  (change)="file = photo.files?.[0]"
+                /><small>PNG, JPEG or WebP · Up to 5 MB</small></label
+              >
+              <div>
+                <label>Name<input required maxlength="80" name="name" [(ngModel)]="name" /></label>
+                <label>City<input name="city" [(ngModel)]="city" /></label>
+              </div>
+            </div>
+            <button class="primary" [disabled]="saving()">Save changes</button>
+          </form>
+          <section class="panel">
+            <h2>Account</h2>
+            <p>Email · {{ api.account()?.user?.email }}</p>
+            <form (ngSubmit)="save('password')">
+              <label
+                >New password<input
+                  type="password"
+                  autocomplete="new-password"
+                  name="password"
+                  [(ngModel)]="password"
+                  required
+              /></label>
+              <button [disabled]="saving()">Change password</button>
+            </form>
+            <hr />
+            <button [disabled]="saving()" (click)="signOut()">Sign out</button>
+          </section>
+        } @else if (tab() === 'Reviews') {
+          @if (summary(); as score) {
+            @if (score.review_count) {
+              <div class="panel score">
+                <b>{{ score.average_rating }}</b> / 5 · {{ score.review_count }} reviews
+              </div>
+            } @else {
+              <p>No reviews yet</p>
+            }
+          }
+          @for (r of reviews(); track r.id) {
+            <article class="panel">
+              <div class="row">
+                <strong>{{ r.author?.display_name || 'Plata member' }}</strong
+                ><time>{{ r.created_at | date }}</time>
+              </div>
+              <div class="stars" [attr.aria-label]="r.rating + ' out of 5'">
+                {{ '★'.repeat(r.rating) }}{{ '☆'.repeat(5 - r.rating) }}
+              </div>
+              @if (r.comment) {
+                <p>{{ r.comment }}</p>
+              }
+            </article>
+          }
+        } @else if (tab() === 'My Trades' && !publicId()) {
+          @for (t of visibleTrades(); track t.offer_id) {
+            <article class="panel">
+              <div class="row">
+                <h2>Trade with {{ t.partner_name }}</h2>
+                <strong class="status">{{ t.status }}</strong>
+              </div>
+              <div class="devices">
+                @for (d of [t.offered_device, t.received_device]; track $index) {
+                  @if ($index) {
+                    <span aria-hidden="true">⇄</span>
+                  }
+                  <div>
+                    @if (d.url) {
+                      <img [src]="d.url" alt="" />
+                    }
+                    <small>{{ $index ? 'You receive' : 'You offer' }}</small
+                    ><strong>{{ d.title }}</strong>
+                  </div>
+                }
+              </div>
+              <div class="row">
+                <time
+                  >{{ t.status === 'expired' ? 'Expired' : t.accepted_at ? 'Accepted' : 'Created' }}
+                  {{
+                    (t.status === 'expired' ? t.response_deadline : t.accepted_at || t.created_at)
+                      | date
+                  }}</time
+                >
+                <a
+                  class="button"
+                  routerLink="/chat"
+                  [queryParams]="{ conversation: t.conversation_id }"
+                  >Open chat</a
+                >
+              </div>
+            </article>
+          } @empty {
+            @if (!error()) {
+              <p>No trades yet.</p>
+            }
+          }
+        } @else {
+          @if (tab() === 'Favorites' && saved.failure()) {
+            <div role="alert">{{ saved.failure() }} <button (click)="retry()">Retry</button></div>
+          }
+          @if (tab() === 'Favorites' && saved.loading()) {
+            <p>Loading favorites…</p>
+          } @else {
+            @if (edit(); as item) {
+              <form class="panel" (ngSubmit)="save('edit', item)">
+                <h2>Edit listing</h2>
+                <label
+                  >Title<input name="title" [(ngModel)]="title" maxlength="160" required
+                /></label>
+                <label
+                  >Description<textarea
+                    rows="4"
+                    name="description"
+                    [(ngModel)]="description"
+                    required
+                  ></textarea>
+                </label>
+                @if (item.type !== 'Trade') {
+                  <label
+                    >Price (GEL)<input
+                      inputmode="decimal"
+                      name="price"
+                      [(ngModel)]="price"
+                      required
+                  /></label>
+                }
+                <button class="primary" [disabled]="saving()">Save changes</button>
+                <button type="button" (click)="edit.set(null)">Cancel</button>
+              </form>
+            }
+            <div class="cards">
+              @for (item of visibleItems(); track item.id) {
+                <article class="productCard">
+                  <app-listing-type-badge [type]="item.type" />
+                  <a
+                    class="productLink"
+                    [routerLink]="item.status === 'Available' ? ['/details', item.id] : null"
+                  >
+                    <app-listing-image class="productImage" [listing]="item" />
+                    <div class="productDetails">
+                      <div class="productNamePrice">
+                        <h2>{{ item.title || 'Untitled draft' }}</h2>
+                        @if (item.type !== 'Trade' && item.price) {
+                          <strong>{{ item.price | number: '1.0-2' }} GEL</strong>
+                        }
+                      </div>
+                      <p class="productLocation">{{ item.city }}</p>
+                    </div></a
+                  >
+                  @if (tab() === 'My Listings' && !publicId()) {
+                    <div class="actions">
+                      <small class="status">{{
+                        item.status === 'Available' ? 'Active' : item.status
+                      }}</small>
+                      @if (item.status === 'Draft') {
+                        <a
+                          class="button"
+                          routerLink="/add-product"
+                          [queryParams]="{ draft: item.id }"
+                          >Continue draft</a
+                        >
+                      }
+                      @if (item.status === 'Available') {
+                        <button [disabled]="saving()" (click)="startEdit(item)">Edit</button
+                        ><button [disabled]="saving()" (click)="save('archive', item)">
+                          Archive
+                        </button>
+                      }
+                    </div>
+                  } @else if (tab() === 'Favorites') {
+                    <button (click)="saved.remove('favorites', item.id)">♥ Remove</button>
+                  }
+                </article>
+              } @empty {
+                @if (
+                  !error() &&
+                  (tab() !== 'Favorites' || (!saved.failure() && !saved.unavailable().length))
+                ) {
+                  <p>{{ tab() === 'Favorites' ? 'No favorites yet.' : 'No listings yet.' }}</p>
+                }
+              }
+              @if (tab() === 'Favorites') {
+                @for (id of saved.unavailable(); track id) {
+                  <article class="panel">
+                    Listing unavailable
+                    <button (click)="saved.remove('favorites', id)">Remove</button>
+                  </article>
+                }
+              }
+            </div>
+          }
+        }
+      }
+    </section>
   }
 </main>
