@@ -1,4 +1,4 @@
-﻿import { signal } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -11,7 +11,7 @@ describe('Profile flows', () => {
   const owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
   const id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   const listing = { id, title: 'Phone', type: 'Sale', price: 123, status: 'Available', photos: [] };
-  async function setup(url: string) {
+  async function setup(url: string, listings?: (typeof listing)[]) {
     const account = signal({ user: { id: owner, email: 'owner@example.test' } });
     const api = {
       account,
@@ -22,7 +22,7 @@ describe('Profile flows', () => {
       profileListings: vi.fn(async (user: string | null, ids: string[], own: boolean) =>
         user
           ? own
-            ? [listing, { ...listing, id: 'draft-id', status: 'Draft' }]
+            ? (listings ?? [listing, { ...listing, id: 'draft-id', status: 'Draft' }])
             : [listing]
           : ids?.includes(id)
             ? [listing]
@@ -30,7 +30,7 @@ describe('Profile flows', () => {
       ),
       favoriteIds: async (user: string) => (user === owner ? [id, owner] : []),
       setFavorite: vi.fn(),
-      manageListing: vi.fn().mockRejectedValue(new Error('Listing has an open trade offer')),
+      manageListing: vi.fn().mockRejectedValue(new Error('Listing is unavailable for this action')),
       profileTrades: async () => [
         {
           offer_id: 'offer',
@@ -58,8 +58,129 @@ describe('Profile flows', () => {
       harness.detectChanges();
     };
     await settle();
+    const dialog = harness.routeNativeElement!.querySelector('dialog')!;
+    dialog.showModal = () => {
+      dialog.open = true;
+    };
+    dialog.close = () => {
+      dialog.open = false;
+      dialog.dispatchEvent(new Event('close'));
+    };
     return { api, settle, root: harness.routeNativeElement! };
   }
+  it('combines listing type and status without mixing sale and trade listings', async () => {
+    const { root, settle } = await setup('/profile', [
+      listing,
+      { ...listing, id: 'trade', type: 'Trade', title: 'Laptop' },
+      { ...listing, id: 'both', type: 'Both', title: 'Tablet', status: 'Draft' },
+    ]);
+    const selectType = async (label: string) => {
+      root.querySelector<HTMLButtonElement>('[aria-label^="Filter by type "]')!.click();
+      await settle();
+      Array.from(root.querySelectorAll<HTMLButtonElement>('.options button'))
+        .find((b) => b.textContent.trim() === label)!
+        .click();
+      await settle();
+    };
+    const titles = () => Array.from(root.querySelectorAll('.productCard h2'), (h) => h.textContent);
+    await selectType('Sale');
+    expect(titles()).toEqual(['Phone']);
+    await selectType('Trade');
+    expect(titles()).toEqual(['Laptop']);
+    await selectType('Trade & Sale');
+    expect(titles()).toEqual(['Tablet']);
+    root.querySelectorAll<HTMLButtonElement>('.filters > button')[1].click();
+    await settle();
+    expect(titles()).toEqual([]);
+    await selectType('All types');
+    expect(titles()).toHaveLength(2);
+  });
+  it('sorts before paging and resets the page on sort and filter changes', async () => {
+    const listings = Array.from({ length: 13 }, (_, i) => ({
+      ...listing,
+      id: String(i),
+      title: 'Phone ' + (13 - i),
+      publishedAt: new Date(2026, 0, i + 1).toISOString(),
+    }));
+    const { root, settle } = await setup('/profile', listings);
+    const scroll = vi.fn();
+    root.querySelector('main > section')!.scrollIntoView = scroll;
+    const titles = () => Array.from(root.querySelectorAll('.productCard h2'), (h) => h.textContent);
+    const click = async (label: string) => {
+      Array.from(root.querySelectorAll('button'))
+        .find((b) => b.textContent.trim() === label)!
+        .click();
+      await settle();
+    };
+    expect(titles()).toHaveLength(12);
+    expect(titles()[0]).toBe('Phone 1');
+    await click('Next');
+    expect(scroll).toHaveBeenCalledOnce();
+    expect(titles()).toEqual(['Phone 13']);
+    await click('Newest');
+    await click('Oldest');
+    expect(titles()[0]).toBe('Phone 13');
+    await click('Oldest');
+    await click('A-Z');
+    expect(titles()[0]).toBe('Phone 1');
+    await click('Next');
+    await click('Active');
+    expect(titles()).toHaveLength(12);
+  });
+  it('requires confirmation before irreversible deletion and keeps archived items separate', async () => {
+    const { api, root, settle } = await setup('/profile', [
+      listing,
+      { ...listing, id: 'hidden', title: 'Hidden', status: 'Archived' },
+    ]);
+    expect(root.textContent).not.toContain('Hidden');
+    const remove = root.querySelector<HTMLButtonElement>('.delete')!;
+    const dialog = root.querySelector('dialog')!;
+    remove.click();
+    await settle();
+    expect(dialog.open).toBe(true);
+    expect(dialog.textContent).toContain('cannot be undone');
+    dialog.querySelector('button')!.click();
+    await settle();
+    expect(dialog.open).toBe(false);
+    expect(api.manageListing).not.toHaveBeenCalled();
+    remove.click();
+    await settle();
+    dialog.querySelector<HTMLButtonElement>('.primary')!.click();
+    await settle();
+    expect(api.manageListing).toHaveBeenCalledWith(id, 'delete');
+  });
+  it('shows only unexpired archives and offers restoration', async () => {
+    const trade = {
+      ...listing,
+      type: 'Trade',
+      status: 'Archived',
+      tradeExpiresAt: new Date(Date.now() + 60000).toISOString(),
+    };
+    const { root, api, settle } = await setup('/profile?tab=archived', [
+      trade,
+      { ...listing, id: 'other', title: 'Active item' },
+      { ...trade, id: 'expired', title: 'Expired item', tradeExpiresAt: new Date(0).toISOString() },
+    ]);
+    expect(root.textContent).not.toMatch(/Active item|Expired item/);
+    expect(root.querySelector('.expiry')).toBeTruthy();
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent.trim() === 'Restore')!
+      .click();
+    await settle();
+    expect(api.manageListing).toHaveBeenCalledWith(id, 'restore');
+  });
+  it('explains the original trade deadline before archiving', async () => {
+    const trade = {
+      ...listing,
+      type: 'Both',
+      tradeExpiresAt: new Date(Date.now() + 60000).toISOString(),
+    };
+    const { api, root, settle } = await setup('/profile', [trade]);
+    root.querySelector<HTMLButtonElement>('[aria-label="Archive"]')!.click();
+    await settle();
+    expect(root.querySelector('dialog')!.textContent).toContain('does not restart');
+    expect(api.manageListing).not.toHaveBeenCalled();
+  });
   it('ignores private tab names even on the signed-in user’s public URL', async () => {
     const { api, root } = await setup('/profile/' + owner + '?tab=settings');
     expect(root.querySelectorAll('nav a')).toHaveLength(2);
@@ -71,18 +192,13 @@ describe('Profile flows', () => {
     expect(root.querySelector('a[href*="draft="]')?.getAttribute('href')).toBe(
       '/add-product?draft=draft-id',
     );
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    try {
-      Array.from(root.querySelectorAll('button'))
-        .find((b) => b.textContent.trim() === 'Archive')!
-        .click();
-      await settle();
-      expect(api.manageListing).toHaveBeenCalledWith(id, 'archive');
-      expect(root.textContent).toContain('Listing has an open trade offer');
-      expect(root.querySelector('.status')?.textContent).toContain('Active');
-    } finally {
-      confirm.mockRestore();
-    }
+    root.querySelector<HTMLButtonElement>('[aria-label="Archive"]')!.click();
+    await settle();
+    root.querySelector<HTMLButtonElement>('dialog .primary')!.click();
+    await settle();
+    expect(api.manageListing).toHaveBeenCalledWith(id, 'archive');
+    expect(root.textContent).toContain('Listing is unavailable for this action');
+    expect(root.querySelector('.status')?.textContent).toContain('Active');
   });
   it('links the participant’s devices to the returned conversation', async () => {
     const { root } = await setup('/profile?tab=trades');

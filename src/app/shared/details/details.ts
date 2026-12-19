@@ -174,7 +174,7 @@ export class Details {
         .then(() => this.api.listing(id))
         .then((listing) => {
           if (!current) return;
-          this.remote.set(listing);
+          this.remote.set(listing?.status === 'Archived' ? undefined : listing);
           if (listing?.status === 'Available') void this.api.recordListingView(id);
         })
         .catch(() => {

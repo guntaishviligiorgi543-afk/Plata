@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: block;
   font:
     1rem/1.45 Helvetica,
@@ -21,6 +21,14 @@ main {
 }
 main > section:only-child {
   grid-column: 1/-1;
+}
+@media (width > 780px) {
+  main > aside {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
 }
 .panel {
   background: var(--market-glass);
@@ -91,6 +99,8 @@ button,
 }
 nav a {
   justify-content: start;
+  font-size: 1.125rem;
+  padding: 13px 16px;
   color: inherit;
   white-space: nowrap;
 }
@@ -156,8 +166,46 @@ section > .row,
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
   gap: 16px;
 }
+section:has(.profile-state) {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+.cards:has(> .profile-state) {
+  flex: 1;
+}
+.profile-state {
+  grid-column: 1 / -1;
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: clamp(220px, 35vh, 380px);
+  margin: 0;
+  text-align: center;
+  color: var(--market-ink);
+  font-size: clamp(1.35rem, 2.3vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.profile-state::after {
+  content: '';
+  width: 44px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--market-accent);
+}
 .productCard {
   position: relative;
+  --countdown-glow: none;
+}
+.productCard:has(app-trade-countdown.ending) {
+  border-color: #ef4444;
+  box-shadow:
+    0 0 9px #ef44444d,
+    inset 0 0 5px #ef444419,
+    var(--market-shadow);
 }
 .productLink {
   font-weight: 400;
@@ -256,7 +304,10 @@ hr {
     margin: 12px -10px -6px;
     padding: 10px 0 2px;
   }
-  nav a,
+  nav a {
+    font-size: 1rem;
+    padding: 11px 14px;
+  }
   .filters button,
   .primary,
   .button {
@@ -299,4 +350,143 @@ hr {
   form .primary {
     width: 100%;
   }
+}
+
+.listing-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+  gap: 8px;
+}
+.listing-controls .sort {
+  margin-left: 0;
+}
+.listing-controls .sort:first-child .options {
+  left: 0;
+  right: auto;
+}
+.sort {
+  position: relative;
+  margin-left: auto;
+}
+.sort button {
+  border-radius: 12px;
+  font:
+    500 0.9375rem/1.4 system-ui,
+    sans-serif;
+  min-height: 44px;
+  justify-content: space-between;
+}
+.sort .trigger {
+  min-width: 128px;
+  border-color: #c9c6da;
+  background: white;
+  color: var(--market-ink);
+  box-shadow: 0 3px 8px #120a240a;
+}
+.trigger::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin: -4px 2px 0 14px;
+  border: solid var(--market-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.sort .trigger:is(:hover, [aria-expanded='true']) {
+  border-color: var(--market-accent);
+}
+.trigger[aria-expanded='true']::after {
+  transform: translateY(4px) rotate(225deg);
+}
+.options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  width: min(14rem, 85vw);
+  padding: 5px;
+  background: white;
+  border: 1px solid #c9c6da;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #10091f22;
+}
+.options button {
+  width: 100%;
+  border: none;
+  border-radius: 9px;
+}
+.options button[aria-pressed='false'] {
+  color: var(--market-ink);
+  background: transparent;
+}
+.options button[aria-pressed='false']:hover {
+  background: var(--market-tint);
+}
+.options button[aria-pressed='true']::after {
+  content: '\2713';
+}
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.pagination button:disabled {
+  cursor: default;
+}
+.actions .delete {
+  color: #a4203b;
+  border-color: #ecc2ca;
+}
+.actions .delete:hover {
+  background: #fff0f3;
+}
+.expiry {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+}
+.actions > .listing-action {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+}
+.listing-action button {
+  width: clamp(32px, 9vw, 38px);
+  aspect-ratio: 1;
+  padding: 0;
+}
+.listing-action svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.listing-action > span {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: calc(100% + 5px);
+  transform: translateY(-50%);
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--market-ink);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.listing-action button[aria-label='Edit'] + span {
+  right: auto;
+  left: calc(100% + 5px);
+}
+.listing-action button:is(:hover, :focus-visible) + span {
+  display: block;
 }

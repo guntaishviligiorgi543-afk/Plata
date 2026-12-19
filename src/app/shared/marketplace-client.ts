@@ -84,6 +84,7 @@ interface ListingRow extends ListingInput {
   owner_id: string;
   status: keyof typeof statuses;
   published_at: string;
+  created_at: string;
   listing_view_totals?: { view_count: number } | null;
   trade_expires_at: string | null;
   profiles: { display_name: string } | null;
@@ -198,8 +199,21 @@ export class MarketplaceClient {
         },
       },
     });
-    if (error) throw error;
+    if (error) {
+      if (
+        error.code === 'user_already_exists' ||
+        error.code === 'email_exists' ||
+        error.message === 'User already registered'
+      ) {
+        throw new Error('This email is already registered. Sign in to continue.');
+      }
+
+      throw error;
+    }
     if (data.session || !data.user) throw new Error('Email verification is unavailable right now.');
+    if (data.user.identities?.length === 0) {
+      throw new Error('This email is already registered. Sign in to continue.');
+    }
     if (client === (await this.registration))
       this.pendingRegistration = { email, userId: data.user.id };
   }
@@ -229,9 +243,18 @@ export class MarketplaceClient {
     }
   }
 
-  async completeRegistration(): Promise<void> {
+  async registrationCities(): Promise<string[]> {
     const client = await this.registrationClient();
-    const { error } = await client.rpc('complete_registration');
+    const {data,error}=await client.from('cities').select('name').order('name');
+    if(error) throw error;
+    return data.map(row=>String(row.name));
+  }
+
+  async completeRegistration(city: string | null = null, phone: string | null = null): Promise<void> {
+    const client = await this.registrationClient();
+    const { error } = city || phone
+      ? await client.rpc('finish_registration', {p_city:city,p_phone:phone})
+      : await client.rpc('complete_registration');
     if (error) throw error;
     const { data } = await client.auth.getSession();
     await this.useSession(data.session);
@@ -745,7 +768,7 @@ export class MarketplaceClient {
 
   async manageListing(
     p_listing_id: string,
-    p_action: 'edit' | 'archive',
+    p_action: 'edit' | 'archive' | 'delete' | 'restore',
     p_title?: string,
     p_description?: string,
     p_price_tetri?: number,
@@ -855,6 +878,7 @@ export class MarketplaceClient {
         city: row.city,
         category: row.category_slug as CategoryId,
         publishedAt: row.published_at,
+        createdAt: row.created_at,
         viewCount: row.listing_view_totals?.view_count,
         status: statuses[row.status],
         description: row.description,

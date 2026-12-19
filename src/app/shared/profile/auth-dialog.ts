@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 import { MarketplaceClient, marketplaceError } from '../marketplace-client';
 import { RegistrationEntry } from './registration-entry';
 
-type Step = 'name' | 'email' | 'password' | 'success' | 'login';
+type Step = 'name' | 'email' | 'password' | 'contact' | 'success' | 'login';
 type Field = 'firstName' | 'lastName' | 'email' | 'code' | 'password' | 'confirmation';
 type FieldStatus = 'checking' | 'valid' | 'invalid';
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,7 +23,7 @@ const resendDelay = 60_000;
 @Component({
   imports: [FormsModule, NgTemplateOutlet],
   selector: 'app-auth-dialog',
-  styleUrl: './auth-dialog.css',
+  styleUrls: ['./auth-dialog.css', './registration-contact.css'],
   templateUrl: './auth-dialog.html',
 })
 export class AuthDialog {
@@ -62,6 +62,42 @@ export class AuthDialog {
     password: '',
     confirmation: '',
   };
+
+  protected cities = signal<string[]>([]);
+  protected cityStatus = signal<'loading' | 'ready' | 'failed'>('loading');
+  protected city = '';
+  protected phone = '';
+
+  protected async loadCities() {
+    this.cityStatus.set('loading');
+    try {
+      this.cities.set(await this.api.registrationCities());
+      this.cityStatus.set('ready');
+    } catch {
+      this.cityStatus.set('failed');
+    }
+  }
+
+  protected async finish(skip = false) {
+    if (!this.active || this.busy() || this.sliding() || this.step() !== 'contact') return;
+    const number = skip
+      ? ''
+      : this.phone
+          .trim()
+          .replace(/^\+995/, '')
+          .replace(/[ ()-]/g, '');
+    if (!skip && this.phone.trim() && !/^[0-9]{9}$/.test(number)) {
+      this.error.set('Enter 9 digits after +995 or leave the phone number blank.');
+      return;
+    }
+    await this.run(async () => {
+      await this.api.completeRegistration(
+        skip ? null : this.city || null,
+        number ? '+995' + number : null,
+      );
+      if (this.active) await this.slideTo('success');
+    }, 'Could not complete registration.');
+  }
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -164,10 +200,10 @@ export class AuthDialog {
   }
 
   protected autofill(event: AnimationEvent): void {
-    if (event.animationName !== 'plataAuthAutofill') return;
+    if (this.step() === 'contact' || event.animationName !== 'plataAuthAutofill') return;
     clearTimeout(this.autoFillTimer);
     this.autoFillTimer = setTimeout(() => {
-      if (!this.active || this.busy()) return;
+      if (!this.active || this.busy() || this.step() === 'contact') return;
       const inputs = this.dialog().nativeElement.querySelectorAll<HTMLInputElement>('input[name]');
       for (const input of inputs) this.edit(input.name as Field, input.value);
       if (this.step() !== 'login') void this.advance();
@@ -282,12 +318,14 @@ export class AuthDialog {
             this.profilePending.set(true);
             this.fields.password = this.fields.confirmation = '';
           }
-          await this.api.completeRegistration();
-          if (!this.active) return;
-          await this.slideTo('success');
+          void this.loadCities();
+          await this.slideTo('contact');
         }, 'Could not complete registration.');
         return;
       }
+      case 'contact':
+        if (explicit) await this.finish();
+        return;
       case 'login': {
         if (!explicit) return;
         const invalid: Field[] = [];
@@ -296,7 +334,9 @@ export class AuthDialog {
         if (invalid.length) {
           await this.check(invalid, () => false);
           if (this.active) {
-            this.error.set(invalid.includes('email') ? 'Enter a valid email address.' : 'Enter your password.');
+            this.error.set(
+              invalid.includes('email') ? 'Enter a valid email address.' : 'Enter your password.',
+            );
           }
           return;
         }

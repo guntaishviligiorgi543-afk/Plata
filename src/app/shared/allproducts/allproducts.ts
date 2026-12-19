@@ -1,4 +1,5 @@
-﻿import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { TradeCountdown } from '../trade-countdown';
+import { DecimalPipe, DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -90,7 +91,7 @@ function activeTradeDeadline(listing: MarketplaceListing): number {
 }
 
 @Component({
-  imports: [DecimalPipe, FormsModule, ListingImage, ListingTypeBadge, NgTemplateOutlet, RouterLink],
+  imports: [DecimalPipe, FormsModule, ListingImage, ListingTypeBadge, TradeCountdown, NgTemplateOutlet, RouterLink],
   selector: 'app-allproducts',
   styleUrls: [
     './allproducts.css',

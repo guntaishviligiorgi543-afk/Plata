@@ -1,6 +1,7 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { TradeCountdown } from '../trade-countdown';
+import { DatePipe, DecimalPipe, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { computed, effect, untracked } from '@angular/core';
+import { computed, effect, untracked, ElementRef, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MarketplaceListing } from '../listings';
@@ -17,8 +18,18 @@ import { RegistrationEntry } from './registration-entry';
 @Component({
   selector: 'app-profile',
   templateUrl: './profile.html',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, ListingImage, ListingTypeBadge],
-  styleUrls: ['../catalog-card.css', './profile.css'],
+  imports: [
+    NgTemplateOutlet,
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    DecimalPipe,
+    TitleCasePipe,
+    ListingImage,
+    ListingTypeBadge,
+    TradeCountdown,
+  ],
+  styleUrls: ['../catalog-card.css', './profile.css', './listing-dialog.css'],
 })
 export class Profile {
   protected readonly api = inject(MarketplaceClient);
@@ -34,7 +45,7 @@ export class Profile {
   protected tabs = computed(() =>
     this.publicId()
       ? ['Listings', 'Reviews']
-      : ['My Listings', 'My Trades', 'Favorites', 'Reviews', 'Settings'],
+      : ['My Listings', 'Archived', 'My Trades', 'Favorites', 'Reviews', 'Settings'],
   );
   protected key = (label: string) => label.toLowerCase().replace('my ', '');
   protected tab = computed(
@@ -65,8 +76,11 @@ export class Profile {
       ? this.saved.favorites()
       : this.items().filter(
           (i) =>
-            this.filter() === 'All' ||
-            i.status === (this.filter() === 'Active' ? 'Available' : 'Draft'),
+            (this.filter() === 'All' ||
+              i.status === (this.filter() === 'Active' ? 'Available' : 'Draft')) &&
+            (this.tab() !== 'My Listings' ||
+              this.typeMenu.value() === 'All types' ||
+              this.typeMenu.value() === (i.type === 'Both' ? 'Trade & Sale' : i.type)),
         ),
   );
   protected visibleTrades = computed(() =>
@@ -78,16 +92,100 @@ export class Profile {
           : ['pending', 'accepted'].includes(t.status)),
     ),
   );
+  protected readonly orders = ['Newest', 'Oldest', 'A-Z', 'Z-A'] as const;
+  protected order = signal<(typeof this.orders)[number]>('Newest');
+  protected readonly sortMenu = {
+    label: 'Sort by',
+    options: this.orders,
+    value: this.order,
+    open: signal(false),
+  };
+  protected readonly typeMenu = {
+    label: 'Filter by type',
+    options: ['All types', 'Trade', 'Sale', 'Trade & Sale'],
+    value: signal('All types'),
+    open: signal(false),
+  };
+  private readonly pageSize = 12;
+  private requestedPage = signal(1);
+  private readonly collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+  private sorted<T>(rows: readonly T[], name: (row: T) => string, date: (row: T) => string) {
+    const order = this.order();
+    const direction = order === 'Newest' || order === 'Z-A' ? -1 : 1;
+    return [...rows].sort(
+      (a, b) =>
+        direction *
+        (order === 'Newest' || order === 'Oldest'
+          ? (Date.parse(date(a)) || 0) - (Date.parse(date(b)) || 0)
+          : this.collator.compare(name(a), name(b))),
+    );
+  }
+  private sortedItems = computed(() =>
+    this.sorted(
+      this.visibleItems(),
+      (i) => i.title || 'Untitled draft',
+      (i) => i.publishedAt || i.createdAt || '',
+    ),
+  );
+  private sortedTrades = computed(() =>
+    this.sorted(
+      this.visibleTrades(),
+      (t) => t.partner_name,
+      (t) => t.created_at,
+    ),
+  );
+  private sortedReviews = computed(() =>
+    this.sorted(
+      this.reviews(),
+      (r) => r.author?.display_name || 'Plata member',
+      (r) => r.created_at,
+    ),
+  );
+  protected pages = computed(() => {
+    const count =
+      this.tab() === 'Reviews'
+        ? this.reviews().length
+        : this.tab() === 'My Trades'
+          ? this.visibleTrades().length
+          : this.visibleItems().length +
+            (this.tab() === 'Favorites' ? this.saved.unavailable().length : 0);
+    return Math.max(1, Math.ceil(count / this.pageSize));
+  });
+  protected page = computed(() => Math.min(this.requestedPage(), this.pages()));
+  private pageOf<T>(rows: readonly T[], offset = 0) {
+    const start = (this.page() - 1) * this.pageSize - offset;
+    return rows.slice(Math.max(0, start), Math.max(0, start + this.pageSize));
+  }
+  protected pageItems = computed(() => this.pageOf(this.sortedItems()));
+  protected pageTrades = computed(() => this.pageOf(this.sortedTrades()));
+  protected pageReviews = computed(() => this.pageOf(this.sortedReviews()));
+  protected pageUnavailable = computed(() =>
+    this.pageOf(this.saved.unavailable(), this.visibleItems().length),
+  );
+  protected changePage(page: number) {
+    this.requestedPage.set(page);
+    this.edit.set(null);
+    this.sortMenu.open.set(false);
+    this.typeMenu.open.set(false);
+  }
   protected retry() {
     this.refresh.update((n) => n + 1);
   }
   private async load(id: string | null | undefined, tab: string, own: boolean, version: number) {
+    if (this.pending()) {
+      this.dialog().nativeElement.close();
+      this.pending.set(null);
+    }
     this.loading.set(true);
     this.error.set('');
     this.edit.set(null);
     this.password = '';
     this.file = undefined;
     this.filter.set('All');
+    this.typeMenu.value.set('All types');
+    this.changePage(1);
+    this.order.set('Newest');
     this.items.set([]);
     this.trades.set([]);
     this.reviews.set([]);
@@ -110,9 +208,17 @@ export class Profile {
         if (version !== this.version) return;
         this.summary.set(summary);
       }
-      if (tab.endsWith('Listings')) {
+      if (tab.endsWith('Listings') || tab === 'Archived') {
         const items = await this.api.profileListings(id, undefined, own);
-        if (version === this.version) this.items.set(items);
+        if (version === this.version)
+          this.items.set(
+            items.filter((item) =>
+              tab === 'Archived'
+                ? item.status === 'Archived' &&
+                  (!this.deadline(item) || Date.parse(this.deadline(item)!) > Date.now())
+                : item.status !== 'Archived',
+            ),
+          );
       } else if (tab === 'My Trades') {
         const trades = await this.api.profileTrades();
         for (const t of trades)
@@ -139,17 +245,22 @@ export class Profile {
     this.error.set('');
   }
 
+  private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('listingDialog');
+  protected pending = signal<{ action: 'delete' | 'archive'; item: MarketplaceListing } | null>(
+    null,
+  );
+
+  protected ask(action: 'delete' | 'archive', item: MarketplaceListing) {
+    this.pending.set({ action, item });
+    this.dialog().nativeElement.showModal();
+  }
+
   protected async save(
-    action: 'profile' | 'password' | 'archive' | 'edit',
+    action: 'profile' | 'password' | 'archive' | 'edit' | 'delete' | 'restore',
     item?: MarketplaceListing,
   ) {
     const id = this.user();
     if (this.saving() || !id || this.publicId()) return;
-    if (
-      action === 'archive' &&
-      !confirm('Archive this listing? It will no longer appear in the marketplace.')
-    )
-      return;
     const version = this.version;
     this.saving.set(true);
     this.error.set('');
@@ -169,7 +280,7 @@ export class Profile {
           (!this.title.trim() || !this.description.trim() || (item.type !== 'Trade' && !price))
         )
           throw new Error('Check the title, description and price.');
-        if (action === 'archive') await this.api.manageListing(item.id, action);
+        if (action !== 'edit') await this.api.manageListing(item.id, action);
         else
           await this.api.manageListing(
             item.id,
@@ -182,11 +293,14 @@ export class Profile {
       }
       if (version !== this.version) return;
       this.notice.set(
-        action === 'archive'
-          ? 'Listing archived.'
-          : action === 'password'
-            ? 'Password changed.'
-            : 'Changes saved.',
+        {
+          archive: 'Listing archived.',
+          restore: 'Listing restored.',
+          delete: 'Listing deleted.',
+          password: 'Password changed.',
+          profile: 'Changes saved.',
+          edit: 'Changes saved.',
+        }[action],
       );
       if (action !== 'password') this.refresh.update((n) => n + 1);
     } catch (e) {
@@ -196,7 +310,25 @@ export class Profile {
     }
   }
 
+  protected deadline(item: MarketplaceListing) {
+    return item.type === 'Sale' ? undefined : item.tradeExpiresAt;
+  }
+
   constructor() {
+    effect((onCleanup) => {
+      if (this.tab() !== 'Archived') return;
+      const expires = (item: MarketplaceListing) =>
+        Date.parse(this.deadline(item) ?? '') || Infinity;
+      const next = Math.min(...this.items().map(expires));
+      if (!Number.isFinite(next)) return;
+      const timer = setTimeout(
+        () => {
+          this.items.update((items) => items.filter((item) => expires(item) > Date.now()));
+        },
+        Math.min(2_147_483_647, Math.max(0, next - Date.now())),
+      );
+      onCleanup(() => clearTimeout(timer));
+    });
     let previous = '';
     let revision = 0;
     effect(() => {

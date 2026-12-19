@@ -1,0 +1,113 @@
+.contactFields {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.contactFields label {
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+.contactFields label span,
+.placeholder {
+  color: var(--muted);
+  font-weight: 400;
+}
+details {
+  margin-bottom: 6px;
+}
+summary.action {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
+  gap: 10px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary svg {
+  width: 18px;
+  flex: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  fill: none;
+}
+summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 4px auto;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+details[open] summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+.cityList {
+  margin-top: 6px;
+  max-height: min(180px, 30dvh);
+  overflow: auto;
+  color-scheme: light;
+  padding: 5px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  box-shadow: 0 6px 16px #30145416;
+}
+.cityList button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cityList button:hover {
+  background: var(--market-tint);
+}
+.cityList button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.phoneField {
+  position: relative;
+}
+.phoneField span {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+  font-weight: 700;
+  border-right: 1px solid var(--edge);
+  padding-right: 10px;
+}
+.phoneField input {
+  padding-left: 4.6rem;
+}
+.phoneField input:focus,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.contactActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.contactActions .action {
+  flex: 1;
+}
+.contactActions .textButton {
+  margin-left: auto;
+  padding: 6px;
+}

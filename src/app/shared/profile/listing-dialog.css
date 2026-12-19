@@ -1,0 +1,41 @@
+dialog {
+  margin: auto;
+  width: min(440px, 92vw);
+  padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--market-border);
+  border-radius: 24px;
+  color: var(--market-ink);
+  background: white;
+  box-shadow: 0 24px 80px #21133838;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #19112f66;
+  backdrop-filter: blur(4px);
+}
+dialog h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.035em;
+}
+dialog p {
+  margin: 12px 0 24px;
+  line-height: 1.6;
+}
+dialog strong {
+  color: var(--market-ink);
+}
+dialog > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+dialog button {
+  min-width: 92px;
+  min-height: 44px;
+}
+dialog.danger .primary {
+  background: #b42340;
+}
+dialog.danger .primary:hover {
+  background: #911931;
+}

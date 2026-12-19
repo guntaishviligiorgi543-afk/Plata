@@ -200,6 +200,65 @@
                   required /><ng-container *ngTemplateOutlet="fieldComet"
               /></label>
             }
+            @case ('contact') {
+              <div class="contactFields">
+                <label id="cityLabel">City <span>(optional)</span></label>
+                <details
+                  #picker
+                  (keydown.escape)="$event.preventDefault(); picker.open = false; summary.focus()"
+                  (focusout)="!picker.contains($any($event.relatedTarget)) && (picker.open = false)"
+                >
+                  <summary
+                    #summary
+                    data-stage-focus
+                    class="action"
+                    aria-labelledby="cityLabel cityValue"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    <span id="cityValue" [class.placeholder]="!city">{{
+                      city || "Can't find your city? Choose a nearby one."
+                    }}</span>
+                  </summary>
+                  <div class="cityList">
+                    @if (cityStatus() === 'failed') {
+                      <button type="button" (click)="loadCities()">
+                        Could not load cities. Retry
+                      </button>
+                    } @else if (cityStatus() === 'loading') {
+                      <p role="status">Loading cities...</p>
+                    } @else {
+                      @for (option of ['', ...cities()]; track option) {
+                        <button
+                          type="button"
+                          [attr.aria-pressed]="city === option"
+                          (click)="city = option; picker.open = false; summary.focus()"
+                        >
+                          {{ option || 'No city' }}
+                        </button>
+                      }
+                    }
+                  </div>
+                </details>
+                <label for="registrationPhone">Phone <span>(optional)</span></label>
+                <div class="phoneField">
+                  <span>+995</span>
+                  <input
+                    id="registrationPhone"
+                    type="tel"
+                    inputmode="tel"
+                    autocomplete="tel-national"
+                    name="phone"
+                    placeholder="5XX XX XX XX"
+                    aria-label="Phone number after +995"
+                    [(ngModel)]="phone"
+                    (ngModelChange)="error.set('')"
+                  />
+                </div>
+              </div>
+            }
             @case ('password') {
               <label class="field" [attr.data-validation]="fieldStatus().password"
                 ><svg
@@ -307,7 +366,9 @@
           }
           <div class="formFeedback">
             @if (error()) {
-              <p class="error" role="alert">{{ error() }}</p>
+              <p class="error" [class.registrationNotice]="step() === 'email'" role="alert">
+                {{ error() }}
+              </p>
             } @else if (busy()) {
               <p class="hint" role="status">
                 {{ step() === 'login' ? 'Signing in…' : 'Please wait…' }}
@@ -326,7 +387,21 @@
               Already registered?
             </button>
           }
-          @if (profilePending() && error()) {
+          @if (step() === 'contact') {
+            <div class="contactActions">
+              <button type="submit" class="action signIn" [disabled]="busy() || sliding()">
+                Finish registration
+              </button>
+              <button
+                type="button"
+                class="textButton"
+                [disabled]="busy() || sliding()"
+                (click)="finish(true)"
+              >
+                Skip
+              </button>
+            </div>
+          } @else if (profilePending() && error()) {
             <button class="textButton" type="button" [disabled]="busy()" (click)="advance(true)">
               Retry saving profile
             </button>
@@ -383,6 +458,10 @@
           <li
             [attr.aria-current]="step() === 'password' ? 'step' : null"
             aria-label="Create password"
+          ></li>
+          <li
+            [attr.aria-current]="step() === 'contact' ? 'step' : null"
+            aria-label="Optional contact details"
           ></li>
         </ol>
       }

@@ -1,4 +1,4 @@
-﻿<main>
+<main>
   @if (!publicId() && !user()) {
     <section class="panel">
       <h1>My Profile</h1>
@@ -14,7 +14,7 @@
             <span class="avatar">{{ p.name.charAt(0) }}</span>
           }
           <div>
-            <h2>{{ p.name }}</h2>
+            <h2>{{ p.name | titlecase }}</h2>
             <p>{{ p.city }}</p>
             @if (!publicId()) {
               <a class="editLink" routerLink="/profile" [queryParams]="{ tab: 'settings' }"
@@ -41,11 +41,44 @@
         }
       </nav>
     </aside>
-    <section>
+    <ng-template #choiceControl let-control>
+      <div
+        class="sort"
+        #menu
+        (document:click)="!menu.contains($any($event.target)) && control.open.set(false)"
+        (keydown.escape)="control.open.set(false); trigger.focus()"
+        (focusout)="!menu.contains($any($event.relatedTarget)) && control.open.set(false)"
+      >
+        <button
+          #trigger
+          class="trigger"
+          [attr.aria-expanded]="control.open()"
+          [attr.aria-label]="control.label + ' ' + control.value()"
+          (click)="control.open.set(!control.open())"
+        >
+          {{ control.value() }}
+        </button>
+        @if (control.open()) {
+          <div class="options" role="group" [attr.aria-label]="control.label">
+            @for (option of control.options; track option) {
+              <button
+                [attr.aria-pressed]="option === control.value()"
+                (click)="control.value.set(option); changePage(1); trigger.focus()"
+              >
+                {{ option }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </ng-template>
+    <section #results>
       <div class="row">
         <h1>{{ tab() }}</h1>
         @if (tab() === 'My Listings') {
           <a class="primary" routerLink="/add-product">List a device</a>
+        } @else if (tab() !== 'Settings') {
+          <ng-container *ngTemplateOutlet="choiceControl; context: { $implicit: sortMenu }" />
         }
       </div>
       @if (notice()) {
@@ -55,7 +88,7 @@
         <div role="alert">{{ error() }} <button (click)="retry()">Reload</button></div>
       }
       @if (loading()) {
-        <p role="status">Loading…</p>
+        <p class="profile-state" role="status">Loading…</p>
       } @else if (person()) {
         @if (tab() === 'My Listings' || tab() === 'My Trades') {
           <div class="filters">
@@ -65,9 +98,15 @@
                 : ['All', 'In progress', 'Completed'];
               track f
             ) {
-              <button [attr.aria-pressed]="filter() === f" (click)="filter.set(f); edit.set(null)">
+              <button [attr.aria-pressed]="filter() === f" (click)="filter.set(f); changePage(1)">
                 {{ f }}
               </button>
+            }
+            @if (tab() === 'My Listings') {
+              <div class="listing-controls">
+                <ng-container *ngTemplateOutlet="choiceControl; context: { $implicit: typeMenu }" />
+                <ng-container *ngTemplateOutlet="choiceControl; context: { $implicit: sortMenu }" />
+              </div>
             }
           </div>
         }
@@ -114,14 +153,15 @@
                 <b>{{ score.average_rating }}</b> / 5 · {{ score.review_count }} reviews
               </div>
             } @else {
-              <p>No reviews yet</p>
+              <p class="profile-state">No reviews yet</p>
             }
           }
-          @for (r of reviews(); track r.id) {
+          @for (r of pageReviews(); track r.id) {
             <article class="panel">
               <div class="row">
-                <strong>{{ r.author?.display_name || 'Plata member' }}</strong
-                ><time>{{ r.created_at | date }}</time>
+                <strong>{{ r.author?.display_name || 'Plata member' }}</strong><time>{{
+                  r.created_at | date
+                }}</time>
               </div>
               <div class="stars" [attr.aria-label]="r.rating + ' out of 5'">
                 {{ '★'.repeat(r.rating) }}{{ '☆'.repeat(5 - r.rating) }}
@@ -132,7 +172,7 @@
             </article>
           }
         } @else if (tab() === 'My Trades' && !publicId()) {
-          @for (t of visibleTrades(); track t.offer_id) {
+          @for (t of pageTrades(); track t.offer_id) {
             <article class="panel">
               <div class="row">
                 <h2>Trade with {{ t.partner_name }}</h2>
@@ -147,8 +187,9 @@
                     @if (d.url) {
                       <img [src]="d.url" alt="" />
                     }
-                    <small>{{ $index ? 'You receive' : 'You offer' }}</small
-                    ><strong>{{ d.title }}</strong>
+                    <small>{{ $index ? 'You receive' : 'You offer' }}</small><strong>{{
+                      d.title
+                    }}</strong>
                   </div>
                 }
               </div>
@@ -170,7 +211,7 @@
             </article>
           } @empty {
             @if (!error()) {
-              <p>No trades yet.</p>
+              <p class="profile-state">No trades yet.</p>
             }
           }
         } @else {
@@ -178,7 +219,7 @@
             <div role="alert">{{ saved.failure() }} <button (click)="retry()">Retry</button></div>
           }
           @if (tab() === 'Favorites' && saved.loading()) {
-            <p>Loading favorites…</p>
+            <p class="profile-state" role="status">Loading favorites…</p>
           } @else {
             @if (edit(); as item) {
               <form class="panel" (ngSubmit)="save('edit', item)">
@@ -208,7 +249,7 @@
               </form>
             }
             <div class="cards">
-              @for (item of visibleItems(); track item.id) {
+              @for (item of pageItems(); track item.id) {
                 <article class="productCard">
                   <app-listing-type-badge [type]="item.type" />
                   <a
@@ -226,7 +267,7 @@
                       <p class="productLocation">{{ item.city }}</p>
                     </div></a
                   >
-                  @if (tab() === 'My Listings' && !publicId()) {
+                  @if ((tab() === 'My Listings' || tab() === 'Archived') && !publicId()) {
                     <div class="actions">
                       <small class="status">{{
                         item.status === 'Available' ? 'Active' : item.status
@@ -239,15 +280,60 @@
                           >Continue draft</a
                         >
                       }
-                      @if (item.status === 'Available') {
-                        <button [disabled]="saving()" (click)="startEdit(item)">Edit</button
-                        ><button [disabled]="saving()" (click)="save('archive', item)">
-                          Archive
+                      @if (item.status === 'Archived') {
+                        @if (deadline(item); as expiry) {
+                          <small class="expiry">Auto-deletes {{ expiry | date: 'medium' }}</small>
+                        }
+                        <button [disabled]="saving()" (click)="save('restore', item)">
+                          Restore
                         </button>
+                      }
+                      @if (item.status === 'Available') {
+                        <span class="listing-action">
+                          <button aria-label="Edit" [disabled]="saving()" (click)="startEdit(item)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M4 16 16.5 3.5a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4" />
+                            </svg>
+                          </button>
+                          <span aria-hidden="true">Edit</span>
+                        </span>
+                        <span class="listing-action">
+                          <button
+                            aria-label="Archive"
+                            [disabled]="saving()"
+                            (click)="ask('archive', item)"
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <rect x="2" y="3" width="20" height="5" rx="1.5" />
+                              <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" />
+                            </svg>
+                          </button>
+                          <span aria-hidden="true">Archive</span>
+                        </span>
+                      }
+                      @if (item.status === 'Archived' || item.status === 'Available') {
+                        <span class="listing-action">
+                          <button
+                            aria-label="Delete"
+                            class="delete"
+                            [disabled]="saving()"
+                            (click)="ask('delete', item)"
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path
+                                d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7M14 10v7"
+                              />
+                            </svg>
+                          </button>
+                          <span aria-hidden="true">Delete</span>
+                        </span>
                       }
                     </div>
                   } @else if (tab() === 'Favorites') {
                     <button (click)="saved.remove('favorites', item.id)">♥ Remove</button>
+                  }
+                  @if (item.type !== 'Sale' && item.status === 'Available' && item.tradeExpiresAt) {
+                    <app-trade-countdown [listing]="item" />
                   }
                 </article>
               } @empty {
@@ -255,11 +341,19 @@
                   !error() &&
                   (tab() !== 'Favorites' || (!saved.failure() && !saved.unavailable().length))
                 ) {
-                  <p>{{ tab() === 'Favorites' ? 'No favorites yet.' : 'No listings yet.' }}</p>
+                  <p class="profile-state">
+                    {{
+                      tab() === 'Favorites'
+                        ? 'No favorites yet.'
+                        : tab() === 'Archived'
+                          ? 'No archived listings yet.'
+                          : 'No listings yet.'
+                    }}
+                  </p>
                 }
               }
               @if (tab() === 'Favorites') {
-                @for (id of saved.unavailable(); track id) {
+                @for (id of pageUnavailable(); track id) {
                   <article class="panel">
                     Listing unavailable
                     <button (click)="saved.remove('favorites', id)">Remove</button>
@@ -269,7 +363,67 @@
             </div>
           }
         }
+        @if (tab() !== 'Settings' && pages() > 1 && (tab() !== 'Favorites' || !saved.loading())) {
+          <div class="pagination" role="navigation" aria-label="Pagination">
+            <button
+              [disabled]="page() === 1"
+              (click)="changePage(page() - 1); results.scrollIntoView()"
+            >
+              Previous
+            </button>
+            <span aria-live="polite">{{ page() }} / {{ pages() }}</span>
+            <button
+              [disabled]="page() === pages()"
+              (click)="changePage(page() + 1); results.scrollIntoView()"
+            >
+              Next
+            </button>
+          </div>
+        }
       }
     </section>
   }
 </main>
+
+<dialog
+  #listingDialog
+  aria-labelledby="action-title"
+  aria-describedby="action-message"
+  (close)="pending.set(null)"
+  [class.danger]="pending()?.action === 'delete'"
+>
+  <h2 id="action-title">
+    @if (pending(); as request) {
+      {{ request.action === 'delete' ? 'Delete listing?' : 'Archive listing?' }}
+    }
+  </h2>
+  <p id="action-message">
+    @if (pending(); as request) {
+      @if (request.action === 'delete') {
+        Deleting <strong>{{ request.item.title }}</strong> is permanent. This cannot be undone, and
+        you will not be able to restore the listing.
+      } @else {
+        <strong>{{ request.item.title }}</strong> will disappear from the marketplace.
+        @if (deadline(request.item); as expiry) {
+          You can restore it from Archived before <strong>{{ expiry | date: 'medium' }}</strong>. At
+          that deadline it will be permanently removed from Archived. Restoring it does not restart
+          the trade timer.
+        } @else {
+          You can restore it at any time from Archived.
+        }
+      }
+    }
+  </p>
+  <div>
+    <button autofocus (click)="listingDialog.close()">OK</button>
+    @if (pending(); as request) {
+      <button
+        class="primary"
+        [disabled]="saving()"
+        (click)="listingDialog.close(); save(request.action, request.item)"
+      >
+        {{ request.action === 'delete' ? 'Delete' : 'Archive' }}
+      </button>
+    }
+  </div>
+</dialog>

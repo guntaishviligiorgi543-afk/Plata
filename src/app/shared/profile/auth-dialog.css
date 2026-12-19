@@ -286,6 +286,13 @@ input:disabled {
   color: #a22845;
   font-size: 0.9rem;
 }
+.registrationNotice {
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgb(162 40 69 / 35%);
+  border-radius: 0.75rem;
+  background: rgb(162 40 69 / 8%);
+}
+
 .hint {
   font-size: 0.85rem;
   color: var(--muted);
