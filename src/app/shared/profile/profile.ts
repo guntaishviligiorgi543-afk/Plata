@@ -48,9 +48,16 @@ export class Profile {
       : ['My Listings', 'Archived', 'My Trades', 'Favorites', 'Reviews', 'Settings'],
   );
   protected key = (label: string) => label.toLowerCase().replace('my ', '');
-  protected tab = computed(
-    () => this.tabs().find((t) => this.key(t) === this.query().get('tab')) ?? this.tabs()[0],
+  protected selectedTab = computed(() =>
+    this.tabs().find((label) => this.key(label) === this.query().get('tab')),
   );
+  protected tab = computed(() => this.selectedTab() ?? this.tabs()[0]);
+
+  protected scrollMobileProfileTop(): void {
+    if (globalThis.window?.matchMedia('(max-width: 780px)').matches) {
+      globalThis.window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }
   protected person = signal<{ name: string; city: string; avatar: string } | null>(null);
   protected summary = signal<{ review_count: number; average_rating: number | null } | null>(null);
   protected items = signal<MarketplaceListing[]>([]);

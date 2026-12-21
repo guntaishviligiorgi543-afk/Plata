@@ -1,11 +1,11 @@
-<main>
+<main [class.profileSectionOpen]="selectedTab()">
   @if (!publicId() && !user()) {
     <section class="panel">
       <h1>My Profile</h1>
       <button class="primary" (click)="open()">Sign in or register</button>
     </section>
   } @else {
-    <aside class="panel">
+    <aside class="panel profileNavigation">
       @if (person(); as p) {
         <div class="identity">
           @if (p.avatar) {
@@ -36,8 +36,22 @@
             routerLink="."
             [queryParams]="{ tab: key(t) }"
             [attr.aria-current]="tab() === t ? 'page' : null"
-            >{{ t }}</a
+            (click)="scrollMobileProfileTop()"
           >
+            <span>{{ t }}</span>
+            <svg class="profileNavIcon" viewBox="0 0 24 24" width="20" height="20"
+              fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              @switch (key(t)) {
+                @case ('listings') { <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /> }
+                @case ('archived') { <path d="M4 8v12h16V8M3 4h18v4H3zm6 8h6" /> }
+                @case ('trades') { <path d="M4 7h15m-4-4 4 4-4 4m5 6H5m4-4-4 4 4 4" /> }
+                @case ('favorites') { <path d="M20.8 8.6c0 4.1-8.8 9.4-8.8 9.4S3.2 12.7 3.2 8.6a4.4 4.4 0 0 1 8.8-.4 4.4 4.4 0 0 1 8.8.4Z" /> }
+                @case ('reviews') { <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" /> }
+                @case ('settings') { <path d="M4 7h16M4 17h16M8 4v6m8 4v6" /> }
+              }
+            </svg>
+          </a>
         }
       </nav>
     </aside>
@@ -72,7 +86,14 @@
         }
       </div>
     </ng-template>
-    <section #results>
+    <section class="profileResults" #results>
+      <a class="profileBack" routerLink="." (click)="scrollMobileProfileTop()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5m7-7-7 7 7 7" />
+        </svg>
+        Back to profile
+      </a>
       <div class="row">
         <h1>{{ tab() }}</h1>
         @if (tab() === 'My Listings') {

@@ -280,7 +280,32 @@ hr {
   color: #a32d35;
   margin: 12px 0;
 }
+.profileNavIcon,
+.profileBack {
+  display: none;
+}
+
 @media (max-width: 780px) {
+  main:not(.profileSectionOpen) > .profileResults,
+  .profileSectionOpen > .profileNavigation {
+    display: none;
+  }
+
+  .profileBack {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 12px;
+    text-decoration: none;
+  }
+
+  .profileNavIcon {
+    display: block;
+    flex: none;
+    color: var(--market-accent);
+  }
+
   main {
     display: block;
     margin-top: 12px;
@@ -299,14 +324,16 @@ hr {
     margin: 3px 0;
   }
   nav {
-    display: flex;
-    overflow-x: auto;
-    margin: 12px -10px -6px;
-    padding: 10px 0 2px;
+    gap: 8px;
   }
   nav a {
-    font-size: 1rem;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
     padding: 11px 14px;
+    border: 1px solid var(--market-border);
+    font-size: 1rem;
+    white-space: normal;
   }
   .filters button,
   .primary,
