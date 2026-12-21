@@ -88,3 +88,67 @@
   min-width: 0;
   gap: clamp(14px, 2.2vw, 22px);
 }
+
+.actionIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.favoriteAction {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.favoriteAction[aria-pressed='true'] .heartIcon {
+  fill: currentColor;
+}
+.cartIcon,
+.mobileActionLabel {
+  display: none;
+}
+@media (max-width: 820px) {
+  .actionRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+  }
+  .actionRow .sellerCard {
+    grid-column: 1 / -1;
+    order: 0;
+    margin-inline-start: 0;
+    justify-content: space-between;
+    min-width: 0;
+  }
+  .actionRow .sellerCard a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .actionRow .tradeAction,
+  .actionRow .templateMessage {
+    grid-column: 1 / -1;
+    order: 1;
+    width: 100%;
+  }
+  .actionRow .cartAction,
+  .actionRow .favoriteAction {
+    order: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding-inline: 8px;
+    min-height: 46px;
+  }
+  .actionRow .cartIcon { display: block; }
+  .actionRow .desktopActionLabel { display: none; }
+  .actionRow .mobileActionLabel { display: inline; }
+  .actionRow:not(:has(> .cartAction)) > .favoriteAction,
+  .actionRow:not(:has(> .favoriteAction)) > .cartAction,
+  .actionRow > p {
+    grid-column: 1 / -1;
+  }
+  .actionRow > p { order: 3; }
+}
