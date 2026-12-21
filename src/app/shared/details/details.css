@@ -267,3 +267,30 @@
     grid-auto-columns: min(76%, 280px);
   }
 }
+
+/* Reserve the detail layout without flashing a loading screen on fast requests. */
+.pendingDetails {
+  min-height: 55vh;
+  opacity: 0;
+  animation: revealDetails 1ms step-end 320ms forwards;
+}
+@keyframes revealDetails { to { opacity: 1; } }
+.pendingPhoto {
+  min-height: 260px;
+  aspect-ratio: 1;
+  background: var(--market-tint);
+}
+.pendingInfo {
+  display: grid;
+  gap: 16px;
+  min-height: 200px;
+  align-content: start;
+}
+.pendingInfo span {
+  height: 14px;
+  border-radius: 8px;
+  background: var(--market-tint);
+}
+.pendingInfo span:first-child { width: 75%; height: 30px; }
+.pendingInfo span:nth-child(2) { width: 38%; height: 24px; }
+.pendingInfo span:last-child { width: 65%; }
