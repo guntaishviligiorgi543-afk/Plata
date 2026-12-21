@@ -62,6 +62,10 @@
   padding: 8px 16px;
 }
 
+.filterClose {
+  display: none;
+}
+
 .catalogHeading {
   display: flex;
   flex-wrap: wrap;
@@ -217,11 +221,30 @@
     box-shadow: var(--catalog-shadow);
   }
 
+  .filtersOpen .filterToggle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .filterClose {
+    display: grid;
+    place-items: center;
+    justify-self: start;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--catalog-border);
+    border-radius: 50%;
+    background: var(--market-tint);
+    color: var(--market-ink);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
   #catalog-filters {
-    bottom: calc(72px + env(safe-area-inset-bottom));
+    bottom: calc(16px + env(safe-area-inset-bottom));
     box-sizing: border-box;
     width: min(360px, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-    max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 16px;

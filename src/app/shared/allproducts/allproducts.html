@@ -13,15 +13,21 @@
         type="button"
         aria-controls="catalog-filters"
         [attr.aria-expanded]="filtersOpen()"
+        [attr.aria-hidden]="filtersOpen() ? true : null"
+        [attr.tabindex]="filtersOpen() ? -1 : null"
         (click)="toggleFilters(filterToggle)"
       >
-        {{ filtersOpen() ? 'Close filters' : 'Filters' }}
+        Filters
       </button>
 
       <form
         id="catalog-filters"
         (ngSubmit)="applyFilters(filtersOpen() ? filterToggle : undefined)"
       >
+        <button class="filterClose" type="button" aria-label="Close filters"
+          (click)="closeFilters(filterToggle)">
+          <span aria-hidden="true">×</span>
+        </button>
         <div class="filterFields">
           <div class="filterGroup">
             <label for="catalog-category">Category</label>
