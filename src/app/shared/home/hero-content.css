@@ -134,6 +134,11 @@
   }
 
   .slideContent {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
     width: min(100%, 33rem);
     min-height: 200px;
     padding: clamp(18px, 4.8vw, 30px);
@@ -146,7 +151,7 @@
   .slideContent p {
     font-size: clamp(1rem, 4.3vw, 1.15rem);
     line-height: 1.4;
-    margin: 10px auto 16px;
+    margin: 0 auto;
   }
 
   .slideContent .slideAction {
