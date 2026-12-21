@@ -286,6 +286,41 @@
 }
 
 @media (max-width: 740px) {
+  .tradeCard {
+    --trade-card-padding: clamp(12px, 2vw, 22px);
+    --trade-thumbnail-size: 48px;
+    --trade-thumbnail-gap: 8px;
+    padding: var(--trade-card-padding);
+  }
+
+  .tradeCard:has(.tradeThumbnails) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tradeCard:has(.tradeThumbnails) .tradePhoto {
+    margin-bottom: calc(var(--trade-thumbnail-size) + var(--trade-thumbnail-gap));
+  }
+
+  .tradeThumbnails {
+    position: absolute;
+    inset-inline: var(--trade-card-padding);
+    top: calc(var(--trade-card-padding) + var(--trade-photo-height) + var(--trade-thumbnail-gap));
+    width: max-content;
+    max-width: calc(100% - 2 * var(--trade-card-padding));
+    margin-inline: auto;
+    flex-direction: row;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .tradeThumbnails button {
+    width: var(--trade-thumbnail-size);
+    height: var(--trade-thumbnail-size);
+  }
+
   .listingGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
