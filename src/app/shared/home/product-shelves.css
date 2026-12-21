@@ -102,8 +102,23 @@
 }
 
 @media (max-width: 640px) {
-  .shelfViewport {
-    --shelf-card-width: 66%;
+  .productShelf .shelfViewport {
+    --shelf-card-width: 100%;
+  }
+
+  .productShelf .shelfViewport::before,
+  .productShelf .shelfViewport::after {
+    display: none;
+  }
+
+  .shelfDescription {
+    height: auto;
+    min-height: var(--shelf-description-height);
+  }
+
+  .shelfDescription strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
