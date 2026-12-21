@@ -32,6 +32,7 @@ import { loopSlides, ShelfScroll } from './shelf-scroll';
     './featured.css',
     './market.css',
     './product-shelves.css',
+    './home-loading.css',
   ],
   templateUrl: './home.html',
 })
@@ -53,8 +54,10 @@ export class Home {
   protected selectTradePhoto(listing: MarketplaceListing, photo: ListingPhoto): void {
     this.selectedTradePhotos.update((photos) => ({ ...photos, [listing.id]: photo }));
   }
-  protected readonly saleStatus = signal('Loading listings…');
-  protected readonly tradeStatus = signal('Loading trade offers…');
+  protected readonly saleLoading = signal(true);
+  protected readonly tradeLoading = signal(true);
+  protected readonly saleStatus = signal('');
+  protected readonly tradeStatus = signal('');
   protected readonly categories = categories;
   private readonly shelfCategories = [
     { id: 'laptops', title: 'Computers' },
@@ -68,7 +71,7 @@ export class Home {
         ...shelf,
         slides: this.shelfSlides(shelf.id),
       }))
-      .filter(({ slides }) => slides.length),
+      .filter(({ slides }) => this.saleLoading() || slides.length),
   );
 
   private shelfSlides(category: CategoryId) {
@@ -146,14 +149,14 @@ export class Home {
         this.saleStatus.set('');
       },
       () => this.saleStatus.set('Listings could not be loaded.'),
-    );
+    ).finally(() => this.saleLoading.set(false));
     void this.api.ready.then(() => this.api.tradeListings()).then(
       (listings) => {
         this.featuredTrades.set(listings.slice(0, 10));
         this.tradeStatus.set('');
       },
       () => this.tradeStatus.set('Trade offers could not be loaded.'),
-    );
+    ).finally(() => this.tradeLoading.set(false));
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       this.scheduleAutoplay();
