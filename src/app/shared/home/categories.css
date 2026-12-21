@@ -81,6 +81,9 @@
   color: #242348;
   font-size: clamp(0.85rem, 2vw, 1.1rem);
   font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .categoryCard:hover span {
@@ -118,6 +121,10 @@
 @media (max-width: 740px) {
   .categoriesCarousel {
     --category-cycle: 224%;
+  }
+
+  .categoryCard {
+    padding-inline: clamp(6px, 2vw, 12px);
   }
 }
 
