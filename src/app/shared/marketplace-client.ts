@@ -710,6 +710,47 @@ export class MarketplaceClient {
     if (error) throw error;
   }
 
+  async verifyCurrentPassword(password: string): Promise<void> {
+    const user = this.account()?.user;
+    if (!user?.email || !password) throw new Error('Enter your current password.');
+    const check = await connect(true);
+    const { data, error } = await check.auth.signInWithPassword({ email: user.email, password });
+    if (error || data.user?.id !== user.id || !data.session)
+      throw new Error('Current password is incorrect or unavailable.');
+    if (this.account()?.user.id !== user.id) throw new Error('Your session changed. Sign in again.');
+    await this.useSession(data.session);
+  }
+
+  async requestEmailChange(email: string): Promise<void> {
+    const client = await this.client;
+    const { error } = await client.auth.updateUser({ email });
+    if (error) throw error;
+  }
+
+  async confirmEmailChange(email: string, token: string, expectedEmail: string): Promise<boolean> {
+    if (!/^\d{6,10}$/.test(token)) throw new Error('Enter the full verification code.');
+    const client = await this.client;
+    const { error } = await client.auth.verifyOtp({ email, token, type: 'email_change' });
+    if (error) throw error;
+    const { data, error: userError } = await client.auth.getUser();
+    if (userError) throw userError;
+    if (data.user?.email?.toLowerCase() !== expectedEmail.toLowerCase()) return false;
+    const refreshed = await client.auth.refreshSession();
+    if (refreshed.error) throw refreshed.error;
+    return true;
+  }
+
+  async deleteAccount(password: string): Promise<void> {
+    const client = await this.client;
+    const { data, error } = await client.functions.invoke<{ deleted?: boolean; error?: string }>(
+      'delete-account', { body: { password, confirmed: true } },
+    );
+    if (error) throw new Error('Account deletion is unavailable. Try again later.');
+    if (!data?.deleted) throw new Error(data?.error || 'Could not delete the account.');
+    await client.auth.signOut({ scope: 'local' });
+    this.session.set(null);
+  }
+
   async changePassword(password: string) {
     const { error } = await (await this.client).auth.updateUser({ password });
     if (error) throw error;
