@@ -9,12 +9,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { categories, CategoryId, ListingPhoto, MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { MarketplaceClient } from '../marketplace-client';
+import { findProductListings } from '../listing-search';
 
 import { ScrollReveal } from './scroll-reveal';
 import { loopSlides, ShelfScroll } from './shelf-scroll';
@@ -37,12 +38,11 @@ import { loopSlides, ShelfScroll } from './shelf-scroll';
   templateUrl: './home.html',
 })
 export class Home {
-  private readonly router = inject(Router);
   private readonly api = inject(MarketplaceClient);
   private readonly saleCatalog = signal<MarketplaceListing[]>([]);
   protected readonly featuredListings = computed(() => this.saleCatalog().slice(0, 4));
   private readonly featuredTrades = signal<MarketplaceListing[]>([]);
-  protected readonly featuredTradeSlides = computed(() => loopSlides(this.featuredTrades()));
+  protected readonly featuredTradeSlides = computed(() => loopSlides(this.featuredTrades().slice(0, 10)));
   private readonly selectedTradePhotos = signal<Record<string, ListingPhoto>>({});
 
   protected activeTradePhoto(listing: MarketplaceListing): ListingPhoto | undefined {
@@ -96,10 +96,36 @@ export class Home {
     ],
   };
 
+  protected readonly homeSearchQuery = signal('');
+  protected readonly homeSearchOpen = signal(false);
+  protected readonly homeSearchPending = computed(() => this.saleLoading() || this.tradeLoading());
+  protected readonly homeSearchResults = computed(() => {
+    const products = new Map<string, MarketplaceListing>();
+    for (const listing of [...this.saleCatalog(), ...this.featuredTrades()]) {
+      products.set(listing.id, listing);
+    }
+    return findProductListings([...products.values()], this.homeSearchQuery())
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  });
+
+  protected updateHomeSearch(value: string): void {
+    this.homeSearchQuery.set(value);
+    this.homeSearchOpen.set(!!value.trim());
+  }
+
   protected search(event: SubmitEvent, value: string): void {
     event.preventDefault();
-    const q = value.trim();
-    void this.router.navigate(['/allproducts'], { queryParams: q ? { q } : {} });
+    this.updateHomeSearch(value);
+  }
+
+  protected closeHomeSearchOutside(event: Event, form: HTMLElement): void {
+    if (!event.composedPath().includes(form)) this.homeSearchOpen.set(false);
+  }
+
+  protected closeHomeSearchBlur(event: FocusEvent, form: HTMLElement): void {
+    if (event.relatedTarget && !form.contains(event.relatedTarget as Node)) {
+      this.homeSearchOpen.set(false);
+    }
   }
 
   protected readonly categoriesPaused = signal(false);
@@ -152,7 +178,7 @@ export class Home {
     ).finally(() => this.saleLoading.set(false));
     void this.api.ready.then(() => this.api.tradeListings()).then(
       (listings) => {
-        this.featuredTrades.set(listings.slice(0, 10));
+        this.featuredTrades.set(listings);
         this.tradeStatus.set('');
       },
       () => this.tradeStatus.set('Trade offers could not be loaded.'),
