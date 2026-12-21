@@ -17,7 +17,7 @@
             <h2>{{ p.name | titlecase }}</h2>
             <p>{{ p.city }}</p>
             @if (!publicId()) {
-              <a class="editLink" routerLink="/profile" [queryParams]="{ tab: 'settings' }"
+              <a class="editLink" routerLink="/profile" [queryParams]="{ tab: 'settings' }" (click)="openSettings('menu')"
                 >Edit profile</a
               >
             } @else if (summary(); as score) {
@@ -87,15 +87,22 @@
       </div>
     </ng-template>
     <section class="profileResults" #results>
-      <a class="profileBack" routerLink="." (click)="scrollMobileProfileTop()">
+      <a class="profileBack" [class.settingsSubpage]="tab() === 'Settings' && settingsPage() !== 'menu'" routerLink="." (click)="scrollMobileProfileTop()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M19 12H5m7-7-7 7 7 7" />
         </svg>
         Back to profile
       </a>
+      @if (tab() === 'Settings' && settingsPage() !== 'menu') {
+              <button type="button" class="settingsBack" [disabled]="saving()" (click)="openSettings('menu')">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+                Back to Edit profile
+              </button>
+      }
       <div class="row">
-        <h1>{{ tab() }}</h1>
+        <h1>{{ tab() === 'Settings' ? 'Edit profile' : tab() }}</h1>
         @if (tab() === 'My Listings') {
           <a class="primary" routerLink="/add-product">List a device</a>
         } @else if (tab() !== 'Settings') {
@@ -132,6 +139,7 @@
           </div>
         }
         @if (tab() === 'Settings' && !publicId()) {
+          <div class="desktopSettings">
           <form class="panel" (ngSubmit)="save('profile')">
             <h2>Edit profile</h2>
             <div class="fields">
@@ -167,6 +175,83 @@
             <hr />
             <button [disabled]="saving()" (click)="signOut()">Sign out</button>
           </section>
+          </div>
+          <div class="mobileSettings">
+            @if (settingsPage() === 'menu') {
+              <div class="panel settingsMenu" aria-label="Edit profile">
+                <button type="button" [disabled]="saving()" (click)="openSettings('profile')">
+                  Edit name, city & profile photo <span aria-hidden="true">›</span>
+                </button>
+                <button type="button" [disabled]="saving()" (click)="openSettings('email')">
+                  Change email <span aria-hidden="true">›</span>
+                </button>
+                <button type="button" [disabled]="saving()" (click)="openSettings('password')">
+                  Change password <span aria-hidden="true">›</span>
+                </button>
+                <button type="button" class="dangerAction" [disabled]="saving()" (click)="openSettings('delete')">
+                  Delete account <span aria-hidden="true">›</span>
+                </button>
+              </div>
+              <button type="button" [disabled]="saving()" (click)="signOut()">Sign out</button>
+            } @else {
+              @if (settingsError()) { <p role="alert">{{ settingsError() }}</p> }
+              @if (settingsPage() === 'profile') {
+                <form class="panel" (ngSubmit)="save('profile')">
+                  <h2>Edit profile</h2>
+                  <label>Name<input required maxlength="80" name="mobileName" [(ngModel)]="name" /></label>
+                  <label>City<input name="mobileCity" [(ngModel)]="city" /></label>
+                  <label>Profile photo<input type="file" accept="image/png,image/jpeg,image/webp"
+                    #mobilePhoto (change)="file = mobilePhoto.files?.[0]" /><small>PNG, JPEG or WebP · Up to 5 MB</small></label>
+                  <button class="primary" [disabled]="saving()">Save changes</button>
+                </form>
+              } @else {
+                <form class="panel" (ngSubmit)="advanceSecurity()">
+                  <h2>{{ settingsPage() === 'email' ? 'Change email' : settingsPage() === 'password' ? 'Change password' : 'Delete account' }}</h2>
+                  @switch (securityStep()) {
+                    @case ('current') {
+                      <label>Current password<input required type="password" autocomplete="current-password"
+                        name="mobileCurrentPassword" [(ngModel)]="currentPassword" /></label>
+                      <button class="primary" [disabled]="saving()">Continue</button>
+                    }
+                    @case ('email') {
+                      <p>Current email · {{ api.account()?.user?.email }}</p>
+                      <label>New email<input required type="email" autocomplete="email" name="mobileNewEmail" [(ngModel)]="newEmail" /></label>
+                      <button class="primary" [disabled]="saving()">Send code</button>
+                    }
+                    @case ('otp') {
+                      <p>Enter the verification code sent to {{ newEmail }}.</p>
+                      <label>Verification code<input required inputmode="numeric" autocomplete="one-time-code"
+                        name="mobileEmailCode" [(ngModel)]="emailCode" maxlength="10" /></label>
+                      <button class="primary" [disabled]="saving()">Verify code</button>
+                    }
+                    @case ('oldOtp') {
+                      <p>Your email provider also requires confirmation of your current email. Enter the code sent there.</p>
+                      <label>Verification code<input required inputmode="numeric" autocomplete="one-time-code"
+                        name="mobileOldEmailCode" [(ngModel)]="emailCode" maxlength="10" /></label>
+                      <button class="primary" [disabled]="saving()">Verify code</button>
+                    }
+                    @case ('newPassword') {
+                      <label>New password<input required type="password" autocomplete="new-password" minlength="8"
+                        name="mobileNewPassword" [(ngModel)]="newPassword" /></label>
+                      <label>Confirm new password<input required type="password" autocomplete="new-password" minlength="8"
+                        name="mobileConfirmPassword" [(ngModel)]="confirmPassword" /></label>
+                      <button class="primary" [disabled]="saving()">Change password</button>
+                    }
+                    @case ('confirm') {
+                      <div class="accountDeleteAlert" role="alert">
+                        <strong>Permanently delete your account?</strong>
+                        <p>This action cannot be undone. Cancel to keep your account.</p>
+                      </div>
+                      <div class="settingsConfirmActions">
+                        <button type="button" [disabled]="saving()" (click)="openSettings('menu')">Cancel</button>
+                        <button class="primary dangerAction" [disabled]="saving()">Delete account</button>
+                      </div>
+                    }
+                  }
+                </form>
+              }
+            }
+          </div>
         } @else if (tab() === 'Reviews') {
           @if (summary(); as score) {
             @if (score.review_count) {
