@@ -102,13 +102,8 @@
 }
 
 @media (max-width: 640px) {
-  .productShelf .shelfViewport {
-    --shelf-card-width: 100%;
-  }
-
-  .productShelf .shelfViewport::before,
-  .productShelf .shelfViewport::after {
-    display: none;
+  .shelfViewport {
+    --shelf-card-width: 66%;
   }
 
   .shelfDescription {
