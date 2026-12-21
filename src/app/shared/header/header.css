@@ -13,6 +13,13 @@
   top: auto;
 }
 
+@media (max-width: 920px) {
+  :host {
+    position: relative;
+    top: auto;
+  }
+}
+
 .header {
   max-width: 1200px;
   margin-inline: auto;
