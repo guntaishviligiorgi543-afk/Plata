@@ -175,8 +175,14 @@
     </button>
   </section>
 
+  <ng-template #skeletonCard>
+    <div class="homeSkeletonCard" aria-hidden="true">
+      <div class="skeletonPhoto"></div>
+      <div class="skeletonInfo"><span></span><span></span></div>
+    </div>
+  </ng-template>
   @for (shelf of productShelves(); track shelf.id) {
-    <section appScrollReveal class="productShelf" [attr.aria-labelledby]="'shelf-' + shelf.id">
+    <section appScrollReveal class="productShelf" [attr.aria-busy]="saleLoading()" [attr.aria-labelledby]="'shelf-' + shelf.id">
       <header class="featuredHeading">
         <h2 [id]="'shelf-' + shelf.id">{{ shelf.title }}</h2>
         <a
@@ -186,6 +192,13 @@
           >View all</a
         >
       </header>
+      @if (saleLoading()) {
+        <div class="homeSkeleton shelfSkeleton" role="status" aria-label="Loading products">
+          @for (_ of [1, 2, 3]; track _) {
+            <ng-container *ngTemplateOutlet="skeletonCard" />
+          }
+        </div>
+      } @else {
       <div class="shelfViewport" appShelfScroll>
         @for (slide of shelf.slides; track $index) {
           @let listing = slide.item;
@@ -207,6 +220,7 @@
           </a>
         }
       </div>
+      }
     </section>
   }
 
@@ -221,11 +235,18 @@
     </div>
   </aside>
 
-  <section appScrollReveal class="featured listings" aria-labelledby="catalog-title">
+  <section appScrollReveal class="featured listings" [attr.aria-busy]="saleLoading()" aria-labelledby="catalog-title">
     <header class="featuredHeading">
       <h2 id="catalog-title">Latest listings</h2>
       <a routerLink="/allproducts">View all</a>
     </header>
+    @if (saleLoading()) {
+      <div class="listingGrid homeSkeleton latestSkeleton" role="status" aria-label="Loading latest listings">
+        @for (_ of [1, 2, 3, 4]; track _) {
+          <ng-container *ngTemplateOutlet="skeletonCard" />
+        }
+      </div>
+    } @else {
     <div class="listingGrid">
       @for (listing of featuredListings(); track listing.id) {
         <a class="listingCard" [routerLink]="['/details', listing.id]">
@@ -249,14 +270,19 @@
         }
       }
     </div>
+    }
   </section>
 
-  <section appScrollReveal class="featured trades" aria-labelledby="trades-title">
+  <section appScrollReveal class="featured trades" [attr.aria-busy]="tradeLoading()" aria-labelledby="trades-title">
     <header class="featuredHeading">
       <h2 id="trades-title">Latest trade offers</h2>
       <a routerLink="/trade">Browse trades</a>
     </header>
-    @if (featuredTradeSlides().length) {
+    @if (tradeLoading()) {
+      <div class="homeSkeleton tradeSkeleton" role="status" aria-label="Loading trade offers">
+        <ng-container *ngTemplateOutlet="skeletonCard" />
+      </div>
+    } @else if (featuredTradeSlides().length) {
       <div class="shelfViewport tradeCarousel" appShelfScroll role="group" aria-labelledby="trades-title">
         @for (slide of featuredTradeSlides(); track $index) {
           @let listing = slide.item;
