@@ -151,7 +151,7 @@
       <details
         #accountMenu
         class="headerAccount"
-        (focusout)="closeOnFocusLeave($event, accountMenu)"
+        (focusout)="$event.relatedTarget && closeOnFocusLeave($event, accountMenu)"
         (document:click)="closeOnOutsideClick($event, accountMenu)"
         (keydown.escape)="accountTrigger.focus(); accountMenu.open = false"
       >
@@ -179,10 +179,10 @@
               <p role="alert">{{ signOutError() }}</p>
             }
           } @else {
-            <button type="button" (click)="accountTrigger.focus(); accountMenu.open = false; openAuth('signup', accountTrigger)">
+            <button type="button" (click)="openAuth('signup', accountTrigger); accountMenu.open = false">
               Sign up
             </button>
-            <button type="button" (click)="accountTrigger.focus(); accountMenu.open = false; openAuth('signin', accountTrigger)">
+            <button type="button" (click)="openAuth('signin', accountTrigger); accountMenu.open = false">
               Sign in
             </button>
           }
