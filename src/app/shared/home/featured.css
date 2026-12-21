@@ -238,46 +238,42 @@
 }
 
 .sec4Card {
-  --card-tint: var(--market-tint);
   --action-color: #57369c;
-  position: relative;
+  display: grid;
+  place-items: center;
   min-height: clamp(280px, 29vw, 390px);
-  overflow: hidden;
-  border: 1px solid var(--card-tint);
+  padding: clamp(18px, 4vw, 36px);
+  box-sizing: border-box;
+  border: 1px solid var(--market-border);
   border-radius: clamp(18px, 2.5vw, 30px);
-  background: var(--card-tint);
+  background-color: #242348;
+  background-image: linear-gradient(rgb(14 18 33 / 58%), rgb(14 18 33 / 58%)), var(--card-image);
+  background-position: center;
+  background-size: cover;
+  color: #fff;
+  text-align: center;
 }
 
-.sec4Card + .sec4Card {
-  --card-tint: var(--market-tint);
+.sec4CardSell {
+  --card-image: url('/images/plata-sell-background.jpg');
+}
+
+.sec4CardTrade {
+  --card-image: url('/images/plata-trade-background.jpg');
   --action-color: #17655b;
 }
 
-.sec4Card .productImagePlaceholder {
-  position: absolute;
-  inset: 0;
-  --placeholder-tint: var(--card-tint);
-}
-
 .sec4Copy {
-  position: absolute;
-  inset: auto 12px 12px;
-  box-sizing: border-box;
-  max-width: 410px;
-  padding: 14px;
-  border-radius: 14px;
-  background: transparent;
+  width: min(100%, 410px);
 }
 
 .sec4Card h3 {
   margin: 0;
-  color: var(--action-color);
   font-size: clamp(1.2rem, 2.1vw, 1.65rem);
 }
 
 .sec4Card p {
   margin: 6px 0 12px;
-  color: #494661;
   line-height: 1.55;
 }
 
