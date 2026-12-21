@@ -13,7 +13,7 @@ import { SavedListings } from '../saved-listings';
 @Component({
   imports: [Cart, DecimalPipe, ListingImage, RouterLink],
   selector: 'app-header',
-  styleUrls: ['./header.css', './header-upper.css', './header-lower.css'],
+  styleUrls: ['./header.css', './header-upper.css', './header-lower.css', './header-loading.css'],
   templateUrl: './header.html',
 })
 export class Header {
@@ -23,6 +23,14 @@ export class Header {
   protected readonly saved = inject(SavedListings);
   protected readonly savedAdditions = this.saved.additions;
   protected readonly account = this.api.account;
+  protected readonly headerLoading = signal(true);
+
+  constructor() {
+    void this.api.ready.then(
+      () => this.headerLoading.set(false),
+      () => this.headerLoading.set(false),
+    );
+  }
   protected readonly signingOut = signal(false);
   protected readonly signOutError = signal('');
   protected readonly searchQuery = signal('');
