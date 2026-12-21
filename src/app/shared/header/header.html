@@ -1,5 +1,25 @@
-<header class="header">
-  <div class="upperHeaderContent">
+<header class="header" [class.headerIsLoading]="headerLoading()" [attr.aria-busy]="headerLoading()">
+  @if (headerLoading()) {
+    <div class="headerSkeleton" role="status" aria-label="Loading navigation">
+      <div class="upperHeaderContent" aria-hidden="true">
+        <div class="headerLeft"><span class="headerBone skeletonLogo"></span></div>
+        <div class="headerSearch headerBone"></div>
+        <div class="headerRight">
+          <span class="headerShopLink headerBone skeletonShop"></span>
+          @for (_ of [1, 2, 3, 4]; track _) {
+            <span class="headerBone iconButton"></span>
+          }
+          <span class="burger headerBone iconButton"></span>
+        </div>
+      </div>
+      <div class="headerLower" aria-hidden="true">
+        <span class="headerBone skeletonNav"></span>
+        <span class="headerBone headerMarket"></span>
+        <span class="headerBone skeletonContact"></span>
+      </div>
+    </div>
+  }
+  <div class="upperHeaderContent" [attr.inert]="headerLoading() ? '' : null">
     <div class="headerLeft">
       <a class="logo" routerLink="/home"><img src="plata-logo.svg" alt="Plata" width="1562" height="508" /></a>
     </div>
@@ -40,7 +60,14 @@
       @if (searchOpen()) {
         <div class="headerSearchResults" id="header-search-results">
           @if (searchLoading()) {
-            <p role="status">Searching listings…</p>
+            <div class="headerSearchSkeleton" role="status" aria-label="Searching listings">
+              @for (_ of [1, 2, 3]; track _) {
+                <div class="skeletonSearchRow" aria-hidden="true">
+                  <span class="headerBone skeletonSearchPhoto"></span>
+                  <div><span class="headerBone"></span><span class="headerBone"></span></div>
+                </div>
+              }
+            </div>
           } @else {
             @if (searchError()) {
               <p role="status">{{ searchError() }}</p>
@@ -231,7 +258,7 @@
       </div>
     </div>
   </div>
-  <div class="headerLower">
+  <div class="headerLower" [attr.inert]="headerLoading() ? '' : null">
     <details
       #offers
       class="headerOffers"
