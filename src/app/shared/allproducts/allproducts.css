@@ -194,17 +194,41 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .filterColumn,
+  .filterPanel {
+    display: contents;
+  }
+
   .filterPanel h2,
   .filterPanel:not(.filtersOpen) #catalog-filters {
     display: none;
   }
 
+  .filterToggle,
+  #catalog-filters {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left));
+    z-index: 11;
+  }
+
   .filterToggle {
     display: inline-block;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    box-shadow: var(--catalog-shadow);
   }
 
   #catalog-filters {
-    margin-top: 16px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    width: min(360px, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    border: 1px solid var(--catalog-border);
+    border-radius: 18px;
+    background: white;
+    box-shadow: var(--catalog-shadow);
   }
 }
 
