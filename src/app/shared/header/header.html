@@ -223,8 +223,8 @@
                 <p role="alert">{{ signOutError() }}</p>
               }
             } @else {
-              <button type="button" (click)="menu.hidePopover(); openAuth('signin', mobileMenuButton)">Sign in</button>
-              <button type="button" (click)="menu.hidePopover(); openAuth('signup', mobileMenuButton)">Register</button>
+              <button type="button" (click)="openAuth('signin', mobileMenuButton, menu)">Sign in</button>
+              <button type="button" (click)="openAuth('signup', mobileMenuButton, menu)">Sign up</button>
             }
           </div>
         </aside>

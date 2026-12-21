@@ -130,9 +130,10 @@ export class Header {
     }
   }
 
-  protected async openAuth(mode: AuthMode, opener: HTMLElement): Promise<void> {
-    await this.api.ready.catch(() => undefined);
-    if (!this.account()) this.registration.open({ mode, opener });
+  protected openAuth(mode: AuthMode, opener: HTMLElement, menu?: HTMLElement): void {
+    if (this.account()) return;
+    this.registration.open({ mode, opener });
+    menu?.hidePopover?.();
   }
 
   protected async signOut(menu: HTMLElement, opener: HTMLElement): Promise<void> {
