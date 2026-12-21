@@ -151,8 +151,6 @@
       <details
         #accountMenu
         class="headerAccount"
-        (pointerenter)="openOnHover($event, accountMenu)"
-        (pointerleave)="closeOnHoverLeave($event, accountMenu)"
         (focusout)="closeOnFocusLeave($event, accountMenu)"
         (document:click)="closeOnOutsideClick($event, accountMenu)"
         (keydown.escape)="accountTrigger.focus(); accountMenu.open = false"
