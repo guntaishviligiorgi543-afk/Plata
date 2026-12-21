@@ -237,6 +237,7 @@
     background: var(--market-tint);
     color: var(--market-ink);
     font-size: 1.5rem;
+    line-height: 1;
     cursor: pointer;
   }
 
@@ -244,14 +245,21 @@
     bottom: calc(16px + env(safe-area-inset-bottom));
     box-sizing: border-box;
     width: min(360px, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    max-height: calc(100vh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: calc(100svh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
     padding: 16px;
     border: 1px solid var(--catalog-border);
     border-radius: 18px;
     background: white;
     box-shadow: var(--catalog-shadow);
+  }
+
+  #catalog-filters .filterFields {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 }
 
