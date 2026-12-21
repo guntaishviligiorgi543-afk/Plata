@@ -1,5 +1,5 @@
 ﻿<main>
-  <section #hero class="hero" aria-labelledby="hero-title">
+  <section #hero class="hero" [class.homeSearchActive]="homeSearchOpen()" aria-labelledby="hero-title">
     <div class="home">
       <h1 #heroHeading id="hero-title" tabindex="-1">Buy, sell and trade</h1>
       <section
@@ -113,10 +113,18 @@
     </div>
     <div appScrollReveal>
       <div class="searchBar">
-        <form role="search" (submit)="search($event, searchInput.value)">
+        <form #homeSearchForm role="search" aria-label="Home product search"
+          (submit)="search($event, searchInput.value)"
+          (document:click)="closeHomeSearchOutside($event, homeSearchForm)"
+          (focusout)="closeHomeSearchBlur($event, homeSearchForm)"
+          (keydown.escape)="searchInput.focus(); homeSearchOpen.set(false)">
           <label for="device-search">Search by brand or model</label>
           <div class="searchFields">
-            <input #searchInput id="device-search" type="search" placeholder="Search products" />
+            <input #searchInput id="device-search" type="search" placeholder="Search products"
+              autocomplete="off" [attr.aria-controls]="homeSearchOpen() ? 'home-search-results' : null"
+              (input)="updateHomeSearch(searchInput.value)"
+              (focus)="updateHomeSearch(searchInput.value)"
+              (keydown.arrowdown)="homeSearchForm.querySelector('a')?.focus(); $event.preventDefault()" />
             <button type="submit" aria-label="Search">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -124,6 +132,39 @@
                 <path d="m15 15 5 5" />
               </svg>
             </button>
+            @if (homeSearchOpen()) {
+              <div class="homeSearchResults" id="home-search-results" [attr.aria-busy]="homeSearchPending()">
+                @if (homeSearchPending()) {
+                  <p role="status">Searching products…</p>
+                } @else {
+                  @if (saleStatus() || tradeStatus()) {
+                    <p role="status">Some products could not be loaded.</p>
+                  }
+                  @if (homeSearchResults().length) {
+                    <ul aria-label="Matching products">
+                      @for (listing of homeSearchResults(); track listing.id) {
+                        <li>
+                          <a class="homeSearchCard" [routerLink]="['/details', listing.id]"
+                            (click)="homeSearchOpen.set(false)">
+                            <app-listing-image [listing]="listing" />
+                            <div class="homeSearchCardInfo">
+                              <strong>{{ listing.title }}</strong>
+                              @if (listing.type !== 'Trade') {
+                                <span>{{ listing.price | number: '1.0-2' }} GEL</span>
+                              } @else {
+                                <span>For trade</span>
+                              }
+                            </div>
+                          </a>
+                        </li>
+                      }
+                    </ul>
+                  } @else if (!saleStatus() && !tradeStatus()) {
+                    <p role="status">No products found.</p>
+                  }
+                }
+              </div>
+            }
           </div>
         </form>
         <a routerLink="/add-product">List a device</a>
