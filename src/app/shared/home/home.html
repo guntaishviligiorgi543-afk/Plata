@@ -117,7 +117,13 @@
           <label for="device-search">Search by brand or model</label>
           <div class="searchFields">
             <input #searchInput id="device-search" type="search" placeholder="Search products" />
-            <button type="submit">Search</button>
+            <button type="submit" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="5.5" />
+                <path d="m15 15 5 5" />
+              </svg>
+            </button>
           </div>
         </form>
         <a routerLink="/add-product">List a device</a>

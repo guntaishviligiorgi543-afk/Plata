@@ -1,7 +1,7 @@
 .searchBar {
   box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
   align-items: end;
   gap: 12px;
   width: min(92%, 1200px);
@@ -15,7 +15,6 @@
 }
 
 .searchBar form {
-  flex: 1 1 300px;
   min-width: 0;
 }
 .searchBar label {
@@ -24,28 +23,39 @@
   font-weight: 700;
 }
 .searchFields {
-  display: flex;
-  gap: 8px;
+  position: relative;
 }
 
 .searchFields input,
 .searchFields button,
 .searchBar a {
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 48px;
   padding: 10px 14px;
   border-radius: 12px;
   font: inherit;
 }
 
 .searchFields input {
-  flex: 1;
+  display: block;
+  width: 100%;
   min-width: 0;
+  padding-inline-end: 52px;
   border: 1px solid #b4a5d3;
   background: white;
   cursor: text;
 }
 .searchFields button {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 2px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  cursor: pointer;
   border: 0;
   background: #57369c;
   color: white;
@@ -54,6 +64,11 @@
   display: inline-grid;
   text-decoration: none;
   place-items: center;
+  min-width: 0;
+  padding: 6px 4px;
+  text-align: center;
+  line-height: 1.15;
+  font-size: clamp(0.75rem, 2.7vw, 1rem);
   border: 1px solid #b4a5d3;
   color: #43346f;
   background: white;
@@ -61,13 +76,4 @@
 .searchBar :focus-visible {
   outline: 2px solid #57369c;
   outline-offset: 2px;
-}
-
-@media (max-width: 540px) {
-  .searchFields {
-    flex-wrap: wrap;
-  }
-  .searchFields input {
-    flex: 1 0 100%;
-  }
 }
