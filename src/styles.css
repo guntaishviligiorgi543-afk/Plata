@@ -33,3 +33,10 @@ body {
   background: var(--market-tint);
   box-shadow: inset 0 0 0 1px rgb(114 92 154 / 18%);
 }
+
+@media (max-width: 720px) {
+  html:has(app-allproducts) {
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+}

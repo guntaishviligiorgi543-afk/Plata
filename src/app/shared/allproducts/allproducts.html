@@ -24,9 +24,9 @@
         id="catalog-filters"
         (ngSubmit)="applyFilters(filtersOpen() ? filterToggle : undefined)"
       >
-        <button class="filterClose" type="button" aria-label="Close filters"
+        <button class="clearFilters filterClose" type="button"
           (click)="closeFilters(filterToggle)">
-          <span aria-hidden="true">×</span>
+          Close filters
         </button>
         <div class="filterFields">
           <div class="filterGroup">
