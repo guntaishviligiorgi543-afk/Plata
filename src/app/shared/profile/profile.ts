@@ -72,6 +72,92 @@ export class Profile {
   protected name = '';
   protected city = '';
   protected password = '';
+  protected settingsPage = signal<'menu' | 'profile' | 'email' | 'password' | 'delete'>('menu');
+  protected securityStep = signal<'current' | 'email' | 'otp' | 'oldOtp' | 'newPassword' | 'confirm'>('current');
+  protected currentPassword = '';
+  protected newEmail = '';
+  protected emailCode = '';
+  protected newPassword = '';
+  protected confirmPassword = '';
+  protected settingsError = signal('');
+
+  protected openSettings(page: 'menu' | 'profile' | 'email' | 'password' | 'delete'): void {
+    if (this.saving()) return;
+    this.resetSettings(page);
+    this.scrollMobileProfileTop();
+  }
+
+  private resetSettings(page: 'menu' | 'profile' | 'email' | 'password' | 'delete' = 'menu'): void {
+    this.settingsPage.set(page);
+    this.securityStep.set('current');
+    this.currentPassword = this.newEmail = this.emailCode = this.newPassword = this.confirmPassword = '';
+    this.settingsError.set('');
+    this.notice.set('');
+    this.file = undefined;
+    const person = this.person();
+    if (person) {
+      this.name = person.name;
+      this.city = person.city;
+    }
+  }
+
+  protected async advanceSecurity(): Promise<void> {
+    if (this.saving() || !this.user() || this.publicId()) return;
+    const page = this.settingsPage();
+    const step = this.securityStep();
+    const version = this.version;
+    this.saving.set(true);
+    this.settingsError.set('');
+    try {
+      if (step === 'current') {
+        await this.api.verifyCurrentPassword(this.currentPassword);
+        if (version !== this.version || this.settingsPage() !== page) return;
+        if (page !== 'delete') this.currentPassword = '';
+        this.securityStep.set(page === 'email' ? 'email' : page === 'password' ? 'newPassword' : 'confirm');
+      } else if (step === 'email') {
+        const email = this.newEmail.trim().toLowerCase();
+        if (!email || email === this.api.account()?.user.email?.toLowerCase())
+          throw new Error('Enter a different email address.');
+        await this.api.requestEmailChange(email);
+        if (version !== this.version) return;
+        this.newEmail = email;
+        this.emailCode = '';
+        this.securityStep.set('otp');
+      } else if (step === 'otp' || step === 'oldOtp') {
+        const email = step === 'otp' ? this.newEmail : this.api.account()?.user.email;
+        if (!email) throw new Error('Your session expired. Sign in again.');
+        const confirmed = await this.api.confirmEmailChange(email, this.emailCode.trim(), this.newEmail);
+        if (version !== this.version) return;
+        this.emailCode = '';
+        if (confirmed) {
+          this.resetSettings();
+          this.notice.set('Email changed.');
+        } else {
+          this.securityStep.set('oldOtp');
+        }
+      } else if (step === 'newPassword') {
+        if (this.newPassword.length < 8) throw new Error('Use at least 8 characters.');
+        if (this.newPassword !== this.confirmPassword) throw new Error('Passwords do not match.');
+        await this.api.changePassword(this.newPassword);
+        if (version !== this.version) return;
+        this.resetSettings();
+        this.notice.set('Password changed.');
+      } else if (step === 'confirm' && page === 'delete') {
+        await this.api.deleteAccount(this.currentPassword);
+        this.resetSettings();
+        await this.router.navigate(['/home']);
+      }
+    } catch (e) {
+      if (version === this.version) this.settingsError.set(marketplaceError(e, 'Could not complete this action. Try again.'));
+    } finally {
+      this.saving.set(false);
+      if (page === 'delete' && step === 'confirm' && this.settingsPage() === 'delete') {
+        this.currentPassword = '';
+        this.securityStep.set('current');
+      }
+    }
+  }
+
   protected title = '';
   protected description = '';
   protected price = '';
@@ -347,6 +433,7 @@ export class Profile {
       untracked(() => {
         const identity = [user, publicId].join('/');
         if (previous !== identity) this.person.set(null);
+        if (previous !== identity || (tab !== 'Settings' && this.settingsPage() !== 'menu')) this.resetSettings();
         previous = identity;
         if (revision === refresh) this.notice.set('');
         revision = refresh;
