@@ -1,0 +1,44 @@
+/* Keep the real navigation's dimensions while its initial session is loading. */
+.header {
+  position: relative;
+  animation: none;
+}
+.headerIsLoading > :is(.upperHeaderContent, .headerLower) { visibility: hidden; }
+.headerSkeleton {
+  position: absolute;
+  inset: clamp(12px, 2vw, 20px);
+  pointer-events: none;
+}
+.headerSkeleton,
+.headerSearchSkeleton {
+  visibility: hidden;
+  animation: headerSkeletonReveal 1ms step-end 320ms forwards;
+}
+@keyframes headerSkeletonReveal { to { visibility: visible; } }
+.headerBone {
+  display: block;
+  background: var(--market-tint);
+  border-radius: 12px;
+}
+.skeletonLogo { width: clamp(90px, 13vw, 144px); height: 34px; }
+.headerSkeleton .headerSearch { height: 42px; }
+.headerSkeleton .headerRight .headerBone {
+  height: 42px;
+  border: 0;
+  box-shadow: none;
+  background: var(--market-tint);
+}
+.headerSkeleton .skeletonShop { width: 96px; }
+.headerSkeleton .skeletonNav { height: 38px; width: min(100%, 156px); }
+.headerSkeleton .skeletonContact { height: 28px; width: min(100%, 160px); justify-self: end; }
+.headerSkeleton .burger { display: none; }
+.headerSearchSkeleton { display: grid; gap: 8px; padding: 5px; }
+.skeletonSearchRow { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; }
+.skeletonSearchPhoto { height: 44px; }
+.skeletonSearchRow > div { display: grid; gap: 6px; }
+.skeletonSearchRow > div > span { height: 12px; width: 80%; }
+.skeletonSearchRow > div > span:last-child { width: 40%; }
+@media (max-width: 920px) {
+  .headerSkeleton .headerRight .headerBone { height: 32px; }
+  .headerSkeleton .burger { display: block; }
+}
