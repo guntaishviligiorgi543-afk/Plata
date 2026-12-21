@@ -56,6 +56,9 @@ export class Details {
   private readonly loadedId = signal<string | null>(null);
   protected readonly offerOpen = signal(false);
   protected readonly listingLoading = signal(false);
+  protected readonly listingPending = computed(() =>
+    isRemoteListing(this.id()) && (this.listingLoading() || this.loadedId() !== this.id()),
+  );
   protected readonly listingError = signal('');
   protected readonly tradeUnavailable = linkedSignal(() => {
     this.id();
@@ -159,17 +162,21 @@ export class Details {
   constructor() {
     const initialTitle = this.title.getTitle();
     inject(DestroyRef).onDestroy(() => this.title.setTitle(initialTitle));
-    effect(() => this.title.setTitle(`${this.listing()?.title ?? 'Listing not found'} | Plata`));
+    effect(() => this.title.setTitle(
+      `${this.listing()?.title ?? (this.listingPending() ? 'Product details' : 'Listing not found')} | Plata`,
+    ));
     effect((onCleanup) => {
       const id = this.id();
+      this.loadedId.set(null);
+      this.remote.set(undefined);
+      this.listingError.set('');
+      this.offerOpen.set(false);
+      this.listingLoading.set(isRemoteListing(id));
       if (!isRemoteListing(id)) return;
       let current = true;
       onCleanup(() => {
         current = false;
       });
-      this.listingLoading.set(true);
-      this.listingError.set('');
-      this.offerOpen.set(false);
       void this.api.ready
         .then(() => this.api.listing(id))
         .then((listing) => {
