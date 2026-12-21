@@ -1,0 +1,45 @@
+/* Match the detail-page loading delay; placeholders reserve the existing card space. */
+.homeSkeleton {
+  visibility: hidden;
+  animation: homeReveal 1ms step-end 320ms forwards;
+}
+@keyframes homeReveal { to { visibility: visible; } }
+.homeSkeletonCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 14px;
+  gap: 8px;
+}
+.skeletonPhoto,
+.skeletonInfo {
+  border-radius: 14px;
+  background: var(--market-tint);
+}
+.skeletonInfo {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px;
+  box-sizing: border-box;
+}
+.skeletonInfo span {
+  display: block;
+  width: 72%;
+  height: 13px;
+  border-radius: 8px;
+  background: var(--market-border);
+}
+.skeletonInfo span:last-child { width: 40%; }
+.shelfSkeleton {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vw, 18px);
+}
+.shelfSkeleton .skeletonPhoto { height: var(--shelf-image-height); }
+.shelfSkeleton .skeletonInfo { height: var(--shelf-description-height); }
+.latestSkeleton .skeletonPhoto { height: calc(clamp(72px, 11vw, 145px) + 20px); }
+.latestSkeleton .skeletonInfo { height: 80px; }
+.tradeSkeleton .skeletonPhoto { height: clamp(250px, 37vw, 460px); }
+.tradeSkeleton .skeletonInfo { height: 96px; }
