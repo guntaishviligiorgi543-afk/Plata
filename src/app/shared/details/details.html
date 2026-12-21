@@ -1,4 +1,4 @@
-<main class="details">
+<main class="details" [attr.aria-busy]="listingPending()">
   @if (listing(); as item) {
     <nav class="breadcrumbs" aria-label="Breadcrumb">
       <a routerLink="/home">Home</a><span aria-hidden="true">/</span>
@@ -308,11 +308,16 @@
         <p>No related listings to show.</p>
       }
     </section>
+  } @else if (listingPending()) {
+    <div class="detailsGrid pendingDetails" role="status" aria-label="Loading product details">
+      <div class="photoFrame pendingPhoto" aria-hidden="true"></div>
+      <div class="listingPanel pendingInfo" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+    </div>
   } @else {
     <section class="listingPanel missing">
-      <h1 #fallbackFocus tabindex="-1">
-        {{ listingLoading() ? 'Loading listing…' : listingError() || 'Listing unavailable' }}
-      </h1>
+      <h1 #fallbackFocus tabindex="-1">{{ listingError() || 'Listing unavailable' }}</h1>
       <a class="action primary" [routerLink]="returnUrl()">Back to listings</a>
     </section>
   }
