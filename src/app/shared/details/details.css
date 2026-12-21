@@ -260,7 +260,8 @@
   object-fit: scale-down;
 }
 @media (max-width: 820px) {
-  .detailsGrid {
+  .detailsGrid,
+  .conditionGrid {
     grid-template-columns: minmax(0, 1fr);
   }
   .relatedTrack {
