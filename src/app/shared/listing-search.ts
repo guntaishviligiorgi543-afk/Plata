@@ -5,6 +5,17 @@ const saleSearch = new Set(['sale', 'for sale', 'sell', 'იყიდება']
 const tradeSearch = new Set(['trade', 'for trade', 'swap', 'იცვლება']);
 const combinedSearch = new Set(['both', 'sale & trade', 'sale and trade', 'იყიდება და იცვლება']);
 
+// Home search matches device identity only; the Header retains its listing-type shortcuts.
+export function findProductListings(listings: readonly MarketplaceListing[], input: string) {
+  const query = input.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!query || saleSearch.has(query) || tradeSearch.has(query) || combinedSearch.has(query)) return [];
+  const words = query.split(' ');
+  return listings.filter((listing) => {
+    const text = [listing.title, listing.brand, listing.model].join(' ').toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
 export function findListings(listings: readonly MarketplaceListing[], input: string) {
   const query = input.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!query) return [];
