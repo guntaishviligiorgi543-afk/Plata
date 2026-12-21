@@ -124,7 +124,34 @@
 }
 
 @media (max-width: 760px) {
+  .slideTrack {
+    min-height: 410px;
+  }
+
   .slideOverlay {
-    bottom: 48px;
+    inset: 0 14px 48px;
+    gap: 12px;
+  }
+
+  .slideContent {
+    width: min(100%, 33rem);
+    min-height: 200px;
+    padding: clamp(18px, 4.8vw, 30px);
+  }
+
+  .slideContent h2 {
+    font-size: clamp(1.85rem, 6vw, 2.3rem);
+  }
+
+  .slideContent p {
+    font-size: clamp(1rem, 4.3vw, 1.15rem);
+    line-height: 1.4;
+    margin: 10px auto 16px;
+  }
+
+  .slideContent .slideAction {
+    min-height: 48px;
+    padding-inline: 26px;
+    font-size: 1.05rem;
   }
 }
