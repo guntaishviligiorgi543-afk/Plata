@@ -105,11 +105,36 @@ export class AuthDialog {
       const dialog = this.dialog().nativeElement;
       const viewport = dialog.ownerDocument.defaultView?.visualViewport;
       if (viewport) {
-        const fit = () =>
+        let frame = 0;
+        const fit = () => {
           dialog.style.setProperty('--auth-viewport-height', `${viewport.height}px`);
+          dialog.style.setProperty('--auth-viewport-top', `${viewport.offsetTop}px`);
+
+          const field = dialog.ownerDocument.activeElement;
+          if (!dialog.open || !field?.matches('input, select, textarea') || !dialog.contains(field)) return;
+          const bounds = dialog.getBoundingClientRect();
+          const target = field.getBoundingClientRect();
+          const inset = 12;
+          if (target.bottom > bounds.bottom - inset) {
+            dialog.scrollTop += target.bottom - bounds.bottom + inset;
+          } else if (target.top < bounds.top + inset) {
+            dialog.scrollTop -= bounds.top + inset - target.top;
+          }
+        };
+        const scheduleFit = () => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(fit);
+        };
         fit();
-        viewport.addEventListener('resize', fit);
-        destroy.onDestroy(() => viewport.removeEventListener('resize', fit));
+        viewport.addEventListener('resize', scheduleFit);
+        viewport.addEventListener('scroll', scheduleFit);
+        dialog.addEventListener('focusin', scheduleFit);
+        destroy.onDestroy(() => {
+          cancelAnimationFrame(frame);
+          viewport.removeEventListener('resize', scheduleFit);
+          viewport.removeEventListener('scroll', scheduleFit);
+          dialog.removeEventListener('focusin', scheduleFit);
+        });
       }
       dialog.showModal();
       this.focusStage();
@@ -507,7 +532,7 @@ export class AuthDialog {
 
   private focusStage(selector = '[data-stage-focus]'): void {
     setTimeout(() => {
-      if (this.active) this.dialog().nativeElement.querySelector<HTMLElement>(selector)?.focus();
+      if (this.active) this.dialog().nativeElement.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
     });
   }
 }

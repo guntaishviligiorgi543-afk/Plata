@@ -7,7 +7,8 @@
   color-scheme: dark;
   position: fixed;
   inset: 0;
-  inset-block-end: max(0px, calc(100% - var(--auth-viewport-height, 100dvh)));
+  inset-block-start: var(--auth-viewport-top, 0px);
+  inset-block-end: calc(100% - var(--auth-viewport-height, 100dvh) - var(--auth-viewport-top, 0px));
   margin: auto;
   box-sizing: border-box;
   height: fit-content;
@@ -354,6 +355,11 @@ input:-webkit-autofill {
   }
 }
 @media (max-width: 560px) {
+  dialog input,
+  dialog select {
+    font-size: 16px;
+  }
+
   .authLayout {
     grid-template-columns: 1fr;
   }
