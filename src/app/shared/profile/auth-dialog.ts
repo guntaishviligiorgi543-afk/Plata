@@ -380,12 +380,13 @@ export class AuthDialog {
       case 'resetEmail': {
         if (!explicit) return;
         if (!emailPattern.test(email)) {
-          this.error.set('Enter a valid email address.');
+          await this.check(['email'], () => false);
+          if (this.active) this.error.set('Enter a valid email address.');
           return;
         }
         if (this.sentTo() !== email) {
           await this.run(async () => {
-            await this.api.requestPasswordRecovery(email);
+            await this.check(['email'], () => this.api.requestPasswordRecovery(email));
             if (!this.active) return;
             this.sentTo.set(email);
             this.waitToResend();
@@ -393,11 +394,14 @@ export class AuthDialog {
           }, 'Could not request a recovery code. Try again.');
         } else {
           if (!new RegExp(`^\\d{${this.otpLength}}$`).test(this.fields.code.trim())) {
-            this.error.set(`Enter the ${this.otpLength}-digit verification code.`);
+            await this.check(['code'], () => false);
+            if (this.active) this.error.set(`Enter the ${this.otpLength}-digit verification code.`);
             return;
           }
           await this.run(async () => {
-            await this.api.verifyPasswordRecovery(email, this.fields.code.trim());
+            await this.check(['code'], () =>
+              this.api.verifyPasswordRecovery(email, this.fields.code.trim()),
+            );
             if (!this.active) return;
             clearTimeout(this.resendTimer);
             this.fields.code = '';
@@ -410,15 +414,19 @@ export class AuthDialog {
         if (!explicit) return;
         const { password, confirmation } = this.fields;
         if (password.length < 8) {
-          this.error.set('Use at least 8 characters.');
+          await this.check(['password'], () => false);
+          if (this.active) this.error.set('Use at least 8 characters.');
           return;
         }
         if (password !== confirmation) {
-          this.error.set('Passwords do not match.');
+          await this.check(['confirmation'], () => false);
+          if (this.active) this.error.set('Passwords do not match.');
           return;
         }
         await this.run(async () => {
-          await this.api.saveRecoveredPassword(password);
+          await this.check(['password', 'confirmation'], () =>
+            this.api.saveRecoveredPassword(password),
+          );
           if (!this.active) return;
           this.fields.password = this.fields.confirmation = '';
           await this.slideTo('resetSuccess');
@@ -461,7 +469,7 @@ export class AuthDialog {
     this.waitToResend();
     await this.run(
       () => this.step() === 'resetEmail'
-        ? this.api.requestPasswordRecovery(this.sentTo())
+        ? this.check(['email'], () => this.api.requestPasswordRecovery(this.sentTo()))
         : this.api.resendRegistrationCode(this.sentTo()),
       'Could not resend the code.',
     );
