@@ -136,6 +136,7 @@ export class MarketplaceClient {
   private readonly client = connect();
   private readonly viewedListings = new Set<string>();
   private registration?: ReturnType<typeof connect>;
+  private recovery?: { email: string; client: ReturnType<typeof connect>; verified: boolean };
   private pendingRegistration?: { email: string; userId: string };
   private readonly session = signal<Session | null>(null);
   readonly account = this.session.asReadonly();
@@ -183,6 +184,51 @@ export class MarketplaceClient {
     const completion = await client.rpc('complete_registration');
     if (completion.error) throw completion.error;
     await this.useSession(data.session);
+  }
+
+  async requestPasswordRecovery(email: string): Promise<void> {
+    this.clearPasswordRecovery();
+    const recovery = { email, client: connect(true), verified: false };
+    this.recovery = recovery;
+    const client = await recovery.client;
+    const { error } = await client.auth.resetPasswordForEmail(email);
+    if (error) {
+      if (this.recovery === recovery) this.clearPasswordRecovery();
+      throw error;
+    }
+  }
+
+  async verifyPasswordRecovery(email: string, code: string): Promise<void> {
+    const recovery = this.recovery;
+    if (!recovery || recovery.email !== email) throw new Error('Request a recovery code first.');
+    const client = await recovery.client;
+    const { data, error } = await client.auth.verifyOtp({ email, token: code, type: 'recovery' });
+    if (error) throw error;
+    if (this.recovery !== recovery) {
+      await client.auth.signOut({ scope: 'local' });
+      throw new Error('Recovery was cancelled.');
+    }
+    if (!data.session || data.user?.email?.toLowerCase() !== email)
+      throw new Error('Verify your email to continue.');
+    recovery.verified = true;
+  }
+
+  async saveRecoveredPassword(password: string): Promise<void> {
+    const recovery = this.recovery;
+    if (!recovery?.verified) throw new Error('Verify your recovery code first.');
+    const client = await recovery.client;
+    const { error } = await client.auth.updateUser({ password });
+    if (error) throw error;
+    if (this.recovery === recovery) this.clearPasswordRecovery();
+  }
+
+  clearPasswordRecovery(): void {
+    const recovery = this.recovery;
+    this.recovery = undefined;
+    // Recovery uses an isolated in-memory client, never the normal signed-in session.
+    if (recovery?.verified) {
+      void recovery.client.then(client => client.auth.signOut({ scope: 'local' })).catch(() => undefined);
+    }
   }
 
   async startRegistration(email: string, firstName: string, lastName: string): Promise<void> {
@@ -950,3 +996,4 @@ export class MarketplaceClient {
     });
   }
 }
+

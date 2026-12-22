@@ -382,3 +382,40 @@ input:-webkit-autofill {
     display: none;
   }
 }
+
+
+.passwordField input {
+  padding-inline-end: 3rem;
+}
+.passwordToggle {
+  position: absolute;
+  inset-inline-end: 0.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.passwordToggle:hover {
+  color: var(--accent);
+}
+.passwordToggle svg { pointer-events: none; }
+.forgotLink {
+  justify-self: end;
+  font-size: 0.85rem;
+}
+.recoverySuccess {
+  min-height: 12rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.recoveryLogin { justify-self: end; min-width: 7rem; }

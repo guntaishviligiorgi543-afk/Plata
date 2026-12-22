@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 import { MarketplaceClient, marketplaceError } from '../marketplace-client';
 import { RegistrationEntry } from './registration-entry';
 
-type Step = 'name' | 'email' | 'password' | 'contact' | 'success' | 'login';
+type Step = 'name' | 'email' | 'password' | 'contact' | 'success' | 'login' | 'resetEmail' | 'resetPassword' | 'resetSuccess';
 type Field = 'firstName' | 'lastName' | 'email' | 'code' | 'password' | 'confirmation';
 type FieldStatus = 'checking' | 'valid' | 'invalid';
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -144,6 +144,7 @@ export class AuthDialog {
       clearTimeout(this.resendTimer);
       clearTimeout(this.autoFillTimer);
       this.api.clearRegistration();
+      this.api.clearPasswordRecovery();
     });
   }
 
@@ -157,6 +158,7 @@ export class AuthDialog {
       '(prefers-reduced-motion: reduce)',
     ).matches;
     this.active = false;
+    this.api.clearPasswordRecovery();
     if (!reducedMotion && typeof dialog.animate === 'function') {
       dialog.classList.add('closing');
       await dialog
@@ -175,6 +177,29 @@ export class AuthDialog {
     }
     dialog.close();
     this.entry.close();
+  }
+
+  protected forgotPassword(): void {
+    if (this.busy() || this.sliding()) return;
+    this.resetRecoveryState();
+    void this.slideTo('resetEmail');
+  }
+
+  protected leaveRecovery(): void {
+    if (this.busy() || this.sliding()) return;
+    this.resetRecoveryState();
+    void this.slideTo('login', -1);
+  }
+
+  private resetRecoveryState(): void {
+    this.api.clearPasswordRecovery();
+    clearTimeout(this.resendTimer);
+    this.fields.code = this.fields.password = this.fields.confirmation = '';
+    this.sentTo.set('');
+    this.canResend.set(false);
+    this.codeAttempted = false;
+    this.error.set('');
+    this.fieldStatus.set({});
   }
 
   protected openLogin(): void {
@@ -212,14 +237,15 @@ export class AuthDialog {
     }));
     this.error.set('');
     if (field === 'code') this.codeAttempted = false;
-    if (this.step() === 'email' && field === 'email' && this.sentTo() !== this.email()) {
+    if ((this.step() === 'email' || this.step() === 'resetEmail') && field === 'email' && this.sentTo() !== this.email()) {
       this.sentTo.set('');
       this.fields.code = '';
       this.canResend.set(false);
       clearTimeout(this.resendTimer);
-      this.api.clearRegistration();
+      if (this.step() === 'resetEmail') this.api.clearPasswordRecovery();
+      else this.api.clearRegistration();
     }
-    if (field === 'code' && /^\d+$/.test(value.trim()) && value.trim().length === this.otpLength) {
+    if (this.step() === 'email' && field === 'code' && /^\d+$/.test(value.trim()) && value.trim().length === this.otpLength) {
       void this.advance();
     }
   }
@@ -231,7 +257,7 @@ export class AuthDialog {
       if (!this.active || this.busy() || this.step() === 'contact') return;
       const inputs = this.dialog().nativeElement.querySelectorAll<HTMLInputElement>('input[name]');
       for (const input of inputs) this.edit(input.name as Field, input.value);
-      if (this.step() !== 'login') void this.advance();
+      if (this.step() !== 'login' && !this.step().startsWith('reset')) void this.advance();
     }, 100);
   }
 
@@ -243,7 +269,7 @@ export class AuthDialog {
 
   protected finishOnBlur(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof HTMLElement && next.closest('.closeButton, .loginLink, .registerLink'))
+    if (next instanceof HTMLElement && next.closest('.closeButton, .loginLink, .registerLink, .passwordToggle'))
       return;
     if (this.busy() || !this.active || !(event.target instanceof HTMLInputElement)) return;
     const field = event.target.name as Field;
@@ -351,6 +377,54 @@ export class AuthDialog {
       case 'contact':
         if (explicit) await this.finish();
         return;
+      case 'resetEmail': {
+        if (!explicit) return;
+        if (!emailPattern.test(email)) {
+          this.error.set('Enter a valid email address.');
+          return;
+        }
+        if (this.sentTo() !== email) {
+          await this.run(async () => {
+            await this.api.requestPasswordRecovery(email);
+            if (!this.active) return;
+            this.sentTo.set(email);
+            this.waitToResend();
+            this.focusStage('input[name=code]');
+          }, 'Could not request a recovery code. Try again.');
+        } else {
+          if (!new RegExp(`^\\d{${this.otpLength}}$`).test(this.fields.code.trim())) {
+            this.error.set(`Enter the ${this.otpLength}-digit verification code.`);
+            return;
+          }
+          await this.run(async () => {
+            await this.api.verifyPasswordRecovery(email, this.fields.code.trim());
+            if (!this.active) return;
+            clearTimeout(this.resendTimer);
+            this.fields.code = '';
+            await this.slideTo('resetPassword');
+          }, 'The code is invalid or expired. Try again or request another code.');
+        }
+        return;
+      }
+      case 'resetPassword': {
+        if (!explicit) return;
+        const { password, confirmation } = this.fields;
+        if (password.length < 8) {
+          this.error.set('Use at least 8 characters.');
+          return;
+        }
+        if (password !== confirmation) {
+          this.error.set('Passwords do not match.');
+          return;
+        }
+        await this.run(async () => {
+          await this.api.saveRecoveredPassword(password);
+          if (!this.active) return;
+          this.fields.password = this.fields.confirmation = '';
+          await this.slideTo('resetSuccess');
+        }, 'Could not reset your password. Try again.');
+        return;
+      }
       case 'login': {
         if (!explicit) return;
         const invalid: Field[] = [];
@@ -386,7 +460,9 @@ export class AuthDialog {
     this.codeAttempted = false;
     this.waitToResend();
     await this.run(
-      () => this.api.resendRegistrationCode(this.sentTo()),
+      () => this.step() === 'resetEmail'
+        ? this.api.requestPasswordRecovery(this.sentTo())
+        : this.api.resendRegistrationCode(this.sentTo()),
       'Could not resend the code.',
     );
   }
@@ -520,7 +596,7 @@ export class AuthDialog {
         this.error.set('Could not sign in. Check your connection and try again.');
       } else if (this.profilePending()) {
         this.error.set('Your password was saved. Your profile could not be saved. Try again.');
-      } else if (this.step() === 'email' && code !== 'over_email_send_rate_limit') {
+      } else if ((this.step() === 'email' || this.step() === 'resetEmail') && code !== 'over_email_send_rate_limit') {
         this.error.set(fallback);
       } else {
         this.error.set(marketplaceError(error, fallback));
@@ -536,3 +612,4 @@ export class AuthDialog {
     });
   }
 }
+

@@ -162,14 +162,22 @@
             <h2>Account</h2>
             <p>Email · {{ api.account()?.user?.email }}</p>
             <form (ngSubmit)="save('password')">
-              <label
-                >New password<input
+              <div class="profilePasswordField"><label for="profilePassword1">New password</label><div class="passwordInputWrap"><input #profilePassword1 id="profilePassword1"
                   type="password"
                   autocomplete="new-password"
                   name="password"
                   [(ngModel)]="password"
                   required
-              /></label>
+              /><button type="button" class="passwordToggle"
+                  [attr.aria-label]="profilePassword1.type === 'password' ? 'Show password' : 'Hide password'"
+                  [attr.aria-pressed]="profilePassword1.type === 'text'"
+                  (click)="profilePassword1.type = profilePassword1.type === 'password' ? 'text' : 'password'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    @if (profilePassword1.type === 'text') { <path d="M3 3l18 18" /> }
+                  </svg>
+                </button></div></div>
               <button [disabled]="saving()">Change password</button>
             </form>
             <hr />
@@ -209,8 +217,17 @@
                   <h2>{{ settingsPage() === 'email' ? 'Change email' : settingsPage() === 'password' ? 'Change password' : 'Delete account' }}</h2>
                   @switch (securityStep()) {
                     @case ('current') {
-                      <label>Current password<input required type="password" autocomplete="current-password"
-                        name="mobileCurrentPassword" [(ngModel)]="currentPassword" /></label>
+                      <div class="profilePasswordField"><label for="profilePassword2">Current password</label><div class="passwordInputWrap"><input #profilePassword2 id="profilePassword2" required type="password" autocomplete="current-password"
+                        name="mobileCurrentPassword" [(ngModel)]="currentPassword" /><button type="button" class="passwordToggle"
+                  [attr.aria-label]="profilePassword2.type === 'password' ? 'Show password' : 'Hide password'"
+                  [attr.aria-pressed]="profilePassword2.type === 'text'"
+                  (click)="profilePassword2.type = profilePassword2.type === 'password' ? 'text' : 'password'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    @if (profilePassword2.type === 'text') { <path d="M3 3l18 18" /> }
+                  </svg>
+                </button></div></div>
                       <button class="primary" [disabled]="saving()">Continue</button>
                     }
                     @case ('email') {
@@ -231,10 +248,28 @@
                       <button class="primary" [disabled]="saving()">Verify code</button>
                     }
                     @case ('newPassword') {
-                      <label>New password<input required type="password" autocomplete="new-password" minlength="8"
-                        name="mobileNewPassword" [(ngModel)]="newPassword" /></label>
-                      <label>Confirm new password<input required type="password" autocomplete="new-password" minlength="8"
-                        name="mobileConfirmPassword" [(ngModel)]="confirmPassword" /></label>
+                      <div class="profilePasswordField"><label for="profilePassword3">New password</label><div class="passwordInputWrap"><input #profilePassword3 id="profilePassword3" required type="password" autocomplete="new-password" minlength="8"
+                        name="mobileNewPassword" [(ngModel)]="newPassword" /><button type="button" class="passwordToggle"
+                  [attr.aria-label]="profilePassword3.type === 'password' ? 'Show password' : 'Hide password'"
+                  [attr.aria-pressed]="profilePassword3.type === 'text'"
+                  (click)="profilePassword3.type = profilePassword3.type === 'password' ? 'text' : 'password'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    @if (profilePassword3.type === 'text') { <path d="M3 3l18 18" /> }
+                  </svg>
+                </button></div></div>
+                      <div class="profilePasswordField"><label for="profilePassword4">Confirm new password</label><div class="passwordInputWrap"><input #profilePassword4 id="profilePassword4" required type="password" autocomplete="new-password" minlength="8"
+                        name="mobileConfirmPassword" [(ngModel)]="confirmPassword" /><button type="button" class="passwordToggle"
+                  [attr.aria-label]="profilePassword4.type === 'password' ? 'Show password' : 'Hide password'"
+                  [attr.aria-pressed]="profilePassword4.type === 'text'"
+                  (click)="profilePassword4.type = profilePassword4.type === 'password' ? 'text' : 'password'">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    @if (profilePassword4.type === 'text') { <path d="M3 3l18 18" /> }
+                  </svg>
+                </button></div></div>
                       <button class="primary" [disabled]="saving()">Change password</button>
                     }
                     @case ('confirm') {
@@ -533,3 +568,4 @@
     }
   </div>
 </dialog>
+

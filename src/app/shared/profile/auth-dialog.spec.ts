@@ -10,6 +10,7 @@ describe('Optional registration details', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const api = {
       clearRegistration: vi.fn(),
+      clearPasswordRecovery: vi.fn(),
       completeRegistration: vi.fn(),
       registrationCities: async () => ['Batumi', 'Tbilisi'],
     };
@@ -49,5 +50,74 @@ describe('Optional registration details', () => {
     root.querySelector<HTMLButtonElement>('.contactActions .textButton')!.click();
     await fixture.whenStable();
     expect(api.completeRegistration).toHaveBeenCalledWith(null, null);
+  });
+});
+
+
+describe('Password recovery', () => {
+  it('requires the recovery OTP, validates matching passwords, and returns to login', async () => {
+    const api = {
+      clearRegistration: vi.fn(),
+      clearPasswordRecovery: vi.fn(),
+      requestPasswordRecovery: vi.fn().mockResolvedValue(undefined),
+      verifyPasswordRecovery: vi.fn().mockResolvedValue(undefined),
+      saveRecoveredPassword: vi.fn().mockResolvedValue(undefined),
+    };
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: MarketplaceClient, useValue: api }],
+    });
+    const fixture = TestBed.createComponent(AuthDialog);
+    const component = fixture.componentInstance;
+    const root: HTMLElement = fixture.nativeElement;
+    const dialog = HTMLDialogElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(dialog, 'showModal');
+    Object.defineProperty(dialog, 'showModal', { configurable: true, value: vi.fn() });
+    try {
+      component['step'].set('login');
+      fixture.detectChanges();
+      const password = root.querySelector<HTMLInputElement>('input[name=password]')!;
+      root.querySelector<HTMLButtonElement>('.passwordToggle')!.click();
+      fixture.detectChanges();
+      expect(password.type).toBe('text');
+      root.querySelector<HTMLButtonElement>('.passwordToggle')!.click();
+      fixture.detectChanges();
+      expect(password.type).toBe('password');
+
+      root.querySelector<HTMLButtonElement>('.forgotLink')!.click();
+      fixture.detectChanges();
+      expect(component['step']()).toBe('resetEmail');
+      component['edit']('email', 'member@example.com');
+      await component['advance'](true);
+      expect(api.requestPasswordRecovery).toHaveBeenCalledWith('member@example.com');
+      expect(component['step']()).toBe('resetEmail');
+      component['edit']('code', '12345678');
+      api.verifyPasswordRecovery.mockRejectedValueOnce(new Error('Invalid code'));
+      await component['advance'](true);
+      expect(component['step']()).toBe('resetEmail');
+      expect(api.saveRecoveredPassword).not.toHaveBeenCalled();
+      await component['advance'](true);
+      expect(api.verifyPasswordRecovery).toHaveBeenCalledWith('member@example.com', '12345678');
+      expect(component['step']()).toBe('resetPassword');
+      component['edit']('password', 'NewPassword123!');
+      component['edit']('confirmation', 'WrongPassword123!');
+      await component['advance'](true);
+      expect(api.saveRecoveredPassword).not.toHaveBeenCalled();
+      component['edit']('confirmation', 'NewPassword123!');
+      await component['advance'](true);
+      expect(api.saveRecoveredPassword).toHaveBeenCalledWith('NewPassword123!');
+      expect(component['step']()).toBe('resetSuccess');
+      fixture.detectChanges();
+      expect(root.querySelector('.recoverySuccess')?.textContent).toContain('successfully');
+      root.querySelector<HTMLButtonElement>('.recoveryLogin')!.click();
+      fixture.detectChanges();
+      expect(component['step']()).toBe('login');
+      expect(component['fields'].password).toBe('');
+    } finally {
+      fixture.destroy();
+      vi.unstubAllGlobals();
+      if (original) Object.defineProperty(dialog, 'showModal', original);
+      else Reflect.deleteProperty(dialog, 'showModal');
+    }
   });
 });
