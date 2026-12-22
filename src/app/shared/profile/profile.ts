@@ -29,7 +29,7 @@ import { RegistrationEntry } from './registration-entry';
     ListingTypeBadge,
     TradeCountdown,
   ],
-  styleUrls: ['../catalog-card.css', './profile.css', './listing-dialog.css'],
+  styleUrls: ['../catalog-card.css', './profile.css', './profile-password.css', './listing-dialog.css'],
 })
 export class Profile {
   protected readonly api = inject(MarketplaceClient);
@@ -485,3 +485,4 @@ export class Profile {
     }
   }
 }
+
