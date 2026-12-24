@@ -366,3 +366,69 @@ header {
     font-size: 16px;
   }
 }
+
+.review-form,
+.review-form fieldset,
+.review-form fieldset > label {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.review-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.review-form legend {
+  font-weight: 600;
+}
+
+.review-stars {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.review-stars label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 1.55rem;
+  color: var(--market-muted, #656174);
+  cursor: pointer;
+}
+
+.review-stars label.filled {
+  color: var(--market-accent);
+}
+
+.review-stars input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.review-stars label:focus-within {
+  outline: 2px solid var(--market-accent);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+
+.review-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem;
+  border: 1px solid var(--market-border);
+  border-radius: 0.65rem;
+  background: var(--home-background);
+  color: var(--market-ink);
+  font: inherit;
+  resize: vertical;
+}
