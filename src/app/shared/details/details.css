@@ -174,9 +174,6 @@
 .actionRow:not(:empty) {
   margin-top: 16px;
 }
-.sellerCard {
-  margin-inline-start: auto;
-}
 .sellerIdentity {
   display: inline-flex;
   flex-wrap: wrap;
