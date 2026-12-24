@@ -210,6 +210,34 @@ export class Chat {
         : this.api.chatAction(action, offer.id, terms.revision, cash, payer),
     );
   }
+  protected hasConfirmedReceipt(offer: Offer): boolean {
+    return offer.trade_confirmations.some(({ user_id }) => user_id === this.me());
+  }
+
+  protected confirmReceipt(offer: Offer) {
+    const user = this.me();
+    const generation = this.generation;
+    if (!user || this.busy() || offer.status !== 'accepted' || this.hasConfirmedReceipt(offer))
+      return;
+    if (!window.confirm('Confirm only after you have received and inspected the device. Continue?'))
+      return;
+
+    return this.run(async () => {
+      await this.api.confirmTradeReceipt(offer.id);
+      if (generation !== this.generation) return;
+      this.thread.update((thread) =>
+        thread && {
+          ...thread,
+          trade_offers: thread.trade_offers.map((current) =>
+            current.id === offer.id && !this.hasConfirmedReceipt(current)
+              ? { ...current, trade_confirmations: [...current.trade_confirmations, { user_id: user }] }
+              : current,
+          ),
+        },
+      );
+    });
+  }
+
   protected send(kind: 'text' | 'spot' | 'photo', file?: File) {
     const row = this.thread(),
       me = this.me(),

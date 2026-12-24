@@ -590,6 +590,7 @@ export class MarketplaceClient {
         `
       id, listing_id, owner_id, initiator_id,
       trade_offers(id, requested_id, offered_id, status, response_deadline,
+        trade_confirmations(user_id),
         trade_offer_revisions(revision, cash_tetri, cash_payer_id, author_id)),
       messages(id,sender_id,body,created_at)
     `,
@@ -689,6 +690,12 @@ export class MarketplaceClient {
   async acceptOffer(id: string, revision: number): Promise<void> {
     const client = await this.client;
     const { error } = await client.rpc('accept_trade_offer', { p_offer: id, p_revision: revision });
+    if (error) throw error;
+  }
+
+  async confirmTradeReceipt(id: string): Promise<void> {
+    const client = await this.client;
+    const { error } = await client.rpc('confirm_trade_receipt', { p_offer: id });
     if (error) throw error;
   }
 

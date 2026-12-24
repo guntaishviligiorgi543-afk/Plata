@@ -125,6 +125,24 @@
                 </a>
               }
             </div>
+            @if (o.status === 'accepted' || o.status === 'completed') {
+              <p role="status">
+                @if (o.status === 'completed') {
+                  Both members confirmed receipt. Trade completed.
+                } @else if (hasConfirmedReceipt(o)) {
+                  Receipt confirmed. Waiting for the other member to confirm.
+                } @else {
+                  Check the device in person before confirming that you received it.
+                }
+              </p>
+              @if (o.status === 'accepted' && !hasConfirmedReceipt(o)) {
+                <div class="actions">
+                  <button type="button" class="primary" [disabled]="busy()" (click)="confirmReceipt(o)">
+                    Confirm receipt
+                  </button>
+                </div>
+              }
+            }
             @if (status(o) === 'pending' && terms) {
               <div class="actions">
                 @if (terms.author_id === me()) {
