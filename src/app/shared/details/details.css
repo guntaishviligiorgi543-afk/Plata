@@ -177,6 +177,21 @@
 .sellerCard {
   margin-inline-start: auto;
 }
+.sellerIdentity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.sellerRating {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.sellerRating span {
+  color: var(--market-accent);
+}
 .sellerCard img {
   width: 44px;
   height: 44px;

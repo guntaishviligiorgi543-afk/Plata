@@ -84,6 +84,14 @@ export class Details {
         : undefined
       : this.records.find(({ id, readable }) => id === this.id() && readable !== false),
   );
+  private readonly sellerId = computed(() => {
+    const listing = this.listing();
+    return listing?.seller ? listing.ownerId : undefined;
+  });
+  protected readonly sellerRating = linkedSignal({
+    source: this.sellerId,
+    computation: (): number | null => null,
+  });
   protected readonly category = computed(() =>
     categories.find(({ id }) => id === this.listing()?.category),
   );
@@ -208,6 +216,22 @@ export class Details {
         .then((items) => {
           if (current && this.id() === id) this.remoteRelated.set(items);
         });
+    });
+    effect((onCleanup) => {
+      const sellerId = this.sellerId();
+      if (!sellerId) return;
+      let current = true;
+      onCleanup(() => {
+        current = false;
+      });
+      void this.api
+        .reviewSummary(sellerId)
+        .then(({ review_count, average_rating }) => {
+          if (current && this.sellerId() === sellerId && review_count > 0) {
+            this.sellerRating.set(average_rating);
+          }
+        })
+        .catch(() => {});
     });
     effect(() => {
       const intent = this.query().get('offer');

@@ -239,8 +239,28 @@
             </button>
             @if(saved.failure()){<p role="alert">{{saved.failure()}}</p>}
           }
-          @if (listing.seller) {
-            <div class="sellerCard"><span class="muted">Seller</span> @if(listing.ownerId){<a [routerLink]="['/profile',listing.ownerId]">{{listing.seller.name}}</a>}@else{ {{listing.seller.name}} }</div>
+          @if (listing.seller; as seller) {
+            <div class="sellerCard">
+              <span class="muted">Seller</span>
+              <div class="sellerIdentity">
+                @if (listing.ownerId; as ownerId) {
+                  <a [routerLink]="['/profile', ownerId]">{{ seller.name }}</a>
+                  @let rating = sellerRating();
+                  @if (rating !== null) {
+                    <a
+                      class="sellerRating"
+                      [routerLink]="['/profile', ownerId]"
+                      [queryParams]="{ tab: 'reviews' }"
+                      [attr.aria-label]="rating + ' out of 5. View seller reviews'"
+                    >
+                      <span aria-hidden="true">★</span> {{ rating }}/5
+                    </a>
+                  }
+                } @else {
+                  <span>{{ seller.name }}</span>
+                }
+              </div>
+            </div>
           }
         </div>
         @if (cartError()) {
