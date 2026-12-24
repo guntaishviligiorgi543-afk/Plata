@@ -143,6 +143,63 @@
                 </div>
               }
             }
+            @if (o.status === 'completed') {
+              @if (hasReviewed(o)) {
+                <p role="status">Review submitted.</p>
+              } @else if (canReview(o)) {
+                @if (panel === 'review') {
+                  <form class="review-form" (ngSubmit)="submitReview(o)">
+                    <fieldset [disabled]="busy()">
+                      <legend>Rate your trade with {{ peer() }}</legend>
+                      <div class="review-stars">
+                        @for (star of reviewStars; track star) {
+                          <label [class.filled]="star <= reviewRating">
+                            <input
+                              type="radio"
+                              name="tradeRating"
+                              [value]="star"
+                              [(ngModel)]="reviewRating"
+                              [attr.aria-label]="star + (star === 1 ? ' star' : ' stars')"
+                            />
+                            <span aria-hidden="true">★</span>
+                          </label>
+                        }
+                      </div>
+                      <label>
+                        Comment (optional)
+                        <textarea
+                          name="tradeComment"
+                          [(ngModel)]="reviewComment"
+                          rows="3"
+                          maxlength="1500"
+                        ></textarea>
+                      </label>
+                      <small
+                        >Reviews appear after both members submit or the 14-day review window
+                        closes.</small
+                      >
+                    </fieldset>
+                    <div class="actions">
+                      <button type="button" [disabled]="busy()" (click)="panel = ''">Cancel</button>
+                      <button type="submit" class="primary" [disabled]="busy() || !reviewRating">
+                        Submit review
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <div class="actions">
+                    <button
+                      type="button"
+                      class="primary"
+                      [disabled]="busy()"
+                      (click)="openReview()"
+                    >
+                      Leave a review
+                    </button>
+                  </div>
+                }
+              }
+            }
             @if (status(o) === 'pending' && terms) {
               <div class="actions">
                 @if (terms.author_id === me()) {

@@ -61,7 +61,10 @@ export class Chat {
   protected search = '';
   protected side = 'none';
   protected amount = '';
-  protected panel: '' | 'counter' | 'spot' = '';
+  protected panel: '' | 'counter' | 'spot' | 'review' = '';
+  protected readonly reviewStars = [1, 2, 3, 4, 5];
+  protected reviewRating = 0;
+  protected reviewComment = '';
   protected content = content;
   protected maps = maps;
   private log = viewChild<ElementRef<HTMLElement>>('log');
@@ -225,15 +228,74 @@ export class Chat {
     return this.run(async () => {
       await this.api.confirmTradeReceipt(offer.id);
       if (generation !== this.generation) return;
-      this.thread.update((thread) =>
-        thread && {
-          ...thread,
-          trade_offers: thread.trade_offers.map((current) =>
-            current.id === offer.id && !this.hasConfirmedReceipt(current)
-              ? { ...current, trade_confirmations: [...current.trade_confirmations, { user_id: user }] }
-              : current,
-          ),
-        },
+      this.thread.update(
+        (thread) =>
+          thread && {
+            ...thread,
+            trade_offers: thread.trade_offers.map((current) =>
+              current.id === offer.id && !this.hasConfirmedReceipt(current)
+                ? {
+                    ...current,
+                    trade_confirmations: [
+                      ...current.trade_confirmations,
+                      { user_id: user, confirmed_at: new Date().toISOString() },
+                    ],
+                  }
+                : current,
+            ),
+          },
+      );
+    });
+  }
+
+  protected hasReviewed(offer: Offer): boolean {
+    return offer.reviews.some(({ author_id }) => author_id === this.me());
+  }
+
+  protected canReview(offer: Offer): boolean {
+    const lastConfirmation = Math.max(
+      ...offer.trade_confirmations.map(({ confirmed_at }) => Date.parse(confirmed_at)),
+    );
+    return (
+      offer.status === 'completed' &&
+      !this.hasReviewed(offer) &&
+      Date.now() < lastConfirmation + 14 * 24 * 60 * 60 * 1000
+    );
+  }
+
+  protected openReview(): void {
+    this.reviewRating = 0;
+    this.reviewComment = '';
+    this.error.set('');
+    this.panel = 'review';
+  }
+
+  protected submitReview(offer: Offer) {
+    const user = this.me();
+    const generation = this.generation;
+    const rating = this.reviewRating;
+    const comment = this.reviewComment;
+    if (
+      !user ||
+      !this.canReview(offer) ||
+      !this.reviewStars.includes(rating) ||
+      comment.length > 1500
+    )
+      return;
+
+    return this.run(async () => {
+      await this.api.leaveTradeReview(offer.id, rating, comment);
+      if (generation !== this.generation) return;
+      this.thread.update(
+        (thread) =>
+          thread && {
+            ...thread,
+            trade_offers: thread.trade_offers.map((current) =>
+              current.id === offer.id && !this.hasReviewed(current)
+                ? { ...current, reviews: [...current.reviews, { author_id: user }] }
+                : current,
+            ),
+          },
       );
     });
   }
