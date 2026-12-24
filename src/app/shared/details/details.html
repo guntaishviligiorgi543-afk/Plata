@@ -226,41 +226,59 @@
           @if (ownListing() && listing.status === 'Available') {
             <button class="action templateMessage" type="button" disabled>Message seller</button>
           }
-          @if(listing.status==='Available'){
-            <button class="action favoriteAction" type="button" [disabled]="saved.loading()"
-              [attr.aria-pressed]="isFavorite()" [attr.aria-label]="isFavorite() ? 'Remove from favorites' : 'Add to favorites'"
-              (click)="toggleFavorite($event)">
-              <svg class="actionIcon heartIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.8 8.6c0 4.1-8.8 9.4-8.8 9.4S3.2 12.7 3.2 8.6a4.4 4.4 0 0 1 8.8-.4 4.4 4.4 0 0 1 8.8.4Z" />
-              </svg>
-              <span class="desktopActionLabel">{{ isFavorite() ? 'Remove from favorites' : 'Add to favorites' }}</span>
-              <span class="mobileActionLabel">{{ isFavorite() ? 'Saved' : 'Favorites' }}</span>
-            </button>
-            @if(saved.failure()){<p role="alert">{{saved.failure()}}</p>}
-          }
-          @if (listing.seller; as seller) {
-            <div class="sellerCard">
-              <span class="muted">Seller</span>
-              <div class="sellerIdentity">
-                @if (listing.ownerId; as ownerId) {
-                  <a [routerLink]="['/profile', ownerId]">{{ seller.name }}</a>
-                  @let rating = sellerRating();
-                  @if (rating !== null) {
-                    <a
-                      class="sellerRating"
-                      [routerLink]="['/profile', ownerId]"
-                      [queryParams]="{ tab: 'reviews' }"
-                      [attr.aria-label]="rating + ' out of 5. View seller reviews'"
-                    >
-                      <span aria-hidden="true">★</span> {{ rating }}/5
-                    </a>
-                  }
-                } @else {
-                  <span>{{ seller.name }}</span>
-                }
-              </div>
+          @if (listing.seller || listing.status === 'Available') {
+            <div class="sellerActions">
+              @if (listing.seller; as seller) {
+                <div class="sellerCard">
+                  <span class="muted">Seller</span>
+                  <div class="sellerIdentity">
+                    @if (listing.ownerId; as ownerId) {
+                      <a [routerLink]="['/profile', ownerId]">{{ seller.name }}</a>
+                      @let rating = sellerRating();
+                      @if (rating !== null) {
+                        <a
+                          class="sellerRating"
+                          [routerLink]="['/profile', ownerId]"
+                          [queryParams]="{ tab: 'reviews' }"
+                          [attr.aria-label]="rating + ' out of 5. View seller reviews'"
+                        >
+                          <span aria-hidden="true">★</span> {{ rating }}/5
+                        </a>
+                      }
+                    } @else {
+                      <span>{{ seller.name }}</span>
+                    }
+                  </div>
+                </div>
+              }
+              @if (listing.status === 'Available') {
+                <button
+                  class="action favoriteAction"
+                  type="button"
+                  [disabled]="saved.loading()"
+                  [attr.aria-pressed]="isFavorite()"
+                  [attr.aria-label]="isFavorite() ? 'Remove from favorites' : 'Add to favorites'"
+                  (click)="toggleFavorite($event)"
+                >
+                  <svg
+                    class="actionIcon heartIcon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20.8 8.6c0 4.1-8.8 9.4-8.8 9.4S3.2 12.7 3.2 8.6a4.4 4.4 0 0 1 8.8-.4 4.4 4.4 0 0 1 8.8.4Z" />
+                  </svg>
+                  <span class="mobileActionLabel">{{ isFavorite() ? 'Saved' : 'Favorites' }}</span>
+                </button>
+              }
             </div>
+          }
+          @if (listing.status === 'Available' && saved.failure()) {
+            <p role="alert">{{ saved.failure() }}</p>
           }
         </div>
         @if (cartError()) {
