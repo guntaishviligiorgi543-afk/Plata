@@ -349,12 +349,11 @@ export class Details {
     this.id();
     return '';
   });
-  protected readonly showBuyOrderAction = computed(() => {
+  protected readonly canPlaceBuyOrder = computed(() => {
     const item = this.listing();
     return !!item && isRemoteListing(item.id) && item.type !== 'Trade' &&
-      item.status === 'Available';
+      item.status === 'Available' && !this.ownListing();
   });
-  protected readonly canPlaceBuyOrder = computed(() => this.showBuyOrderAction() && !this.ownListing());
 
   protected openBuyOrder(event: MouseEvent): void {
     if (!this.canPlaceBuyOrder()) return;

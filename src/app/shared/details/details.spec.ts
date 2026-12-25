@@ -98,15 +98,10 @@ describe('Details', () => {
     const root = harness.routeNativeElement!;
     await vi.waitFor(() => expect(root.querySelector('.photoFrame .ownedListingLabel')?.textContent).toBe('Owned'));
     expect(root.querySelector<HTMLButtonElement>('.photoButton')?.disabled).toBe(false);
-    const disabled = (label: string) =>
-      [...root.querySelectorAll('button')].some((button) =>
-        (button.getAttribute('aria-label') === label || button.textContent.trim() === label) && button.disabled,
-      );
-    expect(disabled('Place buy order')).toBe(true);
-    expect(disabled('Add to cart')).toBe(true);
-    expect(disabled('Add to favorites')).toBe(true);
-    expect(disabled('Message seller')).toBe(true);
-    expect(disabled('Make a trade offer')).toBe(true);
+    const description = root.querySelector('.listingPanel')!;
+    expect(description.querySelector('.purchaseActions, .tradeAction, .favoriteAction')).toBeNull();
+    expect(description.textContent).not.toContain('Message seller');
+    expect(root.querySelector<HTMLButtonElement>('.gallerySellerActions .favoriteAction')?.disabled).toBe(true);
   });
 
   it('keeps the related section visible when a listing has no matches', async () => {
