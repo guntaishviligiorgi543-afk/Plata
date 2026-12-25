@@ -127,6 +127,9 @@ h1 {
   text-align: center;
   margin-bottom: 0.25rem;
 }
+.login h1 {
+  margin-block-end: clamp(1.25rem, 3vw, 1.75rem);
+}
 .field {
   display: flex;
   min-width: 0;
