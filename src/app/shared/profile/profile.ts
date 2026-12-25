@@ -1,7 +1,7 @@
 import { TradeCountdown } from '../trade-countdown';
 import { DatePipe, DecimalPipe, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { computed, effect, untracked, ElementRef, viewChild } from '@angular/core';
+import { computed, effect, untracked, ElementRef, linkedSignal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MarketplaceListing } from '../listings';
@@ -234,15 +234,14 @@ export class Profile {
       (i) => i.publishedAt || i.createdAt || '',
     ),
   );
-  private sortedTrades = computed(() => {
-    const rank = (status: string) =>
-      status === 'awaiting confirmation' ? 0 : status === 'pending' ? 1 : 2;
-    return this.sorted(
+  private sortedTrades = computed(() =>
+    this.sorted(
       this.visibleTrades(),
       (t) => t.partner_name,
       (t) => t.created_at,
-    ).sort((a, b) => rank(a.displayStatus) - rank(b.displayStatus));
-  });
+    ),
+  );
+  private openOffers = computed(() => this.sortedTrades().filter((t) => t.displayStatus === 'pending'));
   private sortedReviews = computed(() =>
     this.sorted(
       this.reviews(),
@@ -255,7 +254,7 @@ export class Profile {
       this.tab() === 'Reviews'
         ? this.reviews().length
         : this.tab() === 'My Trades'
-          ? this.visibleTrades().length
+          ? this.openOffers().length
           : this.visibleItems().length +
             (this.tab() === 'Favorites' ? this.saved.unavailable().length : 0);
     return Math.max(1, Math.ceil(count / this.pageSize));
@@ -267,19 +266,41 @@ export class Profile {
   }
   protected pageItems = computed(() => this.pageOf(this.sortedItems()));
   protected tradeSections = computed(() => {
-    const trades = this.pageOf(this.sortedTrades());
+    const trades = this.sortedTrades();
     return [
       {
+        id: 'awaiting-confirmation',
         heading: 'Awaiting confirmation',
+        collapsible: true,
         trades: trades.filter((t) => t.displayStatus === 'awaiting confirmation'),
       },
-      { heading: 'Open offers', trades: trades.filter((t) => t.displayStatus === 'pending') },
       {
+        id: 'open-offers',
+        heading: 'Open offers',
+        collapsible: false,
+        trades: this.pageOf(this.openOffers()),
+      },
+      {
+        id: 'trade-history',
         heading: 'Trade history',
+        collapsible: true,
         trades: trades.filter((t) => !['awaiting confirmation', 'pending'].includes(t.displayStatus)),
       },
     ].filter((section) => section.trades.length);
   });
+  protected readonly expandedTradeSections = linkedSignal(() => {
+    this.tab();
+    this.user();
+    return new Set<string>();
+  });
+  protected toggleTradeSection(id: string): void {
+    this.expandedTradeSections.update((current) => {
+      const expanded = new Set(current);
+      if (expanded.has(id)) expanded.delete(id);
+      else expanded.add(id);
+      return expanded;
+    });
+  }
   protected pageReviews = computed(() => this.pageOf(this.sortedReviews()));
   protected pageUnavailable = computed(() =>
     this.pageOf(this.saved.unavailable(), this.visibleItems().length),
