@@ -968,7 +968,7 @@ export class MarketplaceClient {
   async setFavorite(user_id: string, listing_id: string, add: boolean) {
     const table = (await this.client).from('favorite_listings');
     const { error } = await (add
-      ? table.upsert({ user_id, listing_id }, { ignoreDuplicates: true })
+      ? table.upsert({ listing_id }, { ignoreDuplicates: true })
       : table.delete().match({ user_id, listing_id }));
     if (error) throw error;
   }

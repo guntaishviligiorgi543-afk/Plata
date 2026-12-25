@@ -480,13 +480,20 @@ export class AuthDialog {
     const url = new URL('/profile', location.origin);
     url.searchParams.set('oauth', 'google');
     if (this.request?.tradeListing) url.searchParams.set('tradeListing', this.request.tradeListing);
+    this.entry.rememberOAuthSave(this.request?.listingSave);
     await this.run(() => this.api.signInWithGoogle(url.href), 'Google sign-in is unavailable.');
   }
 
   protected async goHome(resumeTrade = false): Promise<void> {
     if (this.closing) return;
     const target = resumeTrade ? this.request?.tradeListing : undefined;
+    const save = resumeTrade ? this.request?.listingSave : undefined;
     await this.close();
+    if (save) {
+      this.entry.resumeListingSave(save);
+      await this.router.navigate(['/details', save.id], { queryParams: { save: 'login' } });
+      return;
+    }
     await this.router.navigate(target ? ['/details', target] : ['/home'], {
       queryParams: target ? { offer: 'login' } : {},
     });
