@@ -102,7 +102,7 @@ nav a {
   font-size: 1.125rem;
   padding: 13px 16px;
   color: inherit;
-  white-space: nowrap;
+  white-space: normal;
 }
 button,
 .button {
@@ -221,6 +221,9 @@ section:has(.profile-state) {
   align-items: center;
   color: var(--market-accent);
   margin: 18px 0;
+}
+.saleDevice {
+  grid-template-columns: minmax(0, 1fr);
 }
 .devices div {
   display: grid;

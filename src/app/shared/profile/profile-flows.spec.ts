@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
-import { MarketplaceClient, ProfileTrade } from '../marketplace-client';
+import { MarketplaceClient, ProfileSale, ProfileTrade } from '../marketplace-client';
 import { SavedListings } from '../saved-listings';
 import { Profile } from './profile';
 
@@ -11,7 +11,12 @@ describe('Profile flows', () => {
   const owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
   const id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   const listing = { id, title: 'Phone', type: 'Sale', price: 123, status: 'Available', photos: [] };
-  async function setup(url: string, listings?: (typeof listing)[], trades?: ProfileTrade[]) {
+  async function setup(
+    url: string,
+    listings?: (typeof listing)[],
+    trades?: ProfileTrade[],
+    sales: ProfileSale[] = [],
+  ) {
     const account = signal({ user: { id: owner, email: 'owner@example.test' } });
     const api = {
       account,
@@ -41,6 +46,7 @@ describe('Profile flows', () => {
           received_device: { title: 'Theirs' },
         },
       ],
+      profileSales: async () => sales,
       updateProfile: vi.fn(),
     };
     TestBed.configureTestingModule({
@@ -251,6 +257,40 @@ describe('Profile flows', () => {
     expect(count('trade-history')).toBe(1);
     expect(count('awaiting-confirmation')).toBe(2);
   });
+  it('shows purchases and sales in the renamed activity tab with independently expandable history', async () => {
+    const sale: ProfileSale = {
+      id: 'sale',
+      conversationId: 'sale-chat',
+      title: 'Test accessories',
+      partner: 'Buyer',
+      price: 45,
+      role: 'seller',
+      status: 'selected',
+      createdAt: '2026-12-20T12:00Z',
+      removeAt: null,
+    };
+    const { root, settle } = await setup('/profile?tab=trades', undefined, [], [
+      sale,
+      { ...sale, id: 'buy', conversationId: 'buy-chat', partner: 'Seller', role: 'buyer', status: 'completed' },
+      { ...sale, id: 'other-sale', status: 'completed' },
+    ]);
+    expect(root.querySelector('nav a[aria-current="page"]')?.textContent).toContain('My Trades and Sales');
+    expect(root.querySelector('#sale-confirmation-sales')?.textContent).toContain('Sale to Buyer');
+    expect(root.querySelector('#sale-confirmation-sales')?.textContent).toContain('45 GEL');
+    expect(root.querySelector('#sale-confirmation-sales a')?.getAttribute('href')).toBe('/chat?conversation=sale-chat');
+    expect(root.querySelectorAll('#sale-history-sales article')).toHaveLength(1);
+    expect(root.querySelector('#sale-history-sales')?.textContent).toContain('Purchase from Seller');
+    root.querySelector<HTMLButtonElement>('[aria-controls="sale-history-sales"]')!.click();
+    await settle();
+    expect(root.querySelectorAll('#sale-history-sales article')).toHaveLength(2);
+    const completed = Array.from(root.querySelectorAll<HTMLButtonElement>('.filters button'))
+      .find((button) => button.textContent.trim() === 'Completed');
+    completed!.click();
+    await settle();
+    expect(root.querySelector('#sale-confirmation-sales')).toBeNull();
+    expect(root.querySelectorAll('#sale-history-sales article')).toHaveLength(2);
+  });
+
   it('removes an unavailable favorite and isolates sessions', async () => {
     const { api, root } = await setup('/profile?tab=favorites');
     const saved = TestBed.inject(SavedListings);

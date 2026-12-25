@@ -5,7 +5,7 @@ import { computed, effect, untracked, ElementRef, linkedSignal, viewChild } from
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MarketplaceListing } from '../listings';
-import { ProfileTrade, Review, marketplaceError } from '../marketplace-client';
+import { ProfileSale, ProfileTrade, Review, marketplaceError } from '../marketplace-client';
 import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { SavedListings } from '../saved-listings';
@@ -43,12 +43,14 @@ export class Profile {
   private params = toSignal(this.route.paramMap, { requireSync: true });
   private query = toSignal(this.route.queryParamMap, { requireSync: true });
   protected publicId = computed(() => this.params().get('id'));
+  protected readonly activityTab = 'My Trades and Sales';
   protected tabs = computed(() =>
     this.publicId()
       ? ['Listings', 'Reviews']
-      : ['My Listings', 'Archived', 'My Trades', 'Favorites', 'Reviews', 'Settings'],
+      : ['My Listings', 'Archived', this.activityTab, 'Favorites', 'Reviews', 'Settings'],
   );
-  protected key = (label: string) => label.toLowerCase().replace('my ', '');
+  protected key = (label: string) =>
+    label === this.activityTab ? 'trades' : label.toLowerCase().replace('my ', '');
   protected selectedTab = computed(() =>
     this.tabs().find((label) => this.key(label) === this.query().get('tab')),
   );
@@ -63,6 +65,7 @@ export class Profile {
   protected summary = signal<{ review_count: number; average_rating: number | null } | null>(null);
   protected items = signal<MarketplaceListing[]>([]);
   protected trades = signal<ProfileTrade[]>([]);
+  private readonly sales = signal<ProfileSale[]>([]);
   protected reviews = signal<Review[]>([]);
   protected filter = signal('All');
   protected loading = signal(true);
@@ -253,7 +256,7 @@ export class Profile {
     const count =
       this.tab() === 'Reviews'
         ? this.reviews().length
-        : this.tab() === 'My Trades'
+        : this.tab() === this.activityTab
           ? this.openOffers().length
           : this.visibleItems().length +
             (this.tab() === 'Favorites' ? this.saved.unavailable().length : 0);
@@ -288,13 +291,38 @@ export class Profile {
       },
     ].filter((section) => section.trades.length);
   });
-  protected readonly expandedTradeSections = linkedSignal(() => {
+  protected saleSections = computed(() => {
+    const rows = this.sorted(this.sales(), (sale) => sale.partner, (sale) => sale.createdAt);
+    const filter = this.filter();
+    const active = filter !== 'Completed';
+    return [
+      {
+        id: 'sale-confirmation',
+        heading: 'Awaiting sale confirmation',
+        sales: active ? rows.filter((sale) => sale.status === 'selected') : [],
+      },
+      {
+        id: 'open-buy-orders',
+        heading: 'Open buy orders',
+        sales: active ? rows.filter((sale) => sale.status === 'pending') : [],
+      },
+      {
+        id: 'sale-history',
+        heading: 'Sales history',
+        sales: rows.filter((sale) =>
+          (filter !== 'In progress' && sale.status === 'completed') ||
+          (filter === 'All' && sale.status === 'declined'),
+        ),
+      },
+    ].filter((section) => section.sales.length);
+  });
+  protected readonly expandedActivitySections = linkedSignal(() => {
     this.tab();
     this.user();
     return new Set<string>();
   });
-  protected toggleTradeSection(id: string): void {
-    this.expandedTradeSections.update((current) => {
+  protected toggleActivitySection(id: string): void {
+    this.expandedActivitySections.update((current) => {
       const expanded = new Set(current);
       if (expanded.has(id)) expanded.delete(id);
       else expanded.add(id);
@@ -330,6 +358,7 @@ export class Profile {
     this.order.set('Newest');
     this.items.set([]);
     this.trades.set([]);
+    this.sales.set([]);
     this.reviews.set([]);
     this.summary.set(null);
     try {
@@ -361,11 +390,18 @@ export class Profile {
                 : item.status !== 'Archived',
             ),
           );
-      } else if (tab === 'My Trades') {
-        const trades = await this.api.profileTrades();
+      } else if (tab === this.activityTab) {
+        const [trades, sales] = await Promise.allSettled([this.api.profileTrades(), this.api.profileSales()]);
         if (version === this.version) {
           this.tradeClock.set(Date.now());
-          this.trades.set(trades);
+          if (trades.status === 'fulfilled') this.trades.set(trades.value);
+          if (sales.status === 'fulfilled') this.sales.set(sales.value);
+          if (trades.status === 'rejected' || sales.status === 'rejected') {
+            const missing = trades.status === 'rejected'
+              ? (sales.status === 'rejected' ? 'trades and sales' : 'trades')
+              : 'sales';
+            this.error.set(`Could not load ${missing}.`);
+          }
         }
       } else if (tab === 'Reviews') {
         const rows = await this.api.reviews(id);
@@ -458,7 +494,7 @@ export class Profile {
 
   constructor() {
     effect((onCleanup) => {
-      if (this.tab() !== 'My Trades') return;
+      if (this.tab() !== this.activityTab) return;
       const timer = setInterval(() => this.tradeClock.set(Date.now()), 10000);
       onCleanup(() => clearInterval(timer));
     });
