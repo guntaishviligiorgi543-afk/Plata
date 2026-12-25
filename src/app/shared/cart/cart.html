@@ -35,9 +35,9 @@
               type="button"
               (click)="contact(item, opener)"
               [disabled]="!canContact(item) || !!contacting()"
-              [title]="canContact(item) ? 'Contact seller' : 'Seller unavailable'"
+              [title]="canContact(item) ? (item.type === 'Trade' ? 'Contact seller' : 'Place buy order') : 'Seller unavailable'"
             >
-              {{ contacting() === item.id ? 'Opening…' : 'Contact' }}
+              {{ contacting() === item.id ? 'Opening…' : item.type === 'Trade' ? 'Contact' : 'Place buy order' }}
             </button>
           }
           <button

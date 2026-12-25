@@ -31,6 +31,7 @@ interface ListingSeller {
 interface Listing {
   id: string;
   ownerId?: string;
+  lastBuyPrice?: number;
   title: string;
   brand?: string;
   model?: string;

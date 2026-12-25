@@ -247,6 +247,28 @@
         @if (listing.description) {
           <p class="description">{{ listing.description }}</p>
         }
+        @if (canPlaceBuyOrder()) {
+          <button type="button" class="action primary buyOrderAction" (click)="openBuyOrder($event)">
+            Place buy order
+          </button>
+          @if (buyOpen() && signedInForBuy() && !buyBusy()) {
+            <form class="buyOrderForm" (ngSubmit)="submitBuyOrder()">
+              <label>Offer price (GEL)
+                <input name="buyPrice" type="number" min="0.01" max="10000000" step="0.01" required [(ngModel)]="buyPrice" />
+              </label>
+              <label>Note (optional)
+                <textarea name="buyNote" rows="3" maxlength="500" [(ngModel)]="buyNote"></textarea>
+              </label>
+              <small>Keep contact details private and agree on handover in Plata chat.</small>
+              <div class="actionRow">
+                <button type="submit" class="action primary">Send buy order</button>
+                <button type="button" class="action" (click)="buyOpen.set(false)">Cancel</button>
+              </div>
+            </form>
+          }
+          @if (buyBusy()) { <p role="status">Sending buy order…</p> }
+          @if (buyError()) { <p role="alert">{{ buyError() }}</p> }
+        }
         <div class="actionRow">
           @if (canBuy()) {
             <button

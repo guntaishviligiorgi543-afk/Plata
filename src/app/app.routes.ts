@@ -4,7 +4,6 @@ import { About } from './shared/about/about';
 import { Allproducts } from './shared/allproducts/allproducts';
 import { Analytics } from './shared/analytics/analytics';
 import { Cart } from './shared/cart/cart';
-import { Checkout } from './shared/checkout/checkout';
 import { Contact } from './shared/contact/contact';
 
 export const routes: Routes = [
@@ -21,7 +20,7 @@ export const routes: Routes = [
   { path: 'cart', component: Cart },
   { path: 'favorites', component: Cart, data: { collection: 'favorites' } },
   { path: 'chat', loadComponent: () => import('./shared/chat/chat').then(({ Chat }) => Chat) },
-  { path: 'checkout', component: Checkout },
+  { path: 'checkout', redirectTo: 'cart', pathMatch: 'full' },
   { path: 'contact', component: Contact },
   {
     path: 'details/:id',

@@ -419,6 +419,9 @@
                     [routerLink]="item.status === 'Available' ? ['/details', item.id] : null"
                   >
                     <app-listing-image class="productImage" [listing]="item" />
+                    @if (item.type !== 'Trade' && item.lastBuyPrice; as price) {
+                      <small class="lastBuyOrder">Latest order · {{ price | number: '1.0-2' }} GEL</small>
+                    }
                     <div class="productDetails">
                       <div class="productNamePrice">
                         <h2>{{ item.title || 'Untitled draft' }}</h2>

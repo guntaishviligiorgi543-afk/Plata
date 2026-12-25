@@ -440,3 +440,7 @@ header {
   font: inherit;
   resize: vertical;
 }
+
+.buyOrderSummary {
+  overflow-wrap: anywhere;
+}

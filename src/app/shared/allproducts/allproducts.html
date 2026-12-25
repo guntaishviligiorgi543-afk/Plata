@@ -232,6 +232,9 @@
               [attr.aria-label]="listing.title"
             >
               <app-listing-image class="productImage" [listing]="listing" />
+              @if (forSale && listing.lastBuyPrice; as price) {
+                <p class="lastBuyOrder">Last buy order · {{ price | number: '1.0-2' }} GEL</p>
+              }
               <div class="productDetails">
                 <div class="productNamePrice">
                   <h2>{{ listing.title }}</h2>
