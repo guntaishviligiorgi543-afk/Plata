@@ -120,6 +120,13 @@
   display: none;
 }
 @media (width > 820px) {
+  .descriptionSellerActions {
+    display: none;
+  }
+  .gallerySellerActions:has(.sellerCard),
+  .gallerySellerActions {
+    margin: 12px 0 0;
+  }
   .favoriteAction {
     width: 44px;
     padding: 0;
@@ -132,8 +139,11 @@
     align-items: stretch;
     gap: 10px;
   }
-  .sellerActions {
+  .descriptionSellerActions {
     display: contents;
+  }
+  .gallerySellerActions {
+    display: none;
   }
   .actionRow .sellerCard {
     grid-column: 1 / -1;

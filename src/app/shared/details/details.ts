@@ -1,4 +1,4 @@
-import { DecimalPipe, DOCUMENT, Location } from '@angular/common';
+import { DecimalPipe, DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   Component,
@@ -30,7 +30,7 @@ export const DETAILS_LISTINGS = new InjectionToken<readonly MarketplaceListing[]
 );
 
 @Component({
-  imports: [DecimalPipe, ListingTypeBadge, RouterLink, TradeOffer],
+  imports: [DecimalPipe, ListingTypeBadge, NgTemplateOutlet, RouterLink, TradeOffer],
   selector: 'app-details',
   styleUrls: ['./details.css', './details-gallery.css', './details-actions.css'],
   templateUrl: './details.html',
