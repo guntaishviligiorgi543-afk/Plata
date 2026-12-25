@@ -42,6 +42,7 @@ describe('Chat', () => {
       initiator_id: 'current',
       messages: [],
       trade_offers: [trade],
+      buy_offers: [],
     };
     component['clock'].set(doneAt + 73 * 60 * 60 * 1000);
     component['thread'].set(thread);
@@ -55,6 +56,7 @@ describe('Chat', () => {
     component['thread'].set({
       ...thread,
       trade_offers: [{ ...trade, problem_reported_by: 'peer' }],
+      buy_offers: [],
     });
     await fixture.whenStable();
     expect(details()).toContain('Both devices stay reserved');

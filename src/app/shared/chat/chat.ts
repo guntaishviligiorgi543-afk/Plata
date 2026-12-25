@@ -20,6 +20,7 @@ import {
 import { ListingImage } from '../listing-image';
 import { MarketplaceListing } from '../listings';
 import { priceInTetri } from '../price';
+import { RegistrationEntry } from '../profile/registration-entry';
 import { confirmationDeadline, confirmationTimeLeft, tradeDisplayStatus } from '../trade-handover';
 import { content, encodeMessage, maps } from './content';
 
@@ -34,6 +35,7 @@ type Offer = Thread['trade_offers'][number];
 })
 export class Chat {
   private api = inject(MarketplaceClient);
+  private readonly registration = inject(RegistrationEntry);
   private params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
   protected me = computed(() => this.api.account()?.user.id);
   protected id = computed(() => this.params().get('conversation'));
@@ -87,6 +89,15 @@ export class Chat {
 
   private readonly router = inject(Router);
   private readonly previous = this.router.currentNavigation()?.previousNavigation?.finalUrl;
+
+  protected signIn(opener: HTMLElement): void {
+    const current = this.id();
+    this.registration.open({
+      mode: 'signin',
+      opener,
+      conversation: isRemoteListing(current) ? current : undefined,
+    });
+  }
 
   protected back(): void {
     const showList = this.id() && window.matchMedia('(max-width: 760px)').matches;
@@ -229,6 +240,16 @@ export class Chat {
         : this.api.chatAction(action, offer.id, terms.revision, cash, payer),
     );
   }
+  protected updateBuyOffer(id: string, action: 'select' | 'confirm_receipt' | 'remove_listing') {
+    if (this.busy()) return;
+    const prompt = {
+      select: 'Select this buyer and reserve the listing?',
+      confirm_receipt: 'Confirm only after inspecting and receiving the item. Continue?',
+      remove_listing: 'Remove the sold listing now?',
+    }[action];
+    if (window.confirm(prompt)) void this.run(() => this.api.actOnBuyOffer(id, action));
+  }
+
   protected hasConfirmedReceipt(offer: Offer): boolean {
     return offer.trade_confirmations.some(({ user_id }) => user_id === this.me());
   }

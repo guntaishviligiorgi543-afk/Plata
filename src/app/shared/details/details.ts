@@ -12,12 +12,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { categories, ListingPhoto, listings, MarketplaceListing } from '../listings';
 import { SavedListings } from '../saved-listings';
-import { isRemoteListing, MarketplaceClient } from '../marketplace-client';
+import { isRemoteListing, MarketplaceClient, marketplaceError } from '../marketplace-client';
 import { RegistrationEntry } from '../profile/registration-entry';
 import { TradeOffer } from './trade-offer';
 import { ListingTypeBadge } from '../listing-type-badge';
@@ -30,7 +31,7 @@ export const DETAILS_LISTINGS = new InjectionToken<readonly MarketplaceListing[]
 );
 
 @Component({
-  imports: [DecimalPipe, ListingTypeBadge, NgTemplateOutlet, RouterLink, TradeOffer],
+  imports: [FormsModule, DecimalPipe, ListingTypeBadge, NgTemplateOutlet, RouterLink, TradeOffer],
   selector: 'app-details',
   styleUrls: ['./details.css', './details-gallery.css', './details-actions.css'],
   templateUrl: './details.html',
@@ -323,6 +324,58 @@ export class Details {
         ? ''
         : 'This listing is no longer available to add.',
     );
+  }
+
+  protected readonly buyOpen = linkedSignal(() => this.query().get('buy') === '1');
+  protected readonly signedInForBuy = computed(() => !!this.api.account());
+  protected readonly buyPrice = linkedSignal<number | null>(() => {
+    const listing = this.listing();
+    return listing && listing.type !== 'Trade' ? listing.price : null;
+  });
+  protected readonly buyNote = linkedSignal(() => {
+    this.id();
+    return '';
+  });
+  protected readonly buyBusy = signal(false);
+  protected readonly buyError = linkedSignal(() => {
+    this.id();
+    return '';
+  });
+  protected readonly canPlaceBuyOrder = computed(() => {
+    const item = this.listing();
+    return !!item && isRemoteListing(item.id) && item.type !== 'Trade' &&
+      item.status === 'Available' && !this.ownListing();
+  });
+
+  protected openBuyOrder(event: MouseEvent): void {
+    if (!this.canPlaceBuyOrder()) return;
+    const id = this.id();
+    if (!this.api.account() && id) {
+      this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement, buyListing: id });
+      return;
+    }
+    this.buyOpen.set(true);
+  }
+
+  protected async submitBuyOrder(): Promise<void> {
+    const id = this.id();
+    if (!id || !this.canPlaceBuyOrder() || this.buyBusy()) return;
+    const price = Math.round(Number(this.buyPrice()) * 100);
+    const note = this.buyNote().trim();
+    if (!Number.isSafeInteger(price) || price < 1 || price > 1000000000 || note.length > 500) {
+      this.buyError.set('Enter a valid price and a note of up to 500 characters.');
+      return;
+    }
+    this.buyBusy.set(true);
+    this.buyError.set('');
+    try {
+      const conversation = await this.api.placeBuyOffer(id, price, note);
+      if (this.id() === id) await this.router.navigate(['/chat'], { queryParams: { conversation } });
+    } catch (error) {
+      if (this.id() === id) this.buyError.set(marketplaceError(error, 'Could not send the buy order.'));
+    } finally {
+      this.buyBusy.set(false);
+    }
   }
 
   protected async openOffer(): Promise<void> {

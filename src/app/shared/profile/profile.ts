@@ -497,6 +497,10 @@ export class Profile {
     const params = this.route.snapshot.queryParamMap;
     const target = params.get('tradeListing');
     const tradeListing = isRemoteListing(target) ? target : undefined;
+    const buyTarget = params.get('buyListing');
+    const buyListing = isRemoteListing(buyTarget) ? buyTarget : undefined;
+    const chatTarget = params.get('conversation');
+    const conversation = isRemoteListing(chatTarget) ? chatTarget : undefined;
     if (params.get('oauth') !== 'google') {
       await this.api.ready;
       if (!this.publicId() && !this.user() && this.router.url.startsWith('/profile')) this.open();
@@ -509,6 +513,14 @@ export class Profile {
       if (!user || params.has('error') || this.api.oauthError())
         throw new Error('Google sign-in failed');
       await this.api.ensureProfile(user.id);
+      if (conversation) {
+        await this.router.navigate(['/chat'], { queryParams: { conversation }, replaceUrl: true });
+        return;
+      }
+      if (buyListing) {
+        await this.router.navigate(['/details', buyListing], { queryParams: { buy: '1' }, replaceUrl: true });
+        return;
+      }
       if (listingSave) {
         this.entry.resumeListingSave(listingSave);
         await this.router.navigate(['/details', listingSave.id], {
@@ -522,7 +534,7 @@ export class Profile {
       });
     } catch {
       await this.router.navigate(['/home'], { replaceUrl: true });
-      this.entry.open({ tradeListing, listingSave, googleError: true });
+      this.entry.open({ tradeListing, buyListing, conversation, listingSave, googleError: true });
     }
   }
 }

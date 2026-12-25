@@ -20,7 +20,7 @@ const connect = async (registration = false) =>
       : undefined,
   );
 const bucket = 'listing-images';
-const selection = '*, profiles!listings_owner_id_fkey(display_name), listing_images(*)';
+const selection = '*, profiles!listings_owner_id_fkey(display_name), listing_images(*), buy_offer_prices(last_price_tetri)';
 const statuses = {
   draft: 'Draft',
   active: 'Available',
@@ -91,6 +91,7 @@ interface ListingRow extends ListingInput {
   status: keyof typeof statuses;
   published_at: string;
   created_at: string;
+  buy_offer_prices?: { last_price_tetri: number } | null;
   listing_view_totals?: { view_count: number } | null;
   trade_expires_at: string | null;
   profiles: { display_name: string } | null;
@@ -600,6 +601,7 @@ export class MarketplaceClient {
         trade_confirmations(user_id, confirmed_at),
         reviews(author_id),
         trade_offer_revisions(revision, cash_tetri, cash_payer_id, author_id)),
+      buy_offers(id,buyer_id,seller_id,price_tetri,note,status,remove_at),
       messages(id,sender_id,body,created_at)
     `,
       )
@@ -698,6 +700,25 @@ export class MarketplaceClient {
   async acceptOffer(id: string, revision: number): Promise<void> {
     const client = await this.client;
     const { error } = await client.rpc('accept_trade_offer', { p_offer: id, p_revision: revision });
+    if (error) throw error;
+  }
+
+  async placeBuyOffer(listing: string, price: number, note: string): Promise<string> {
+    const { data, error } = await (await this.client).rpc('place_buy_offer', {
+      p_listing: listing,
+      p_price: price,
+      p_note: note,
+    });
+    if (error) throw error;
+    if (typeof data !== 'string') throw new Error('Could not open the order conversation.');
+    return data;
+  }
+
+  async actOnBuyOffer(id: string, action: 'select' | 'confirm_receipt' | 'remove_listing'): Promise<void> {
+    const { error } = await (await this.client).rpc('act_on_buy_offer', {
+      p_offer: id,
+      p_action: action,
+    });
     if (error) throw error;
   }
 
@@ -1011,6 +1032,7 @@ export class MarketplaceClient {
         publishedAt: row.published_at,
         createdAt: row.created_at,
         viewCount: row.listing_view_totals?.view_count,
+        lastBuyPrice: row.buy_offer_prices ? Number(row.buy_offer_prices.last_price_tetri) / 100 : undefined,
         status: statuses[row.status],
         description: row.description,
         condition: labels[row.cosmetic_condition],

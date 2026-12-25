@@ -13,6 +13,8 @@ interface AuthEntry {
   opener?: HTMLElement;
   mode?: AuthMode;
   tradeListing?: string;
+  buyListing?: string;
+  conversation?: string;
   listingSave?: ListingSave;
   googleError?: boolean;
 }

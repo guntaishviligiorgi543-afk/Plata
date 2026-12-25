@@ -480,6 +480,8 @@ export class AuthDialog {
     const url = new URL('/profile', location.origin);
     url.searchParams.set('oauth', 'google');
     if (this.request?.tradeListing) url.searchParams.set('tradeListing', this.request.tradeListing);
+    if (this.request?.buyListing) url.searchParams.set('buyListing', this.request.buyListing);
+    if (this.request?.conversation) url.searchParams.set('conversation', this.request.conversation);
     this.entry.rememberOAuthSave(this.request?.listingSave);
     await this.run(() => this.api.signInWithGoogle(url.href), 'Google sign-in is unavailable.');
   }
@@ -487,8 +489,18 @@ export class AuthDialog {
   protected async goHome(resumeTrade = false): Promise<void> {
     if (this.closing) return;
     const target = resumeTrade ? this.request?.tradeListing : undefined;
+    const buy = resumeTrade ? this.request?.buyListing : undefined;
+    const conversation = resumeTrade ? this.request?.conversation : undefined;
     const save = resumeTrade ? this.request?.listingSave : undefined;
     await this.close();
+    if (conversation) {
+      await this.router.navigate(['/chat'], { queryParams: { conversation } });
+      return;
+    }
+    if (buy) {
+      await this.router.navigate(['/details', buy], { queryParams: { buy: '1' } });
+      return;
+    }
     if (save) {
       this.entry.resumeListingSave(save);
       await this.router.navigate(['/details', save.id], { queryParams: { save: 'login' } });

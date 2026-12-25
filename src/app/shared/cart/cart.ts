@@ -41,6 +41,10 @@ export class Cart {
 
   protected async contact(item: MarketplaceListing, opener: HTMLElement) {
     if (!item.ownerId || !this.canContact(item) || this.contacting()) return;
+    if (item.type !== 'Trade') {
+      await this.router.navigate(['/details', item.id], { queryParams: { buy: '1' } });
+      return;
+    }
     this.contacting.set(item.id);
     this.failed.set('');
     try {

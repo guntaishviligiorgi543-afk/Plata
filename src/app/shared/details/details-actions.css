@@ -181,3 +181,29 @@
   }
   .actionRow > p { order: 3; }
 }
+
+.buyOrderAction {
+  margin-block-start: 12px;
+}
+.buyOrderForm,
+.buyOrderForm label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.buyOrderForm {
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.buyOrderForm :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--market-tint);
+  color: var(--ink);
+  font: inherit;
+}

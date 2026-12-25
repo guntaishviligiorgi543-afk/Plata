@@ -252,6 +252,9 @@
           >
             <app-listing-type-badge [type]="listing.type" />
             <app-listing-image class="shelfCardImage" [listing]="listing" />
+            @if (listing.type !== 'Trade' && listing.lastBuyPrice; as price) {
+              <small class="lastBuyOrder">Latest order · {{ price | number: '1.0-2' }} GEL</small>
+            }
             <div class="shelfDescription">
               <strong>{{ listing.title }}</strong>
               @if (listing.type !== 'Trade') {
@@ -295,6 +298,9 @@
           <div class="listingImage">
             <app-listing-image [listing]="listing" />
           </div>
+          @if (listing.type !== 'Trade' && listing.lastBuyPrice; as price) {
+            <small class="lastBuyOrder">Latest order · {{ price | number: '1.0-2' }} GEL</small>
+          }
           <div class="listingDetails">
             <h3>{{ listing.title }}</h3>
             @if (listing.type !== 'Trade') {

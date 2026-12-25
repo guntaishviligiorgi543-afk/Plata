@@ -7,7 +7,7 @@
     <span>Back to offers</span>
   </button>
 </div>
-<main [class.open]="id()">
+<main [class.open]="id() && me()">
   <aside>
     <h1>Messages</h1>
     @if (me()) {
@@ -54,7 +54,7 @@
         <p>{{ loading() ? 'Loading…' : 'No conversations yet.' }}</p>
       }
     } @else {
-      <a routerLink="/profile">Sign in to view conversations</a>
+      <button #signInButton type="button" (click)="signIn(signInButton)">Sign in to view conversations</button>
     }
   </aside>
   <section>
@@ -66,6 +66,37 @@
       }
     </header>
     @if (thread(); as row) {
+      @for (buy of row.buy_offers; track buy.id) {
+        <div class="trade buyOrderSummary" role="group" aria-label="Buy order">
+          <div class="line">
+            <strong>Buy order · {{ buy.price_tetri / 100 | number: '1.0-2' }} GEL</strong>
+            <b>{{ buy.status | titlecase }}</b>
+          </div>
+          @if (buy.note) { <p>{{ buy.note }}</p> }
+          <div class="actions">
+            @if (buy.status === 'pending' && buy.seller_id === me()) {
+              <button type="button" class="primary" [disabled]="busy()" (click)="updateBuyOffer(buy.id, 'select')">
+                Select this buyer
+              </button>
+            }
+            @if (buy.status === 'selected' && buy.buyer_id === me()) {
+              <button type="button" class="primary" [disabled]="busy()" (click)="updateBuyOffer(buy.id, 'confirm_receipt')">
+                Confirm item received
+              </button>
+            }
+            @if (buy.status === 'completed' && buy.seller_id === me() && buy.remove_at) {
+              <button type="button" [disabled]="busy()" (click)="updateBuyOffer(buy.id, 'remove_listing')">
+                Remove listing
+              </button>
+            }
+          </div>
+          @if (buy.status === 'selected') { <p>Agree on the meeting and handover in this chat.</p> }
+          @if (buy.status === 'completed' && buy.seller_id === me() && buy.remove_at) {
+            <p>Scheduled removal {{ buy.remove_at | date: 'medium' }}</p>
+          }
+        </div>
+      }
+
       @if (offer(); as o) {
         <div class="trade">
           <div class="line">
