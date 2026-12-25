@@ -206,7 +206,7 @@ describe('Profile flows', () => {
       /You offer.*Mine.*You receive.*Theirs/s,
     );
     expect(root.querySelector('a[href*="conversation"]')?.getAttribute('href')).toBe(
-      '/chat?conversation=thread',
+      '/chat?conversation=thread&offer=offer',
     );
   });
   it('removes an unavailable favorite and isolates sessions', async () => {

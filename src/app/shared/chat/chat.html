@@ -125,25 +125,77 @@
                 </a>
               }
             </div>
-            @if (o.status === 'accepted' || o.status === 'completed') {
-              <p role="status">
-                @if (o.status === 'completed') {
-                  Both members confirmed receipt. Trade completed.
-                } @else if (hasConfirmedReceipt(o)) {
-                  Receipt confirmed. Waiting for the other member to confirm.
-                } @else {
-                  Check the device in person before confirming that you received it.
+            @if (o.status === 'accepted') {
+              <div class="handover">
+                <p role="status">
+                  @if (o.problem_reported_by) {
+                    A problem was reported. Both devices stay reserved while it is open.
+                  } @else if (hasConfirmedReceipt(o)) {
+                    Receipt confirmed. Waiting for the other member to confirm.
+                  } @else {
+                    Check the device in person before confirming receipt.
+                  }
+                </p>
+                @if (receiptTimeLeft(o); as remaining) {
+                  <p>Confirmation time left: {{ remaining }}</p>
+                } @else if (status(o) === 'confirmation overdue') {
+                  <p>The confirmation window has ended. Late confirmation is still available.</p>
                 }
-              </p>
-              @if (o.status === 'accepted' && !hasConfirmedReceipt(o)) {
+                @if (canCancelTrade(o) && o.cancel_requested_by) {
+                  <p role="status">
+                    {{ o.cancel_requested_by === me()
+                      ? 'Cancellation requested. Waiting for the other member.'
+                      : 'The other member requested cancellation.' }}
+                  </p>
+                }
                 <div class="actions">
-                  <button type="button" class="primary" [disabled]="busy()" (click)="confirmReceipt(o)">
-                    Confirm receipt
-                  </button>
+                  @if (!o.problem_reported_by) {
+                    @if (!hasConfirmedReceipt(o)) {
+                      <button type="button" class="primary" [disabled]="busy()" (click)="confirmReceipt(o)">
+                        Confirm receipt
+                      </button>
+                    }
+                    <button type="button" [disabled]="busy()" (click)="toggle('problem')">
+                      Report a problem
+                    </button>
+                  } @else if (o.problem_reported_by === me()) {
+                    <button type="button" [disabled]="busy()" (click)="changeHandover(o, 'resolve_problem')">
+                      Mark problem resolved
+                    </button>
+                  }
+                  @if (canCancelTrade(o)) {
+                    @if (o.cancel_requested_by !== me()) {
+                      <button type="button" [disabled]="busy()" (click)="changeHandover(o, 'cancel')">
+                        {{ o.cancel_requested_by ? 'Agree to cancel' : 'Request cancellation' }}
+                      </button>
+                    }
+                    @if (o.cancel_requested_by) {
+                      <button type="button" [disabled]="busy()" (click)="changeHandover(o, 'keep_trade')">
+                        {{ o.cancel_requested_by === me() ? 'Withdraw request' : 'Keep trade' }}
+                      </button>
+                    }
+                  }
                 </div>
-              }
+                @if (panel === 'problem' && !o.problem_reported_by) {
+                  <form class="problem-form" (ngSubmit)="reportProblem(o)">
+                    <label>
+                      What went wrong?
+                      <textarea name="problemDescription" [(ngModel)]="problemDescription"
+                        required maxlength="3800" rows="3" [disabled]="busy()"></textarea>
+                    </label>
+                    <p>Your report is shared in this chat.</p>
+                    <div class="actions">
+                      <button type="button" [disabled]="busy()" (click)="toggle('problem')">Back</button>
+                      <button type="submit" class="primary" [disabled]="busy() || !problemDescription.trim()">
+                        Report problem
+                      </button>
+                    </div>
+                  </form>
+                }
+              </div>
             }
             @if (o.status === 'completed') {
+              <p role="status">Both members confirmed receipt. Trade completed.</p>
               @if (hasReviewed(o)) {
                 <p role="status">Review submitted.</p>
               } @else if (canReview(o)) {

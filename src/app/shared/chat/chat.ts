@@ -11,10 +11,16 @@ import {
 import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { isRemoteListing, MarketplaceClient, marketplaceError } from '../marketplace-client';
+import {
+  isRemoteListing,
+  MarketplaceClient,
+  marketplaceError,
+  TradeHandoverAction,
+} from '../marketplace-client';
 import { ListingImage } from '../listing-image';
 import { MarketplaceListing } from '../listings';
 import { priceInTetri } from '../price';
+import { confirmationDeadline, confirmationTimeLeft, tradeDisplayStatus } from '../trade-handover';
 import { content, encodeMessage, maps } from './content';
 
 type Thread = Awaited<ReturnType<MarketplaceClient['thread']>>;
@@ -45,10 +51,17 @@ export class Chat {
       list[0]
     );
   });
+  private readonly clock = signal(Date.now());
+  private receiptDeadline(o: Offer) {
+    return confirmationDeadline(
+      Math.min(...o.trade_confirmations.map(({ confirmed_at }) => Date.parse(confirmed_at))),
+    );
+  }
   protected status(o: Offer) {
-    return o.status === 'pending' && Date.parse(o.response_deadline) <= Date.now()
-      ? 'expired'
-      : o.status;
+    return tradeDisplayStatus(o.status, o.response_deadline, this.receiptDeadline(o), this.clock());
+  }
+  protected receiptTimeLeft(o: Offer) {
+    return confirmationTimeLeft(this.receiptDeadline(o), this.clock());
   }
   protected items = signal<Record<string, MarketplaceListing>>({});
   protected photos = signal<Record<string, string>>({});
@@ -61,7 +74,8 @@ export class Chat {
   protected search = '';
   protected side = 'none';
   protected amount = '';
-  protected panel: '' | 'counter' | 'spot' | 'review' = '';
+  protected panel: '' | 'counter' | 'spot' | 'review' | 'problem' = '';
+  protected problemDescription = '';
   protected readonly reviewStars = [1, 2, 3, 4, 5];
   protected reviewRating = 0;
   protected reviewComment = '';
@@ -94,7 +108,7 @@ export class Chat {
       this.busy.set(false);
       this.loading.set(!!user);
       this.panel = '';
-      this.draft = this.address = this.search = '';
+      this.draft = this.address = this.search = this.problemDescription = '';
       this.folded = false;
     });
     effect((cleanup) => {
@@ -109,6 +123,7 @@ export class Chat {
         clearTimeout(timer);
       });
       const refresh = async () => {
+        this.clock.set(Date.now());
         try {
           await this.api.ready;
           if (stale) return;
@@ -132,6 +147,7 @@ export class Chat {
           if (
             previous?.id !== current?.id ||
             previous?.status !== current?.status ||
+            previous?.problem_reported_by !== current?.problem_reported_by ||
             previous?.trade_offer_revisions.at(-1)?.revision !==
               current?.trade_offer_revisions.at(-1)?.revision
           )
@@ -170,9 +186,9 @@ export class Chat {
     const log = this.log()?.nativeElement;
     if (log) log.scrollTop = log.scrollHeight;
   }
-  protected toggle(panel: 'counter' | 'spot') {
+  protected toggle(panel: 'counter' | 'spot' | 'problem') {
     this.panel = this.panel === panel ? '' : panel;
-    this.amount = this.address = '';
+    this.amount = this.address = this.problemDescription = '';
     this.side = 'none';
     this.error.set('');
   }
@@ -217,10 +233,45 @@ export class Chat {
     return offer.trade_confirmations.some(({ user_id }) => user_id === this.me());
   }
 
+  protected canCancelTrade(offer: Offer): boolean {
+    return (
+      offer.status === 'accepted' &&
+      !offer.problem_reported_by &&
+      offer.trade_confirmations.length === 0
+    );
+  }
+
+  protected changeHandover(offer: Offer, action: TradeHandoverAction) {
+    if (offer.status !== 'accepted' || this.busy()) return;
+    if (
+      action === 'cancel' &&
+      (!this.canCancelTrade(offer) ||
+        !window.confirm('Cancel only if neither member has handed over a device. Continue?'))
+    ) return;
+    if (
+      action === 'resolve_problem' &&
+      (offer.problem_reported_by !== this.me() ||
+        !window.confirm('Mark the reported problem as resolved?'))
+    ) return;
+    return this.run(() => this.api.updateTradeHandover(offer.id, action));
+  }
+
+  protected reportProblem(offer: Offer) {
+    const description = this.problemDescription.trim();
+    if (
+      offer.status !== 'accepted' || offer.problem_reported_by ||
+      !description || description.length > 3800
+    ) return;
+    return this.run(() => this.api.reportTradeProblem(offer.id, description));
+  }
+
   protected confirmReceipt(offer: Offer) {
     const user = this.me();
     const generation = this.generation;
-    if (!user || this.busy() || offer.status !== 'accepted' || this.hasConfirmedReceipt(offer))
+    if (
+      !user || this.busy() || offer.status !== 'accepted' ||
+      offer.problem_reported_by || this.hasConfirmedReceipt(offer)
+    )
       return;
     if (!window.confirm('Confirm only after you have received and inspected the device. Continue?'))
       return;
@@ -236,6 +287,7 @@ export class Chat {
               current.id === offer.id && !this.hasConfirmedReceipt(current)
                 ? {
                     ...current,
+                    cancel_requested_by: null,
                     trade_confirmations: [
                       ...current.trade_confirmations,
                       { user_id: user, confirmed_at: new Date().toISOString() },

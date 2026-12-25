@@ -69,9 +69,15 @@ export interface ProfileTrade {
   created_at: string;
   accepted_at: string | null;
   response_deadline: string;
+  first_confirmed_at: string | null;
+  confirmed_by_me: boolean;
+  problem_reported: boolean;
+  cancellation_requested: boolean;
   offered_device: Device;
   received_device: Device;
 }
+export type TradeHandoverAction = 'cancel' | 'keep_trade' | 'resolve_problem';
+
 export interface Review {
   id: string;
   rating: number;
@@ -590,6 +596,7 @@ export class MarketplaceClient {
         `
       id, listing_id, owner_id, initiator_id,
       trade_offers(id, requested_id, offered_id, status, response_deadline,
+        cancel_requested_by, problem_reported_by,
         trade_confirmations(user_id, confirmed_at),
         reviews(author_id),
         trade_offer_revisions(revision, cash_tetri, cash_payer_id, author_id)),
@@ -697,6 +704,24 @@ export class MarketplaceClient {
   async confirmTradeReceipt(id: string): Promise<void> {
     const client = await this.client;
     const { error } = await client.rpc('confirm_trade_receipt', { p_offer: id });
+    if (error) throw error;
+  }
+
+  async updateTradeHandover(id: string, action: TradeHandoverAction): Promise<void> {
+    const client = await this.client;
+    const { error } =
+      action === 'cancel'
+        ? await client.rpc('cancel_trade', { p_offer: id, p_handover_started: false })
+        : await client.rpc('update_trade_handover', { p_offer: id, p_action: action });
+    if (error) throw error;
+  }
+
+  async reportTradeProblem(id: string, description: string): Promise<void> {
+    const client = await this.client;
+    const { error } = await client.rpc('report_trade_problem', {
+      p_trade_id: id,
+      p_description: description,
+    });
     if (error) throw error;
   }
 
@@ -893,7 +918,7 @@ export class MarketplaceClient {
 
   async profileTrades() {
     const client = await this.client;
-    const { data, error } = await client.rpc('my_profile_trades');
+    const { data, error } = await client.rpc('my_profile_trades_with_handover');
     if (error) throw error;
     const trades = data as ProfileTrade[];
     const devices = trades.flatMap((t) => [t.offered_device, t.received_device]);
