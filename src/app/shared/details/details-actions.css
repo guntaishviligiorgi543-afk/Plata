@@ -160,7 +160,6 @@
     order: 1;
     width: 100%;
   }
-  .actionRow .cartAction,
   .actionRow .favoriteAction {
     order: 2;
     display: inline-flex;
@@ -171,19 +170,45 @@
     padding-inline: 8px;
     min-height: 46px;
   }
-  .actionRow .cartIcon { display: block; }
-  .actionRow .desktopActionLabel { display: none; }
-  .actionRow .mobileActionLabel { display: inline; }
-  .actionRow:not(:has(> .cartAction)) .favoriteAction,
-  .actionRow:not(:has(.favoriteAction)) > .cartAction,
+  .purchaseActions .cartAction {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+  }
+  .purchaseActions .cartIcon { display: block; }
+  .purchaseActions .desktopActionLabel { display: none; }
+  .purchaseActions .mobileActionLabel { display: inline; }
+  .actionRow .favoriteAction,
   .actionRow > p {
     grid-column: 1 / -1;
   }
   .actionRow > p { order: 3; }
 }
 
-.buyOrderAction {
+.purchaseActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   margin-block-start: 12px;
+}
+.buyOrderDialog {
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(16px, 4vw, 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 24px 70px rgb(35 33 65 / 24%);
+}
+.buyOrderDialog::backdrop {
+  background: rgb(35 33 65 / 32%);
+  backdrop-filter: blur(7px);
 }
 .buyOrderForm,
 .buyOrderForm label {
@@ -191,11 +216,9 @@
   gap: 8px;
   min-width: 0;
 }
-.buyOrderForm {
-  margin-block: 12px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
+.buyOrderForm h2,
+.buyOrderForm p {
+  margin: 0;
 }
 .buyOrderForm :is(input, textarea) {
   box-sizing: border-box;

@@ -68,6 +68,7 @@ export class Details {
   private readonly offerOpener = viewChild<ElementRef<HTMLButtonElement>>('offerOpener');
   private readonly fallbackFocus = viewChild<ElementRef<HTMLElement>>('fallbackFocus');
   private readonly photoDialog = viewChild<ElementRef<HTMLDialogElement>>('photoDialog');
+  private readonly buyOrderDialog = viewChild<ElementRef<HTMLDialogElement>>('buyOrderDialog');
   private readonly relatedTrack = viewChild<ElementRef<HTMLElement>>('relatedTrack');
   private readonly thumbnailTrack = viewChild<ElementRef<HTMLElement>>('thumbnailTrack');
   private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('photoOpener');
@@ -286,6 +287,13 @@ export class Details {
       const browser = this.document.defaultView;
       if (browser?.scrollY) browser.scrollTo({ top: 0, behavior: 'instant' });
     });
+    afterRenderEffect(() => {
+      const dialog = this.buyOrderDialog()?.nativeElement;
+      if (!dialog) return;
+      const show = this.buyOpen() && this.canPlaceBuyOrder() && !!this.api.account();
+      if (show && !dialog.open) dialog.showModal();
+      if (!show && dialog.open) dialog.close();
+    });
     afterRenderEffect((onCleanup) => {
       this.related();
       const track = this.relatedTrack()?.nativeElement;
@@ -326,8 +334,10 @@ export class Details {
     );
   }
 
-  protected readonly buyOpen = linkedSignal(() => this.query().get('buy') === '1');
-  protected readonly signedInForBuy = computed(() => !!this.api.account());
+  private readonly buyOpen = linkedSignal(() => {
+    this.id();
+    return this.query().get('buy') === '1';
+  });
   protected readonly buyPrice = linkedSignal<number | null>(() => {
     const listing = this.listing();
     return listing && listing.type !== 'Trade' ? listing.price : null;
@@ -359,7 +369,7 @@ export class Details {
 
   protected async submitBuyOrder(): Promise<void> {
     const id = this.id();
-    if (!id || !this.canPlaceBuyOrder() || this.buyBusy()) return;
+    if (!id || !this.canPlaceBuyOrder() || !this.api.account() || this.buyBusy()) return;
     const price = Math.round(Number(this.buyPrice()) * 100);
     const note = this.buyNote().trim();
     if (!Number.isSafeInteger(price) || price < 1 || price > 1000000000 || note.length > 500) {
@@ -376,6 +386,12 @@ export class Details {
     } finally {
       this.buyBusy.set(false);
     }
+  }
+
+  protected closeBuyOrder(): void {
+    if (this.buyBusy()) return;
+    this.buyError.set('');
+    this.buyOpen.set(false);
   }
 
   protected async openOffer(): Promise<void> {
