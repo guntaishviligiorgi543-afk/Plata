@@ -76,6 +76,31 @@ export interface ProfileTrade {
   offered_device: Device;
   received_device: Device;
 }
+export interface ProfileSale {
+  id: string;
+  conversationId: string;
+  role: 'buyer' | 'seller';
+  partner: string;
+  title: string;
+  price: number;
+  status: 'pending' | 'selected' | 'declined' | 'completed';
+  createdAt: string;
+  removeAt: string | null;
+  photoUrl?: string;
+}
+interface ProfileSaleRow {
+  id: string;
+  conversation_id: string;
+  seller_id: string;
+  price_tetri: number;
+  status: ProfileSale['status'];
+  created_at: string;
+  remove_at: string | null;
+  buyer: { display_name: string } | null;
+  seller: { display_name: string } | null;
+  listing: { title: string; listing_images: ListingRow['listing_images'] } | null;
+  purchase: { order_items: { title: string }[] } | null;
+}
 export type TradeHandoverAction = 'cancel' | 'keep_trade' | 'resolve_problem';
 
 export interface Review {
@@ -950,6 +975,52 @@ export class MarketplaceClient {
         d.url = data?.find((p) => p.path === d.photo_path)?.signedUrl ?? undefined;
     }
     return trades;
+  }
+
+  async profileSales(): Promise<ProfileSale[]> {
+    const user = this.account()?.user.id;
+    if (!user) return [];
+    const client = await this.client;
+    const { data, error } = await client.from('buy_offers').select(`
+      id, conversation_id, seller_id, price_tetri, status, created_at, remove_at,
+      buyer:profiles!buy_offers_buyer_id_fkey(display_name),
+      seller:profiles!buy_offers_seller_id_fkey(display_name),
+      listing:listings!buy_offers_listing_id_fkey(title, listing_images(position, thumbnail_path, gallery_path, object_path)),
+      purchase:orders!buy_offers_order_id_fkey(order_items(title))
+    `).order('created_at', { ascending: false });
+    if (error) throw error;
+
+    const withPhoto = (data as unknown as ProfileSaleRow[]).map((row) => {
+      const photos = row.listing?.listing_images ?? [];
+      const photo = photos.reduce<(typeof photos)[number] | undefined>(
+        (cover, image) => (!cover || image.position < cover.position ? image : cover),
+        undefined,
+      );
+      return { row, path: photo?.thumbnail_path || photo?.gallery_path || photo?.object_path };
+    });
+    const paths = [...new Set(withPhoto.flatMap(({ path }) => path ? [path] : []))];
+    const urls = new Map<string, string>();
+    if (paths.length) {
+      const { data: signed } = await client.storage.from(bucket).createSignedUrls(paths, 3600);
+      for (const { path, signedUrl } of signed ?? []) {
+        if (path && signedUrl) urls.set(path, signedUrl);
+      }
+    }
+    return withPhoto.map(({ row, path }) => {
+      const role = row.seller_id === user ? 'seller' : 'buyer';
+      return {
+        id: row.id,
+        conversationId: row.conversation_id,
+        role,
+        partner: (role === 'seller' ? row.buyer : row.seller)?.display_name || 'Plata member',
+        title: row.purchase?.order_items[0]?.title || row.listing?.title || 'Listing unavailable',
+        price: Number(row.price_tetri) / 100,
+        status: row.status,
+        createdAt: row.created_at,
+        removeAt: row.remove_at,
+        photoUrl: path ? urls.get(path) : undefined,
+      };
+    });
   }
 
   async reviewSummary(p_profile_id: string) {

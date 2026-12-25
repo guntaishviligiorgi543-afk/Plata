@@ -118,7 +118,7 @@
       @if (loading()) {
         <p class="profile-state" role="status">Loading…</p>
       } @else if (person()) {
-        @if (tab() === 'My Listings' || tab() === 'My Trades') {
+        @if (tab() === 'My Listings' || tab() === activityTab) {
           <div class="filters">
             @for (
               f of tab() === 'My Listings'
@@ -312,9 +312,19 @@
               }
             </article>
           }
-        } @else if (tab() === 'My Trades' && !publicId()) {
+        } @else if (tab() === activityTab && !publicId()) {
+          <ng-template #activityDisclosure let-id let-expanded="expanded">
+            <div class="tradeSectionActions">
+              <button
+                type="button"
+                [attr.aria-expanded]="expanded"
+                [attr.aria-controls]="id"
+                (click)="toggleActivitySection(id)"
+              >{{ expanded ? 'See less' : 'See more' }}</button>
+            </div>
+          </ng-template>
           @for (section of tradeSections(); track section.id) {
-            @let expanded = expandedTradeSections().has(section.id);
+            @let expanded = expandedActivitySections().has(section.id + '-trades');
             <h2 [id]="section.id + '-heading'">{{ section.heading }}</h2>
             <div [id]="section.id + '-trades'" role="group" [attr.aria-labelledby]="section.id + '-heading'">
               @for (t of section.collapsible && !expanded ? section.trades.slice(0, 1) : section.trades; track t.offer_id) {
@@ -375,22 +385,51 @@
               }
             </div>
             @if (section.collapsible && section.trades.length > 1) {
-              <div class="tradeSectionActions">
-                <button
-                  type="button"
-                  [attr.aria-expanded]="expanded"
-                  [attr.aria-controls]="section.id + '-trades'"
-                  (click)="toggleTradeSection(section.id)"
-                >{{ expanded ? 'See less' : 'See more' }}</button>
-              </div>
+              <ng-container *ngTemplateOutlet="activityDisclosure; context: { $implicit: section.id + '-trades', expanded: expanded }" />
             }
             @if (section.id === 'open-offers' && pages() > 1) {
               <ng-container *ngTemplateOutlet="profilePagination" />
             }
-          } @empty {
-            @if (!error()) {
-              <p class="profile-state">No trades yet.</p>
+          }
+          @for (section of saleSections(); track section.id) {
+            @let expanded = expandedActivitySections().has(section.id + '-sales');
+            <h2 [id]="section.id + '-heading'">{{ section.heading }}</h2>
+            <div [id]="section.id + '-sales'" role="group" [attr.aria-labelledby]="section.id + '-heading'">
+              @for (sale of expanded ? section.sales : section.sales.slice(0, 1); track sale.id) {
+                <article class="panel">
+                  <div class="row">
+                    <h3>{{ sale.role === 'seller' ? 'Sale to' : 'Purchase from' }} {{ sale.partner }}</h3>
+                    <strong class="status">{{ sale.status | titlecase }}</strong>
+                  </div>
+                  <div class="devices saleDevice">
+                    <div>
+                      @if (sale.photoUrl) {
+                        <img [src]="sale.photoUrl" alt="" loading="lazy" />
+                      }
+                      <small>{{ sale.role === 'seller' ? 'Your listing' : 'Item' }}</small>
+                      <strong>{{ sale.title }}</strong>
+                      <strong>{{ sale.price | number: '1.0-2' }} GEL</strong>
+                    </div>
+                  </div>
+                  @if (sale.status === 'selected') {
+                    <p>{{ sale.role === 'seller' ? 'Waiting for the buyer to confirm receipt.' : 'Confirm receipt after inspecting the item at handover.' }}</p>
+                  }
+                  @if (sale.role === 'seller' && sale.removeAt) {
+                    <p>Scheduled listing removal {{ sale.removeAt | date: 'medium' }}</p>
+                  }
+                  <div class="row">
+                    <time [attr.datetime]="sale.createdAt">Offer placed {{ sale.createdAt | date }}</time>
+                    <a class="button" routerLink="/chat" [queryParams]="{ conversation: sale.conversationId }">Open chat</a>
+                  </div>
+                </article>
+              }
+            </div>
+            @if (section.sales.length > 1) {
+              <ng-container *ngTemplateOutlet="activityDisclosure; context: { $implicit: section.id + '-sales', expanded: expanded }" />
             }
+          }
+          @if (!tradeSections().length && !saleSections().length && !error()) {
+            <p class="profile-state">No trades or sales match this view.</p>
           }
         } @else {
           @if (tab() === 'Favorites' && saved.failure()) {
@@ -544,7 +583,7 @@
             </div>
           }
         }
-        @if (tab() !== 'My Trades' && tab() !== 'Settings' && pages() > 1 && (tab() !== 'Favorites' || !saved.loading())) {
+        @if (tab() !== activityTab && tab() !== 'Settings' && pages() > 1 && (tab() !== 'Favorites' || !saved.loading())) {
           <ng-container *ngTemplateOutlet="profilePagination" />
         }
         <ng-template #profilePagination>
