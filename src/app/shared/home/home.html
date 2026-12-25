@@ -387,16 +387,18 @@
   </section>
 
   <section appScrollReveal class="sec4" aria-labelledby="sec4-title">
-    <h2 id="sec4-title">How selling and trading work</h2>
+    <h2 id="sec4-title">How buying and trading work</h2>
 
     <div class="sec4Grid">
-      <article class="sec4Card sec4CardSell">
+      <article class="sec4Card sec4CardBuy">
         <div class="sec4Copy">
-          <h3>Sell a device</h3>
+          <h3>Buy a device</h3>
           <p>
-            Add photos, describe your device’s condition, and set a price to publish your listing.
+            Browse devices for sale and check the photos, condition, and price.
+            Open the listing and send the seller a buy order with your offer.
+            Once you agree on the price, arrange the handover in Plata chat.
           </p>
-          <a class="sec4Action" routerLink="/add-product">List a device</a>
+          <a class="sec4Action" routerLink="/allproducts" [queryParams]="{ type: 'sale' }">Buy</a>
         </div>
       </article>
 
