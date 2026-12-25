@@ -139,7 +139,7 @@
                 <a class="device" [routerLink]="['/details', key]">
                   @let item = items()[key];
                   @if (item) {
-                    <app-listing-image [listing]="item" [preferGallery]="true" />
+                    <app-listing-image [listing]="item" [preferGallery]="true" [showOwnership]="false" />
                   }
                   <small>{{ $first ? 'You give' : 'You receive' }}</small>
                   @if (item) {

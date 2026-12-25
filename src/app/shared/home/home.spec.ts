@@ -19,6 +19,7 @@ describe('Home', () => {
         {
           provide: MarketplaceClient,
           useValue: {
+            account: () => null,
             ready: Promise.resolve(),
             saleCatalog,
             tradeListings,

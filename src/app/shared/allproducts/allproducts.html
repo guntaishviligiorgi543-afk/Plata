@@ -212,12 +212,14 @@
           @let inCart = cartIds().has(listing.id);
           @let isFavorite = favoriteIds().has(listing.id);
           @let forSale = listing.type !== 'Trade';
+          @let owned = saved.isOwned(listing);
           @let canAddToCart = saved.canAddToCart(listing);
           @let cartLabel = inCart ? 'Remove from cart' : 'Add to cart';
           @let forTrade = canOfferTrade(listing);
           <li
             #card
             class="productCard"
+            [class.isOwned]="owned"
             [class.isSaved]="inCart || isFavorite"
             [class.showConfirmation]="confirmationId() === listing.id"
             (pointerleave)="confirmationId.set(null)"
@@ -229,7 +231,7 @@
               class="productLink"
               [routerLink]="['/details', listing.id]"
               [state]="{ returnTo: catalogUrl() }"
-              [attr.aria-label]="listing.title"
+              [attr.aria-label]="owned ? listing.title + ', Owned' : listing.title"
             >
               <app-listing-image class="productImage" [listing]="listing" />
               @if (forSale && listing.lastBuyPrice; as price) {
@@ -254,9 +256,11 @@
                     : 'Offer trade';
               <a
                 class="catalogListingAction"
-                [routerLink]="['/details', listing.id]"
+                [routerLink]="owned ? null : ['/details', listing.id]"
                 [state]="{ returnTo: catalogUrl() }"
                 [attr.aria-label]="action + ' — ' + listing.title"
+                [attr.role]="owned ? 'link' : null"
+                [attr.aria-disabled]="owned ? 'true' : null"
               >
                 <span class="catalogListingIcons" aria-hidden="true">
                   @if (forTrade) {
@@ -332,7 +336,7 @@
                 type="button"
                 [attr.aria-label]="'Favorite ' + listing.title"
                 [attr.aria-pressed]="isFavorite"
-                [disabled]="saved.loading()"
+                [disabled]="owned || saved.loading()"
                 (click)="toggleSaved('favorites', listing, $event)"
               >
                 <span class="actionFace">

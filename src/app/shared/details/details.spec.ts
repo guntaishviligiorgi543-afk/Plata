@@ -86,6 +86,29 @@ describe('Details', () => {
     expect(component).toBeTruthy();
   });
 
+  it('keeps the owner’s photo viewable and prevents transactions on their own listing', async () => {
+    vi.spyOn(TestBed.inject(MarketplaceClient), 'listing').mockResolvedValueOnce({
+      ...remote,
+      type: 'Both',
+      price: 1050,
+      tradeExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    account.set({ user: { id: remote.ownerId } });
+    const harness = await RouterTestingHarness.create('/details/' + remote.id);
+    const root = harness.routeNativeElement!;
+    await vi.waitFor(() => expect(root.querySelector('.photoFrame .ownedListingLabel')?.textContent).toBe('Owned'));
+    expect(root.querySelector<HTMLButtonElement>('.photoButton')?.disabled).toBe(false);
+    const disabled = (label: string) =>
+      [...root.querySelectorAll('button')].some((button) =>
+        (button.getAttribute('aria-label') === label || button.textContent.trim() === label) && button.disabled,
+      );
+    expect(disabled('Place buy order')).toBe(true);
+    expect(disabled('Add to cart')).toBe(true);
+    expect(disabled('Add to favorites')).toBe(true);
+    expect(disabled('Message seller')).toBe(true);
+    expect(disabled('Make a trade offer')).toBe(true);
+  });
+
   it('keeps the related section visible when a listing has no matches', async () => {
     const harness = await RouterTestingHarness.create('/details/iphone-13');
     const section = harness.routeNativeElement?.querySelector('.relatedPanel');

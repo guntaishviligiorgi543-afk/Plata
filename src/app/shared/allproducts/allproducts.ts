@@ -303,7 +303,7 @@ export class Allproducts {
     listing: MarketplaceListing,
     event: MouseEvent,
   ): void {
-    if (collection === 'cart' && !this.saved.canAddToCart(listing)) return;
+    if (this.saved.isOwned(listing) || (collection === 'cart' && !this.saved.canAddToCart(listing))) return;
     if (!this.marketplace.account()) {
       this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement });
       return;
