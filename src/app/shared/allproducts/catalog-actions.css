@@ -71,11 +71,16 @@
   pointer-events: none;
 }
 
-.productActions button:disabled {
+.productCard:not(.isOwned) .productActions button:disabled {
   display: none;
 }
 
 .productActions button[aria-disabled='true'] {
+  color: var(--market-muted);
+  cursor: not-allowed;
+}
+.productCard.isOwned .productActions button:disabled,
+.catalogListingAction[aria-disabled='true'] {
   color: var(--market-muted);
   cursor: not-allowed;
 }

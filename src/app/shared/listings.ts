@@ -59,6 +59,10 @@ export type MarketplaceListing = Listing &
     | { type: 'Trade'; wanted?: string; tradeExpiresAt?: string }
   );
 
+export function listingOwnedBy(listing: MarketplaceListing, userId: string | undefined): boolean {
+  return !!userId && (listing.ownerId ? listing.ownerId === userId : listing.isOwnListing === true);
+}
+
 export const listings: readonly MarketplaceListing[] = [
   {
     id: 'iphone-13',

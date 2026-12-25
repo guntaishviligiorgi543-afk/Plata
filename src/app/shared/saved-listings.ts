@@ -1,7 +1,7 @@
 ﻿import { computed, Injectable, signal } from '@angular/core';
 import { effect } from '@angular/core';
 import { inject } from '@angular/core';
-import { listings, MarketplaceListing } from './listings';
+import { listingOwnedBy, listings, MarketplaceListing } from './listings';
 import { isRemoteListing, MarketplaceClient } from './marketplace-client';
 
 export type Collection = 'cart' | 'favorites';
@@ -18,7 +18,7 @@ export class SavedListings {
   private pending = new Set<string>();
   readonly unavailable = computed(() =>
     this.owner() === this.marketplace.account()?.user.id
-      ? this.favoriteIds().filter((id) => !this.favorites().some((l) => l.id === id))
+      ? this.favoriteIds().filter((id) => !this.available().some((l) => l.id === id))
       : [],
   );
   private readonly additionCounts = signal({ cart: 0, favorites: 0 });
@@ -38,7 +38,7 @@ export class SavedListings {
   });
   readonly favorites = computed(() => {
     if (!this.owner() || this.owner() !== this.marketplace.account()?.user.id) return [];
-    return this.available().filter(({ id }) => this.favoriteIds().includes(id));
+    return this.available().filter((listing) => this.favoriteIds().includes(listing.id) && !this.isOwned(listing));
   });
 
   constructor() {
@@ -110,7 +110,11 @@ export class SavedListings {
   }
 
   canAddToCart(listing: MarketplaceListing): boolean {
-    return listing.status === 'Available' && listing.readable !== false;
+    return listing.status === 'Available' && listing.readable !== false && !this.isOwned(listing);
+  }
+
+  isOwned(listing: MarketplaceListing): boolean {
+    return listingOwnedBy(listing, this.marketplace.account()?.user.id);
   }
 
   add(collection: Collection, id: string, listing?: MarketplaceListing): boolean {
@@ -119,7 +123,7 @@ export class SavedListings {
       this.cacheListing(listing);
     }
     const eligible = this.available().find((candidate) => candidate.id === id);
-    if (!eligible || (collection === 'cart' && !this.canAddToCart(eligible))) {
+    if (!eligible || this.isOwned(eligible)) {
       return false;
     }
     const ids = this.ids(collection)();

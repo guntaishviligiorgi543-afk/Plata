@@ -120,12 +120,12 @@ export class Details {
     return 0;
   });
   protected readonly activePhoto = computed(() => this.photos()[this.selectedIndex()]);
+  protected readonly isCoverPhoto = (photo: ListingPhoto) => !!photo.isCover;
   protected readonly cartError = linkedSignal(() => {
     this.id();
     return '';
   });
   protected readonly relatedPosition = signal({ previous: false, next: false });
-  protected readonly isCoverPhoto = (photo: ListingPhoto) => !!photo.isCover;
   protected readonly relatedLoading = computed(
     () => isRemoteListing(this.id()) && this.remoteRelated() === undefined,
   );
@@ -153,9 +153,7 @@ export class Details {
   });
   protected readonly ownListing = computed(() => {
     const listing = this.listing();
-    return listing?.ownerId
-      ? listing.ownerId === this.api.account()?.user.id
-      : listing?.isOwnListing;
+    return !!listing && this.saved.isOwned(listing);
   });
   protected readonly canBuy = computed(() => {
     const item = this.listing();
@@ -351,11 +349,12 @@ export class Details {
     this.id();
     return '';
   });
-  protected readonly canPlaceBuyOrder = computed(() => {
+  protected readonly showBuyOrderAction = computed(() => {
     const item = this.listing();
     return !!item && isRemoteListing(item.id) && item.type !== 'Trade' &&
-      item.status === 'Available' && !this.ownListing();
+      item.status === 'Available';
   });
+  protected readonly canPlaceBuyOrder = computed(() => this.showBuyOrderAction() && !this.ownListing());
 
   protected openBuyOrder(event: MouseEvent): void {
     if (!this.canPlaceBuyOrder()) return;

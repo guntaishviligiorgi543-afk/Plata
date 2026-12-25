@@ -13,7 +13,7 @@
     </nav>
 
     <ng-template #sellerActions let-inGallery>
-      @if (item.seller || (item.status === 'Available' && !ownListing())) {
+      @if (item.seller || item.status === 'Available') {
         <div class="sellerActions" [class.gallerySellerActions]="inGallery" [class.descriptionSellerActions]="!inGallery">
           @if (item.seller; as seller) {
             <div class="sellerCard">
@@ -38,11 +38,11 @@
               </div>
             </div>
           }
-          @if (item.status === 'Available' && !ownListing()) {
+          @if (item.status === 'Available') {
             <button
               class="action favoriteAction"
               type="button"
-              [disabled]="saved.loading()"
+              [disabled]="ownListing() || saved.loading()"
               [attr.aria-pressed]="isFavorite()"
               [attr.aria-label]="isFavorite() ? 'Remove from favorites' : 'Add to favorites'"
               (click)="toggleFavorite($event)"
@@ -75,9 +75,10 @@
           <button
             #photoOpener
             class="photoFrame photoButton"
+            [class.ownedListingPhoto]="ownListing()"
             type="button"
             (click)="openPhoto(photoDialog)"
-            aria-label="Enlarge product photo"
+            [attr.aria-label]="ownListing() ? 'Enlarge product photo, Owned' : 'Enlarge product photo'"
             aria-haspopup="dialog"
           >
             <img
@@ -86,9 +87,18 @@
               (error)="rejectImage(mainImage)"
             />
             <span class="zoomLabel" aria-hidden="true">Enlarge photo</span>
+            @if (ownListing()) {
+              <span class="ownedListingLabel" aria-hidden="true">Owned</span>
+            }
           </button>
         } @else {
-          <div class="photoFrame noPhoto photoPlaceholder"><span>No photo</span></div>
+          <div class="photoFrame noPhoto photoPlaceholder">
+            @if (ownListing()) {
+              <span class="ownedListingLabel">Owned</span>
+            } @else {
+              <span>No photo</span>
+            }
+          </div>
         }
         @if (photos().length > 1) {
           <div #thumbnailTrack class="thumbnailTrack" aria-label="Choose a photo">
@@ -247,19 +257,21 @@
         @if (listing.description) {
           <p class="description">{{ listing.description }}</p>
         }
-        @if (canPlaceBuyOrder() || canBuy()) {
+        @let showCartAction = canBuy() || (ownListing() && listing.status === 'Available' && listing.readable !== false);
+        @if (showBuyOrderAction() || showCartAction) {
           <div class="purchaseActions">
-            @if (canPlaceBuyOrder()) {
-              <button type="button" class="action primary" aria-haspopup="dialog" (click)="openBuyOrder($event)">
+            @if (showBuyOrderAction()) {
+              <button type="button" class="action primary" aria-haspopup="dialog"
+                [disabled]="ownListing()" (click)="openBuyOrder($event)">
                 Place buy order
               </button>
             }
-            @if (canBuy()) {
+            @if (showCartAction) {
               <button
                 class="action primary cartAction"
                 type="button"
                 [attr.aria-label]="inCart() ? 'In cart' : 'Add to cart'"
-                [disabled]="inCart()"
+                [disabled]="ownListing() || inCart()"
                 [class.inCart]="inCart()"
                 (click)="addToCart(listing.id, $event)"
               >
@@ -327,11 +339,15 @@
                   [state]="{ returnTo: returnPath() }"
                 >
                   <app-listing-type-badge [type]="other.type" />
-                  <div class="relatedPhoto">
+                  @let owned = saved.isOwned(other);
+                  <div class="relatedPhoto" [class.ownedListingPhoto]="owned">
                     @if (image) {
                       <img [src]="image" alt="" loading="lazy" (error)="rejectImage(image)" />
-                    } @else {
+                    } @else if (!owned) {
                       <span>No photo</span>
+                    }
+                    @if (owned) {
+                      <span class="ownedListingLabel">Owned</span>
                     }
                   </div>
                   <div class="relatedInfo">

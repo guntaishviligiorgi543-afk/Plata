@@ -213,6 +213,32 @@ describe('Catalog interactions', () => {
     }
   });
 
+  it('marks the signed-in account’s listing and disables its purchase and save actions', async () => {
+    const owned = {
+      ...listings[0],
+      id: '11111111-1111-1111-1111-111111111111',
+      title: 'Owned test phone',
+      ownerId: 'buyer',
+      photos: [{ thumbnail_path: '/phone.webp' }],
+      tradeExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+    };
+    saleCatalog.mockResolvedValueOnce([owned]);
+    const harness = await RouterTestingHarness.create('/allproducts');
+    const card = await vi.waitFor(() => {
+      const element = harness.routeNativeElement!.querySelector('.productCard.isOwned');
+      expect(element).toBeTruthy();
+      return element!;
+    });
+    expect(card.querySelector('app-listing-image .ownedListingLabel')?.textContent).toBe('Owned');
+    const actions = [...card.querySelectorAll<HTMLButtonElement>('.productActions button')];
+    expect(actions).toHaveLength(2);
+    expect(actions.every((button) => button.disabled)).toBe(true);
+    const purchase = card.querySelector('.catalogListingAction');
+    expect(purchase?.getAttribute('aria-disabled')).toBe('true');
+    expect(purchase?.hasAttribute('href')).toBe(false);
+    expect(card.querySelector('.productLink')?.getAttribute('href')).toContain(owned.id);
+  });
+
   it('toggles saved states without following the product Details link', async () => {
     const published = {
       ...listings[0],
@@ -272,6 +298,14 @@ describe('Catalog interactions', () => {
     expect(card.querySelector('[role=status]')?.textContent?.trim()).toBe('');
 
     account.set({ user: { id: 'seller' } });
+    await harness.fixture.whenStable();
+    expect(cart.getAttribute('aria-disabled')).toBe('true');
+    expect(favorite.disabled).toBe(true);
+    expect(card.querySelector('.ownedListingLabel')?.textContent).toBe('Owned');
+    cart.click();
+    expect(cart.getAttribute('aria-pressed')).toBe('false');
+
+    account.set({ user: { id: 'buyer' } });
     await harness.fixture.whenStable();
     expect(cart.getAttribute('aria-disabled')).toBe('false');
     expect(cart.textContent).toContain('Add to cart');

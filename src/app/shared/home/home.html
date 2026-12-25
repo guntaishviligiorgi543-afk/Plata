@@ -369,7 +369,7 @@
                     [attr.tabindex]="slide.copyOf !== null ? -1 : null"
                     (click)="selectTradePhoto(listing, photo)"
                   >
-                    <app-listing-image [listing]="listing" [photo]="photo" />
+                    <app-listing-image [listing]="listing" [photo]="photo" [showOwnership]="false" />
                   </button>
                 }
               </div>
