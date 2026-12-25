@@ -246,6 +246,21 @@ export class Details {
       if (intent === 'login' && !this.canTrade())
         this.listingError.set('This listing is no longer available for trade.');
     });
+    effect(() => {
+      const id = this.id();
+      if (!id || this.query().get('save') !== 'login' || this.listingPending() ||
+        !this.api.account() || this.saved.loading()) return;
+      const save = this.registration.takeListingSave(id);
+      if (!save) return;
+      const item = this.listing();
+      if (!item || (save.collection === 'favorites' && this.ownListing()) ||
+        !this.saved.add(save.collection, id, item)) {
+        this.cartError.set('This listing is no longer available to add.');
+      }
+      void this.router.navigate([], {
+        relativeTo: this.route, queryParams: { save: null }, queryParamsHandling: 'merge', replaceUrl: true,
+      });
+    });
     effect((onCleanup) => {
       const expires = this.trade()?.expires;
       const browser = this.document.defaultView;
@@ -283,17 +298,24 @@ export class Details {
   }
 
   protected toggleFavorite(event: MouseEvent) {
+    const item = this.listing();
+    if (!item || this.ownListing()) return;
     if (!this.api.account()) {
-      this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement });
+      this.registration.open({
+        mode: 'signin', opener: event.currentTarget as HTMLElement,
+        listingSave: { id: item.id, collection: 'favorites' },
+      });
       return;
     }
-    const item = this.listing();
-    if (item) this.saved.toggle('favorites', item.id, item);
+    this.saved.toggle('favorites', item.id, item);
   }
 
   protected addToCart(id: string, event: MouseEvent): void {
     if (!this.api.account()) {
-      this.registration.open({ mode: 'signin', opener: event.currentTarget as HTMLElement });
+      this.registration.open({
+        mode: 'signin', opener: event.currentTarget as HTMLElement,
+        listingSave: { id, collection: 'cart' },
+      });
       return;
     }
     this.cartError.set(

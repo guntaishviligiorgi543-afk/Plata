@@ -502,19 +502,27 @@ export class Profile {
       if (!this.publicId() && !this.user() && this.router.url.startsWith('/profile')) this.open();
       return;
     }
+    const listingSave = this.entry.takeOAuthSave();
     try {
       await this.api.ready;
       const user = this.api.account()?.user;
       if (!user || params.has('error') || this.api.oauthError())
         throw new Error('Google sign-in failed');
       await this.api.ensureProfile(user.id);
+      if (listingSave) {
+        this.entry.resumeListingSave(listingSave);
+        await this.router.navigate(['/details', listingSave.id], {
+          queryParams: { save: 'login' }, replaceUrl: true,
+        });
+        return;
+      }
       await this.router.navigate(tradeListing ? ['/details', tradeListing] : ['/home'], {
         queryParams: tradeListing ? { offer: 'login' } : {},
         replaceUrl: true,
       });
     } catch {
       await this.router.navigate(['/home'], { replaceUrl: true });
-      this.entry.open({ tradeListing, googleError: true });
+      this.entry.open({ tradeListing, listingSave, googleError: true });
     }
   }
 }

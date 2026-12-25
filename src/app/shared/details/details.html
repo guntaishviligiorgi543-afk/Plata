@@ -13,7 +13,7 @@
     </nav>
 
     <ng-template #sellerActions let-inGallery>
-      @if (item.seller || item.status === 'Available') {
+      @if (item.seller || (item.status === 'Available' && !ownListing())) {
         <div class="sellerActions" [class.gallerySellerActions]="inGallery" [class.descriptionSellerActions]="!inGallery">
           @if (item.seller; as seller) {
             <div class="sellerCard">
@@ -38,7 +38,7 @@
               </div>
             </div>
           }
-          @if (item.status === 'Available') {
+          @if (item.status === 'Available' && !ownListing()) {
             <button
               class="action favoriteAction"
               type="button"

@@ -4,9 +4,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { listings } from '../listings';
 import { MarketplaceClient } from '../marketplace-client';
+import { RegistrationEntry } from '../profile/registration-entry';
 import { Details } from './details';
 
 describe('Details', () => {
+  const account = signal<{ user: { id: string } } | null>(null);
   let component: Details;
   let fixture: ComponentFixture<Details>;
   const remote = {
@@ -31,6 +33,8 @@ describe('Details', () => {
   );
 
   beforeEach(async () => {
+    account.set(null);
+    localStorage.removeItem('plata:cart');
     await TestBed.configureTestingModule({
       imports: [Details],
       providers: [
@@ -38,7 +42,10 @@ describe('Details', () => {
         {
           provide: MarketplaceClient,
           useValue: {
-            account: signal(null),
+            account,
+            favoriteIds: async () => [],
+            profileListings: async () => [],
+            setFavorite: async () => undefined,
             ready: Promise.resolve(),
             listing: async (id: string) => (id === match.id ? match : remote),
             relatedListings,
@@ -52,6 +59,27 @@ describe('Details', () => {
     fixture = TestBed.createComponent(Details);
     component = fixture.componentInstance;
     await fixture.whenStable();
+  });
+
+  it.each(['cart', 'favorites'] as const)('resumes adding to %s after sign-in', async (collection) => {
+    const entry = TestBed.inject(RegistrationEntry);
+    const harness = await RouterTestingHarness.create('/details/' + remote.id);
+    await vi.waitFor(() => {
+      const selector = collection === 'cart' ? '.cartAction' : '.favoriteAction';
+      expect(harness.routeNativeElement?.querySelector(selector)).toBeTruthy();
+    });
+    const selector = collection === 'cart' ? '.cartAction' : '.favoriteAction';
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>(selector)!.click();
+    const save = entry.request()?.listingSave;
+    expect(save).toEqual({ id: remote.id, collection });
+
+    entry.close();
+    entry.resumeListingSave(save!);
+    account.set({ user: { id: '55555555-5555-5555-5555-555555555555' } });
+    const details = await harness.navigateByUrl('/details/' + remote.id + '?save=login', Details);
+    await vi.waitFor(() => {
+      expect(details['saved'][collection]().some((listing) => listing.id === remote.id)).toBe(true);
+    });
   });
 
   it('should create', () => {
