@@ -13,7 +13,7 @@
     </nav>
 
     <ng-template #sellerActions let-inGallery>
-      @if (item.seller || item.status === 'Available') {
+      @if (item.seller || (item.status === 'Available' && (inGallery || !ownListing()))) {
         <div class="sellerActions" [class.gallerySellerActions]="inGallery" [class.descriptionSellerActions]="!inGallery">
           @if (item.seller; as seller) {
             <div class="sellerCard">
@@ -38,7 +38,7 @@
               </div>
             </div>
           }
-          @if (item.status === 'Available') {
+          @if (item.status === 'Available' && (inGallery || !ownListing())) {
             <button
               class="action favoriteAction"
               type="button"
@@ -257,21 +257,19 @@
         @if (listing.description) {
           <p class="description">{{ listing.description }}</p>
         }
-        @let showCartAction = canBuy() || (ownListing() && listing.status === 'Available' && listing.readable !== false);
-        @if (showBuyOrderAction() || showCartAction) {
+        @if (canPlaceBuyOrder() || canBuy()) {
           <div class="purchaseActions">
-            @if (showBuyOrderAction()) {
-              <button type="button" class="action primary" aria-haspopup="dialog"
-                [disabled]="ownListing()" (click)="openBuyOrder($event)">
+            @if (canPlaceBuyOrder()) {
+              <button type="button" class="action primary" aria-haspopup="dialog" (click)="openBuyOrder($event)">
                 Place buy order
               </button>
             }
-            @if (showCartAction) {
+            @if (canBuy()) {
               <button
                 class="action primary cartAction"
                 type="button"
                 [attr.aria-label]="inCart() ? 'In cart' : 'Add to cart'"
-                [disabled]="ownListing() || inCart()"
+                [disabled]="inCart()"
                 [class.inCart]="inCart()"
                 (click)="addToCart(listing.id, $event)"
               >
@@ -287,20 +285,16 @@
           </div>
         }
         <div class="actionRow">
-          @if (listing.ownerId && (canTrade() || (ownListing() && trade()?.active))) {
+          @if (listing.ownerId && canTrade()) {
             <button
               #offerOpener
               class="action primary tradeAction"
               type="button"
               aria-haspopup="dialog"
-              [disabled]="!!ownListing()"
               (click)="openOffer()"
             >
               Make a trade offer
             </button>
-          }
-          @if (ownListing() && listing.status === 'Available') {
-            <button class="action templateMessage" type="button" disabled>Message seller</button>
           }
           <ng-container *ngTemplateOutlet="sellerActions; context: { $implicit: false }" />
           @if (listing.status === 'Available' && saved.failure()) {

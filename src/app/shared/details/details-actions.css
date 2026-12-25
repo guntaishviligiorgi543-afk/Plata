@@ -154,8 +154,7 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .actionRow .tradeAction,
-  .actionRow .templateMessage {
+  .actionRow .tradeAction {
     grid-column: 1 / -1;
     order: 1;
     width: 100%;
