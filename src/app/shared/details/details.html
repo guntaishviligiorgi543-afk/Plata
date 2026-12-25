@@ -247,47 +247,34 @@
         @if (listing.description) {
           <p class="description">{{ listing.description }}</p>
         }
-        @if (canPlaceBuyOrder()) {
-          <button type="button" class="action primary buyOrderAction" (click)="openBuyOrder($event)">
-            Place buy order
-          </button>
-          @if (buyOpen() && signedInForBuy() && !buyBusy()) {
-            <form class="buyOrderForm" (ngSubmit)="submitBuyOrder()">
-              <label>Offer price (GEL)
-                <input name="buyPrice" type="number" min="0.01" max="10000000" step="0.01" required [(ngModel)]="buyPrice" />
-              </label>
-              <label>Note (optional)
-                <textarea name="buyNote" rows="3" maxlength="500" [(ngModel)]="buyNote"></textarea>
-              </label>
-              <small>Keep contact details private and agree on handover in Plata chat.</small>
-              <div class="actionRow">
-                <button type="submit" class="action primary">Send buy order</button>
-                <button type="button" class="action" (click)="buyOpen.set(false)">Cancel</button>
-              </div>
-            </form>
-          }
-          @if (buyBusy()) { <p role="status">Sending buy order…</p> }
-          @if (buyError()) { <p role="alert">{{ buyError() }}</p> }
+        @if (canPlaceBuyOrder() || canBuy()) {
+          <div class="purchaseActions">
+            @if (canPlaceBuyOrder()) {
+              <button type="button" class="action primary" aria-haspopup="dialog" (click)="openBuyOrder($event)">
+                Place buy order
+              </button>
+            }
+            @if (canBuy()) {
+              <button
+                class="action primary cartAction"
+                type="button"
+                [attr.aria-label]="inCart() ? 'In cart' : 'Add to cart'"
+                [disabled]="inCart()"
+                [class.inCart]="inCart()"
+                (click)="addToCart(listing.id, $event)"
+              >
+                <svg class="cartIcon actionIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 3h3l2.5 12h12l2-8H6" />
+                  <circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" />
+                </svg>
+                <span class="desktopActionLabel">{{ inCart() ? 'In cart' : 'Add to cart' }}</span>
+                <span class="mobileActionLabel">{{ inCart() ? 'In cart' : 'Cart' }}</span>
+              </button>
+            }
+          </div>
         }
         <div class="actionRow">
-          @if (canBuy()) {
-            <button
-              class="action primary cartAction"
-              type="button"
-              [attr.aria-label]="inCart() ? 'In cart' : 'Add to cart'"
-              [disabled]="inCart()"
-              [class.inCart]="inCart()"
-              (click)="addToCart(listing.id, $event)"
-            >
-              <svg class="cartIcon actionIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 3h3l2.5 12h12l2-8H6" />
-                <circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" />
-              </svg>
-              <span class="desktopActionLabel">{{ inCart() ? 'In cart' : 'Add to cart' }}</span>
-              <span class="mobileActionLabel">{{ inCart() ? 'In cart' : 'Cart' }}</span>
-            </button>
-          }
           @if (listing.ownerId && (canTrade() || (ownListing() && trade()?.active))) {
             <button
               #offerOpener
@@ -400,6 +387,35 @@
       <a class="action primary" [routerLink]="returnUrl()">Back to listings</a>
     </section>
   }
+  <dialog
+    #buyOrderDialog
+    class="buyOrderDialog"
+    aria-labelledby="buy-order-title"
+    (cancel)="$event.preventDefault(); closeBuyOrder()"
+  >
+    <form class="buyOrderForm" (ngSubmit)="submitBuyOrder()">
+      <h2 id="buy-order-title">Place buy order</h2>
+      <label>
+        Offer price (GEL)
+        <input name="buyPrice" type="number" min="0.01" max="10000000" step="0.01"
+          required autofocus [(ngModel)]="buyPrice" />
+      </label>
+      <label>
+        Note (optional)
+        <textarea name="buyNote" rows="3" maxlength="500" [(ngModel)]="buyNote"></textarea>
+      </label>
+      <small>Keep contact details private and agree on handover in Plata chat.</small>
+      <div class="actionRow">
+        <button type="submit" class="action primary" [disabled]="buyBusy()">
+          {{ buyBusy() ? 'Sending buy order…' : 'Send buy order' }}
+        </button>
+        <button type="button" class="action" [disabled]="buyBusy()" (click)="closeBuyOrder()">
+          Cancel
+        </button>
+      </div>
+      @if (buyError()) { <p role="alert">{{ buyError() }}</p> }
+    </form>
+  </dialog>
 </main>
 @if (offerOpen()) {
   @if (id(); as targetId) {
