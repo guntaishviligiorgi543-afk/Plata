@@ -10,6 +10,7 @@ import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { SavedListings } from '../saved-listings';
 import { priceInTetri } from '../price';
+import { confirmationDeadline, confirmationTimeLeft, tradeDisplayStatus } from '../trade-handover';
 import { Component, afterNextRender, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { isRemoteListing, MarketplaceClient } from '../marketplace-client';
@@ -176,13 +177,25 @@ export class Profile {
               this.typeMenu.value() === (i.type === 'Both' ? 'Trade & Sale' : i.type)),
         ),
   );
+  private readonly tradeClock = signal(Date.now());
+  private readonly tradesWithStatus = computed(() => {
+    const now = this.tradeClock();
+    return this.trades().map((trade) => {
+      const deadline = confirmationDeadline(Date.parse(trade.first_confirmed_at ?? ''));
+      return {
+        ...trade,
+        displayStatus: tradeDisplayStatus(trade.status, trade.response_deadline, deadline, now),
+        timeLeft: confirmationTimeLeft(deadline, now),
+      };
+    });
+  });
   protected visibleTrades = computed(() =>
-    this.trades().filter(
+    this.tradesWithStatus().filter(
       (t) =>
         this.filter() === 'All' ||
         (this.filter() === 'Completed'
-          ? t.status === 'completed'
-          : ['pending', 'accepted'].includes(t.status)),
+          ? t.displayStatus === 'completed'
+          : ['pending', 'awaiting confirmation'].includes(t.displayStatus)),
     ),
   );
   protected readonly orders = ['Newest', 'Oldest', 'A-Z', 'Z-A'] as const;
@@ -221,13 +234,15 @@ export class Profile {
       (i) => i.publishedAt || i.createdAt || '',
     ),
   );
-  private sortedTrades = computed(() =>
-    this.sorted(
+  private sortedTrades = computed(() => {
+    const rank = (status: string) =>
+      status === 'awaiting confirmation' ? 0 : status === 'pending' ? 1 : 2;
+    return this.sorted(
       this.visibleTrades(),
       (t) => t.partner_name,
       (t) => t.created_at,
-    ),
-  );
+    ).sort((a, b) => rank(a.displayStatus) - rank(b.displayStatus));
+  });
   private sortedReviews = computed(() =>
     this.sorted(
       this.reviews(),
@@ -251,7 +266,20 @@ export class Profile {
     return rows.slice(Math.max(0, start), Math.max(0, start + this.pageSize));
   }
   protected pageItems = computed(() => this.pageOf(this.sortedItems()));
-  protected pageTrades = computed(() => this.pageOf(this.sortedTrades()));
+  protected tradeSections = computed(() => {
+    const trades = this.pageOf(this.sortedTrades());
+    return [
+      {
+        heading: 'Awaiting confirmation',
+        trades: trades.filter((t) => t.displayStatus === 'awaiting confirmation'),
+      },
+      { heading: 'Open offers', trades: trades.filter((t) => t.displayStatus === 'pending') },
+      {
+        heading: 'Trade history',
+        trades: trades.filter((t) => !['awaiting confirmation', 'pending'].includes(t.displayStatus)),
+      },
+    ].filter((section) => section.trades.length);
+  });
   protected pageReviews = computed(() => this.pageOf(this.sortedReviews()));
   protected pageUnavailable = computed(() =>
     this.pageOf(this.saved.unavailable(), this.visibleItems().length),
@@ -314,10 +342,10 @@ export class Profile {
           );
       } else if (tab === 'My Trades') {
         const trades = await this.api.profileTrades();
-        for (const t of trades)
-          if (t.status === 'pending' && Date.parse(t.response_deadline) <= Date.now())
-            t.status = 'expired';
-        if (version === this.version) this.trades.set(trades);
+        if (version === this.version) {
+          this.tradeClock.set(Date.now());
+          this.trades.set(trades);
+        }
       } else if (tab === 'Reviews') {
         const rows = await this.api.reviews(id);
         if (version === this.version) this.reviews.set(rows);
@@ -408,6 +436,11 @@ export class Profile {
   }
 
   constructor() {
+    effect((onCleanup) => {
+      if (this.tab() !== 'My Trades') return;
+      const timer = setInterval(() => this.tradeClock.set(Date.now()), 10000);
+      onCleanup(() => clearInterval(timer));
+    });
     effect((onCleanup) => {
       if (this.tab() !== 'Archived') return;
       const expires = (item: MarketplaceListing) =>

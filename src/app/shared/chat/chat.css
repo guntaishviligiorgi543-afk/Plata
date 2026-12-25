@@ -367,12 +367,19 @@ header {
   }
 }
 
+.handover,
+.problem-form,
+.problem-form label,
 .review-form,
 .review-form fieldset,
 .review-form fieldset > label {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
+}
+
+.handover p {
+  margin: 0;
 }
 
 .review-form fieldset {
@@ -421,7 +428,8 @@ header {
   border-radius: 0.5rem;
 }
 
-.review-form textarea {
+.review-form textarea,
+.problem-form textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 0.55rem;
