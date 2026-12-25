@@ -274,7 +274,7 @@ describe('Profile flows', () => {
       { ...sale, id: 'buy', conversationId: 'buy-chat', partner: 'Seller', role: 'buyer', status: 'completed' },
       { ...sale, id: 'other-sale', status: 'completed' },
     ]);
-    expect(root.querySelector('nav a[aria-current="page"]')?.textContent).toContain('My Trades and Sales');
+    expect(root.querySelector('nav a[aria-current="page"]')?.textContent).toContain('My Trades & Sales');
     expect(root.querySelector('#sale-confirmation-sales')?.textContent).toContain('Sale to Buyer');
     expect(root.querySelector('#sale-confirmation-sales')?.textContent).toContain('45 GEL');
     expect(root.querySelector('#sale-confirmation-sales a')?.getAttribute('href')).toBe('/chat?conversation=sale-chat');

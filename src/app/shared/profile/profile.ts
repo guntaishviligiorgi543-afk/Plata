@@ -43,7 +43,7 @@ export class Profile {
   private params = toSignal(this.route.paramMap, { requireSync: true });
   private query = toSignal(this.route.queryParamMap, { requireSync: true });
   protected publicId = computed(() => this.params().get('id'));
-  protected readonly activityTab = 'My Trades and Sales';
+  protected readonly activityTab = 'My Trades & Sales';
   protected tabs = computed(() =>
     this.publicId()
       ? ['Listings', 'Reviews']
