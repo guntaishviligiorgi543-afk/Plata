@@ -313,63 +313,79 @@
             </article>
           }
         } @else if (tab() === 'My Trades' && !publicId()) {
-          @for (section of tradeSections(); track section.heading) {
-            <h2>{{ section.heading }}</h2>
-            @for (t of section.trades; track t.offer_id) {
-              <article class="panel">
-                <div class="row">
-                  <h3>Trade with {{ t.partner_name }}</h3>
-                  <strong class="status">{{ t.displayStatus | titlecase }}</strong>
-                </div>
-                <div class="devices">
-                  @for (d of [t.offered_device, t.received_device]; track $index) {
-                    @if ($index) {
-                      <span aria-hidden="true">⇄</span>
-                    }
-                    <div>
-                      @if (d.url) {
-                        <img [src]="d.url" alt="" />
+          @for (section of tradeSections(); track section.id) {
+            @let expanded = expandedTradeSections().has(section.id);
+            <h2 [id]="section.id + '-heading'">{{ section.heading }}</h2>
+            <div [id]="section.id + '-trades'" role="group" [attr.aria-labelledby]="section.id + '-heading'">
+              @for (t of section.collapsible && !expanded ? section.trades.slice(0, 1) : section.trades; track t.offer_id) {
+                <article class="panel">
+                  <div class="row">
+                    <h3>Trade with {{ t.partner_name }}</h3>
+                    <strong class="status">{{ t.displayStatus | titlecase }}</strong>
+                  </div>
+                  <div class="devices">
+                    @for (d of [t.offered_device, t.received_device]; track $index) {
+                      @if ($index) {
+                        <span aria-hidden="true">⇄</span>
                       }
-                      <small>{{ $index ? 'You receive' : 'You offer' }}</small><strong>{{
-                        d.title
-                      }}</strong>
-                    </div>
-                  }
-                </div>
-                @if (t.status === 'accepted') {
-                  <p>
-                    @if (t.problem_reported) {
-                      Problem reported. Both devices stay reserved.
-                    } @else if (t.cancellation_requested) {
-                      Cancellation requested. Waiting for agreement.
-                    } @else if (t.confirmed_by_me) {
-                      Waiting for {{ t.partner_name }} to confirm receipt.
-                    } @else if (t.first_confirmed_at) {
-                      Your receipt confirmation is needed.
-                    } @else {
-                      Both members still need to confirm receipt.
+                      <div>
+                        @if (d.url) {
+                          <img [src]="d.url" alt="" />
+                        }
+                        <small>{{ $index ? 'You receive' : 'You offer' }}</small><strong>{{
+                          d.title
+                        }}</strong>
+                      </div>
                     }
-                  </p>
-                  @if (t.timeLeft; as remaining) {
-                    <p>{{ remaining }} left to confirm</p>
+                  </div>
+                  @if (t.status === 'accepted') {
+                    <p>
+                      @if (t.problem_reported) {
+                        Problem reported. Both devices stay reserved.
+                      } @else if (t.cancellation_requested) {
+                        Cancellation requested. Waiting for agreement.
+                      } @else if (t.confirmed_by_me) {
+                        Waiting for {{ t.partner_name }} to confirm receipt.
+                      } @else if (t.first_confirmed_at) {
+                        Your receipt confirmation is needed.
+                      } @else {
+                        Both members still need to confirm receipt.
+                      }
+                    </p>
+                    @if (t.timeLeft; as remaining) {
+                      <p>{{ remaining }} left to confirm</p>
+                    }
                   }
-                }
-                <div class="row">
-                  <time
-                    >{{ t.displayStatus === 'expired' ? 'Expired' : t.accepted_at ? 'Accepted' : 'Created' }}
-                    {{
-                      (t.displayStatus === 'expired' ? t.response_deadline : t.accepted_at || t.created_at)
-                        | date
-                    }}</time
-                  >
-                  <a
-                    class="button"
-                    routerLink="/chat"
-                    [queryParams]="{ conversation: t.conversation_id, offer: t.offer_id }"
-                    >Open chat</a
-                  >
-                </div>
-              </article>
+                  <div class="row">
+                    <time
+                      >{{ t.displayStatus === 'expired' ? 'Expired' : t.accepted_at ? 'Accepted' : 'Created' }}
+                      {{
+                        (t.displayStatus === 'expired' ? t.response_deadline : t.accepted_at || t.created_at)
+                          | date
+                      }}</time
+                    >
+                    <a
+                      class="button"
+                      routerLink="/chat"
+                      [queryParams]="{ conversation: t.conversation_id, offer: t.offer_id }"
+                      >Open chat</a
+                    >
+                  </div>
+                </article>
+              }
+            </div>
+            @if (section.collapsible && section.trades.length > 1) {
+              <div class="tradeSectionActions">
+                <button
+                  type="button"
+                  [attr.aria-expanded]="expanded"
+                  [attr.aria-controls]="section.id + '-trades'"
+                  (click)="toggleTradeSection(section.id)"
+                >{{ expanded ? 'See less' : 'See more' }}</button>
+              </div>
+            }
+            @if (section.id === 'open-offers' && pages() > 1) {
+              <ng-container *ngTemplateOutlet="profilePagination" />
             }
           } @empty {
             @if (!error()) {
@@ -528,7 +544,10 @@
             </div>
           }
         }
-        @if (tab() !== 'Settings' && pages() > 1 && (tab() !== 'Favorites' || !saved.loading())) {
+        @if (tab() !== 'My Trades' && tab() !== 'Settings' && pages() > 1 && (tab() !== 'Favorites' || !saved.loading())) {
+          <ng-container *ngTemplateOutlet="profilePagination" />
+        }
+        <ng-template #profilePagination>
           <div class="pagination" role="navigation" aria-label="Pagination">
             <button
               [disabled]="page() === 1"
@@ -544,7 +563,7 @@
               Next
             </button>
           </div>
-        }
+        </ng-template>
       }
     </section>
   }

@@ -454,6 +454,11 @@ hr {
 .options button[aria-pressed='true']::after {
   content: '\2713';
 }
+.tradeSectionActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 18px;
+}
 .pagination {
   display: flex;
   align-items: center;

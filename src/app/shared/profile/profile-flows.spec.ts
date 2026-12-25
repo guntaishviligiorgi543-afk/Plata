@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
-import { MarketplaceClient } from '../marketplace-client';
+import { MarketplaceClient, ProfileTrade } from '../marketplace-client';
 import { SavedListings } from '../saved-listings';
 import { Profile } from './profile';
 
@@ -11,7 +11,7 @@ describe('Profile flows', () => {
   const owner = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
   const id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   const listing = { id, title: 'Phone', type: 'Sale', price: 123, status: 'Available', photos: [] };
-  async function setup(url: string, listings?: (typeof listing)[]) {
+  async function setup(url: string, listings?: (typeof listing)[], trades?: ProfileTrade[]) {
     const account = signal({ user: { id: owner, email: 'owner@example.test' } });
     const api = {
       account,
@@ -31,7 +31,7 @@ describe('Profile flows', () => {
       favoriteIds: async (user: string) => (user === owner ? [id, owner] : []),
       setFavorite: vi.fn(),
       manageListing: vi.fn().mockRejectedValue(new Error('Listing is unavailable for this action')),
-      profileTrades: async () => [
+      profileTrades: async () => trades ?? [
         {
           offer_id: 'offer',
           conversation_id: 'thread',
@@ -208,6 +208,48 @@ describe('Profile flows', () => {
     expect(root.querySelector('a[href*="conversation"]')?.getAttribute('href')).toBe(
       '/chat?conversation=thread&offer=offer',
     );
+  });
+  it('expands confirmation and history independently across the trade page size', async () => {
+    const createTrade = (status: string, index: number): ProfileTrade => ({
+      offer_id: `${status}-${index}`,
+      conversation_id: `thread-${status}-${index}`,
+      partner_name: `Partner ${index}`,
+      status,
+      created_at: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+      accepted_at: null,
+      response_deadline: new Date(Date.now() + 86400000).toISOString(),
+      first_confirmed_at: null,
+      confirmed_by_me: false,
+      problem_reported: false,
+      cancellation_requested: false,
+      offered_device: { id: 'mine', title: 'Mine', photo_path: null },
+      received_device: { id: 'theirs', title: 'Theirs', photo_path: null },
+    });
+    const { root, settle } = await setup('/profile?tab=trades', undefined, [
+      createTrade('accepted', 0),
+      createTrade('accepted', 1),
+      createTrade('pending', 0),
+      ...Array.from({ length: 13 }, (_, index) => createTrade('completed', index)),
+    ]);
+    const count = (section: string) => root.querySelectorAll(`#${section}-trades article`).length;
+    const toggle = (section: string) =>
+      root.querySelector<HTMLButtonElement>(`[aria-controls="${section}-trades"]`);
+    expect(count('awaiting-confirmation')).toBe(1);
+    expect(count('trade-history')).toBe(1);
+    expect(toggle('open-offers')).toBeNull();
+    expect(root.querySelector('#trade-history-trades h3')?.textContent).toContain('Partner 12');
+    toggle('trade-history')!.click();
+    await settle();
+    expect(count('trade-history')).toBe(13);
+    expect(toggle('trade-history')?.getAttribute('aria-expanded')).toBe('true');
+    expect(count('awaiting-confirmation')).toBe(1);
+    toggle('awaiting-confirmation')!.click();
+    await settle();
+    expect(count('awaiting-confirmation')).toBe(2);
+    toggle('trade-history')!.click();
+    await settle();
+    expect(count('trade-history')).toBe(1);
+    expect(count('awaiting-confirmation')).toBe(2);
   });
   it('removes an unavailable favorite and isolates sessions', async () => {
     const { api, root } = await setup('/profile?tab=favorites');
