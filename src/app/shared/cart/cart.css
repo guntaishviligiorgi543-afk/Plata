@@ -11,6 +11,15 @@
   width: min(90%, 370px);
   margin: 16px auto 48px;
 }
+:host(.standalone):has(.empty) {
+  width: min(100% - 32px, 760px);
+  margin-block: clamp(24px, 5vw, 56px);
+  gap: 18px;
+}
+:host(.standalone):has(.empty) h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
 * {
   box-sizing: border-box;
 }
@@ -47,7 +56,8 @@ footer,
 .picture,
 .info,
 .total,
-button {
+button,
+.collection-link {
   border: 1px solid var(--market-border);
   border-radius: 16px;
   background: rgb(255 255 255 / 60%);
@@ -98,7 +108,8 @@ img {
 .actions {
   margin-top: 10px;
 }
-button {
+button,
+.collection-link {
   flex: 1;
   min-height: 44px;
   padding: 8px 12px;
@@ -106,6 +117,11 @@ button {
   font-weight: 600;
   color: inherit;
   cursor: pointer;
+}
+.collection-link {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
 }
 .primary {
   background: #57369c;
@@ -116,7 +132,8 @@ button:disabled {
   cursor: not-allowed;
 }
 .product:hover .info,
-button:enabled:hover {
+button:enabled:hover,
+.collection-link:hover {
   border-color: #917ab8;
   box-shadow: 0 4px 12px rgb(87 54 156 / 18%);
 }
@@ -134,6 +151,47 @@ footer {
 .empty {
   margin: auto;
   text-align: center;
+}
+.empty + footer {
+  margin-top: auto;
+}
+:host(.standalone) .empty {
+  width: 100%;
+  min-height: 320px;
+  margin: 0;
+  padding: clamp(24px, 6vw, 48px);
+  place-content: center;
+  justify-items: center;
+  border: 1px solid var(--market-border);
+  border-radius: 24px;
+  background: linear-gradient(160deg, #f5efff, var(--market-glass) 75%);
+  box-shadow: var(--market-shadow);
+}
+.empty-icon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 6px;
+  place-items: center;
+  border-radius: 20px;
+  background: #ebe0fd;
+  color: var(--market-accent);
+}
+.empty-icon svg {
+  width: 30px;
+  height: 30px;
+}
+:host(.standalone) .empty h2,
+:host(.standalone) .empty p {
+  margin: 0;
+}
+:host(.standalone) .empty p {
+  color: var(--market-muted);
+  line-height: 1.5;
+}
+.empty .collection-link {
+  margin-top: 10px;
+  padding-inline: 22px;
 }
 [role='alert'] {
   color: #963350;

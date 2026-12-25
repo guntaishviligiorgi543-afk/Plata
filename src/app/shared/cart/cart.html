@@ -54,22 +54,51 @@
       </li>
     }
   </ul>
-  <footer>
-    <div class="total">
-      <span>Total items</span><strong>{{ items().length }}</strong>
-    </div>
-    <button type="button" (click)="saved.clear(kind())">
-      {{ cart ? 'Clear cart' : 'Clear favorites' }}
-    </button>
-  </footer>
 } @else {
   <div class="empty">
-    <p>{{ cart ? 'Your cart is empty' : 'Your favorites are empty' }}</p>
-    @if (collection()) {
+    @if (!collection()) {
+      <span class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          @if (cart) {
+            <path d="M2 3h3l2.4 12h11.9l2.3-8H5.8" />
+            <circle cx="9" cy="20" r="1" />
+            <circle cx="18" cy="20" r="1" />
+          } @else {
+            <path d="M12 20.5 4 12.8a5 5 0 0 1 7-7.1l1 1 1-1a5 5 0 0 1 7 7.1Z" />
+          }
+        </svg>
+      </span>
+      <h2>{{ cart ? 'Your cart is empty' : 'Your favorites are empty' }}</h2>
+      <p>
+        {{ cart ? 'Add listings to your cart to find them here.' : 'Save listings you like to find them here later.' }}
+      </p>
+      <a class="collection-link primary" routerLink="/allproducts">Browse listings</a>
+    } @else {
+      <p>{{ cart ? 'Your cart is empty' : 'Your favorites are empty' }}</p>
       <button type="button" (click)="continueShopping()">Continue Shopping</button>
     }
   </div>
 }
-@if (!collection()) {
+@if (collection() || items().length) {
+  <footer>
+    @if (items().length) {
+      <div class="total">
+        <span>Total items</span><strong>{{ items().length }}</strong>
+      </div>
+    }
+    @if (collection()) {
+      <a class="collection-link primary" [routerLink]="['/', kind()]" (click)="dismissed.emit()">
+        {{ cart ? 'View Cart' : 'View Favs' }}
+      </a>
+    }
+    @if (items().length) {
+      <button type="button" (click)="saved.clear(kind())">
+        {{ cart ? 'Clear cart' : 'Clear favorites' }}
+      </button>
+    }
+  </footer>
+}
+@if (!collection() && items().length) {
   <a routerLink="/allproducts">Back to listings</a>
 }

@@ -48,6 +48,45 @@ describe('Cart', () => {
     }
   });
 
+  it.each([
+    ['cart', 'View Cart'],
+    ['favorites', 'View Favs'],
+  ] as const)('keeps the %s page link in the drawer footer', (kind, label) => {
+    const saved = TestBed.inject(SavedListings);
+    const key = 'plata:' + kind;
+    const original = localStorage.getItem(key);
+    const dismiss = vi.fn();
+    component.dismissed.subscribe(dismiss);
+
+    try {
+      fixture.componentRef.setInput('collection', kind);
+      saved.clear(kind);
+      fixture.detectChanges();
+
+      const root: HTMLElement = fixture.nativeElement;
+      const link = root.querySelector<HTMLAnchorElement>('footer a')!;
+      expect(link.textContent?.trim()).toBe(label);
+      expect(link.getAttribute('href')).toBe('/' + kind);
+      expect(root.querySelector('footer button')).toBeNull();
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+      click.preventDefault();
+      link.dispatchEvent(click);
+      expect(dismiss).toHaveBeenCalledOnce();
+
+      saved.add(kind, 'iphone-13');
+      fixture.detectChanges();
+
+      const controls = root.querySelectorAll('footer a, footer button');
+      expect(Array.from(controls, (control) => control.textContent?.trim())).toEqual([
+        label,
+        kind === 'cart' ? 'Clear cart' : 'Clear favorites',
+      ]);
+    } finally {
+      if (original === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, original);
+    }
+  });
+
   it('links the whole product to its details and keeps collection actions separate', () => {
     const saved = TestBed.inject(SavedListings);
     const root: HTMLElement = fixture.nativeElement;
@@ -63,7 +102,7 @@ describe('Cart', () => {
         expect(link.querySelector('.category')?.textContent).toContain('Phones');
         expect(link.querySelector('.price')?.textContent).toContain('GEL');
         expect(link.querySelector('button')).toBeNull();
-        expect(!!root.querySelector('.primary')).toBe(kind === 'cart');
+        expect(!!root.querySelector('.actions .primary')).toBe(kind === 'cart');
       }
       root.querySelector<HTMLButtonElement>('footer button')!.click();
       expect(saved.favorites()).toHaveLength(0);
