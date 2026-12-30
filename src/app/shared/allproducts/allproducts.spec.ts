@@ -182,9 +182,14 @@ describe('Catalog interactions', () => {
     await enterMax('1100');
     expect(links()).toEqual(['/details/iphone-13']);
 
-    root.querySelector<HTMLButtonElement>('#catalog-filters button[type=button]')!.click();
+    const clear = Array.from(root.querySelectorAll<HTMLButtonElement>('#catalog-filters button'))
+      .find((button) => button.textContent.trim() === 'Clear filters');
+    expect(clear).toBeDefined();
+    clear!.click();
     await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/allproducts');
     expect(root.querySelector('h1')?.textContent).toBe('All Products');
+    expect(root.querySelector<HTMLSelectElement>('[name=category]')?.value).toBe('');
     expect(max.value).toBe(max.max);
     expect(root.querySelector<HTMLSelectElement>('[name=sort]')?.value).toBe('latest');
     expect(links()).toHaveLength(4);
@@ -194,6 +199,44 @@ describe('Catalog interactions', () => {
     sort.dispatchEvent(new Event('change', { bubbles: true }));
     await harness.fixture.whenStable();
     expect(links()[0]).toBe('/details/computer-accessories');
+  });
+
+  it('keeps filters when the mobile panel is closed and clears them only with Clear filters', async () => {
+    const url = '/allproducts?category=phones&q=iPhone&type=both&maxPrice=1200&sort=price-desc';
+    const harness = await RouterTestingHarness.create(url);
+    const root = harness.routeNativeElement!;
+    const toggle = root.querySelector<HTMLButtonElement>('.filterToggle')!;
+    const button = (label: string) =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('#catalog-filters button'))
+        .find((control) => control.textContent.trim() === label)!;
+    const router = TestBed.inject(Router);
+    const focus = vi.spyOn(toggle, 'focus').mockImplementation(() => {
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.hasAttribute('aria-hidden')).toBe(false);
+    });
+    await vi.waitFor(() => expect(root.querySelector('a.productLink')).toBeTruthy());
+
+    toggle.click();
+    await harness.fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    button('Close filters').click();
+    await harness.fixture.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(router.url).toBe(url);
+    expect(root.querySelector('h1')?.textContent).toContain('Mobile Phones');
+    expect(focus).toHaveBeenCalledTimes(1);
+
+    toggle.click();
+    await harness.fixture.whenStable();
+    button('Clear filters').click();
+    await harness.fixture.whenStable();
+    expect(router.url).toBe('/allproducts');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(focus).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('h1')?.textContent).toBe('All Products');
+    expect(root.querySelector<HTMLSelectElement>('[name=category]')?.value).toBe('');
+    expect(root.querySelector<HTMLSelectElement>('[name=sort]')?.value).toBe('latest');
+    expect(root.querySelector('[aria-label="Active filters"]')).toBeNull();
   });
 
   it('opens the sign-in form for guests from either save button', async () => {

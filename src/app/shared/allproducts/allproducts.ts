@@ -7,6 +7,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  Injector,
   linkedSignal,
   signal,
 } from '@angular/core';
@@ -105,6 +106,7 @@ export class Allproducts {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly marketplace = inject(MarketplaceClient);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
   private readonly clock = signal(Date.now());
@@ -336,8 +338,14 @@ export class Allproducts {
   protected closeFilters(button: HTMLButtonElement): void {
     if (!this.filtersOpen()) return;
     this.draft.set({ ...this.applied() });
+    this.dismissFilters(button);
+  }
+
+  private dismissFilters(button: HTMLButtonElement): void {
     this.filtersOpen.set(false);
-    button.focus();
+    afterNextRender(() => {
+      if (!this.filtersOpen() && button.isConnected) button.focus();
+    }, { injector: this.injector });
   }
 
   protected editFilter(key: FilterKey, value: string, commit = true): void {
@@ -374,8 +382,7 @@ export class Allproducts {
   protected clearFilters(button?: HTMLButtonElement): void {
     this.draft.set({ ...emptyFilters });
     if (button && this.filtersOpen()) {
-      this.filtersOpen.set(false);
-      button.focus();
+      this.dismissFilters(button);
     }
     void this.router.navigate(['/allproducts']);
   }
