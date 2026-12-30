@@ -273,9 +273,42 @@
     min-width: 0;
   }
 
+  .catalogHeading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+
+  .catalogHeading > :is(.breadcrumbs, .catalogTypes, .filterChips, [role='alert']) {
+    grid-column: 1 / -1;
+  }
+
+  .catalogHeading h1 {
+    grid-area: 2 / 1;
+    font-size: clamp(1.25rem, 5.6vw, 1.65rem);
+    overflow-wrap: anywhere;
+  }
+
   .catalogSort {
-    min-width: 0;
-    flex-wrap: wrap;
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+
+  .catalogSort label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .catalogHeading .catalogSort select {
+    box-sizing: border-box;
+    width: clamp(7.25rem, 33vw, 8.75rem);
+    min-height: 36px;
+    padding-inline: 6px;
+    font: inherit;
   }
 }
 
