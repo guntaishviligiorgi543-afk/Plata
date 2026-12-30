@@ -117,6 +117,7 @@ export class Allproducts {
   );
   private readonly registration = inject(RegistrationEntry);
   protected readonly filtersOpen = signal(false);
+  protected readonly showBackToTop = signal(false);
   protected readonly confirmationId = signal<string | null>(null);
   private confirmationTimer?: ReturnType<typeof setTimeout>;
   protected readonly headerHeight = signal(0);
@@ -273,6 +274,20 @@ export class Allproducts {
       observer.observe(header);
       destroyRef.onDestroy(() => observer.disconnect());
     });
+    afterNextRender(() => {
+      const browser = this.document.defaultView;
+      if (!browser) return;
+      const updateBackToTop = () => {
+        this.showBackToTop.set(browser.scrollY > browser.innerHeight);
+      };
+      browser.addEventListener('scroll', updateBackToTop, { passive: true });
+      browser.addEventListener('resize', updateBackToTop);
+      updateBackToTop();
+      destroyRef.onDestroy(() => {
+        browser.removeEventListener('scroll', updateBackToTop);
+        browser.removeEventListener('resize', updateBackToTop);
+      });
+    });
 
     effect((onCleanup) => {
       const browser = this.document.defaultView;
@@ -294,6 +309,15 @@ export class Allproducts {
 
   protected catalogUrl(): string {
     return this.router.url;
+  }
+
+  protected scrollToTop(heading: HTMLElement): void {
+    const browser = this.document.defaultView;
+    heading.focus({ preventScroll: true });
+    browser?.scrollTo({
+      top: 0,
+      behavior: browser.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
   }
 
   protected canOfferTrade(listing: MarketplaceListing): boolean {

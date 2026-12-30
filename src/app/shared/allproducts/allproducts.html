@@ -159,7 +159,7 @@
         <span aria-current="page">{{ catalogTitle() }}</span>
       </nav>
       @if(saved.failure()){<p role="alert">{{saved.failure()}}</p>}
-      <h1 id="catalog-heading">{{ catalogTitle() }}</h1>
+      <h1 id="catalog-heading" #catalogHeading tabindex="-1">{{ catalogTitle() }}</h1>
       <p class="resultCount" aria-live="polite" [hidden]="!!catalogStatus()">
         {{ results().length }} {{ results().length === 1 ? 'product' : 'products' }}
         @if (query()) {
@@ -373,6 +373,16 @@
       </div>
     }
   </section>
+  @if (showBackToTop() && !filtersOpen()) {
+    <button
+      class="clearFilters catalogBackToTop"
+      type="button"
+      aria-label="Back to top"
+      (click)="scrollToTop(catalogHeading)"
+    >
+      <span aria-hidden="true">↑</span>
+    </button>
+  }
 </main>
 
 <ng-template #cartIcon let-filled="filled"

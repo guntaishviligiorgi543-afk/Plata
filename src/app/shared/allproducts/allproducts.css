@@ -66,6 +66,19 @@
   display: none;
 }
 
+.catalogBackToTop {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 9;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  box-shadow: var(--catalog-shadow);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
 .catalogHeading {
   display: flex;
   flex-wrap: wrap;
