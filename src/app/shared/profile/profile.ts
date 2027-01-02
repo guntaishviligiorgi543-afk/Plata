@@ -5,6 +5,7 @@ import { computed, effect, untracked, ElementRef, linkedSignal, viewChild } from
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MarketplaceListing } from '../listings';
+import { listingDeadlineClock } from '../listing-deadline-clock';
 import { ProfileSale, ProfileTrade, Review, marketplaceError } from '../marketplace-client';
 import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
@@ -168,10 +169,29 @@ export class Profile {
   private refresh = signal(0);
   private version = 0;
   protected user = computed(() => this.api.account()?.user.id);
+  private readonly listingClock = listingDeadlineClock(() =>
+    this.items().flatMap(item =>
+      item.status === 'Archived' || (item.type === 'Trade' && item.status === 'Available')
+        ? [Date.parse(this.deadline(item) ?? '')] : [],
+    ),
+  );
+  private readonly profileListings = computed(() => {
+    const now = Math.max(this.listingClock(), Date.now());
+    const archived = this.tab() === 'Archived';
+    return this.items().map((item): MarketplaceListing => {
+      if (item.type === 'Trade' && item.status === 'Available' &&
+          Date.parse(item.tradeExpiresAt ?? '') <= now) {
+        return { ...item, status: 'Archived', archivedByTradeExpiry: true };
+      }
+      return item;
+    }).filter(item => archived
+      ? item.status === 'Archived' && (!this.deadline(item) || Date.parse(this.deadline(item)!) > now)
+      : item.status !== 'Archived');
+  });
   protected visibleItems = computed(() =>
     this.tab() === 'Favorites'
       ? this.saved.favorites()
-      : this.items().filter(
+      : this.profileListings().filter(
           (i) =>
             (this.filter() === 'All' ||
               i.status === (this.filter() === 'Active' ? 'Available' : 'Draft')) &&
@@ -381,15 +401,7 @@ export class Profile {
       }
       if (tab.endsWith('Listings') || tab === 'Archived') {
         const items = await this.api.profileListings(id, undefined, own);
-        if (version === this.version)
-          this.items.set(
-            items.filter((item) =>
-              tab === 'Archived'
-                ? item.status === 'Archived' &&
-                  (!this.deadline(item) || Date.parse(this.deadline(item)!) > Date.now())
-                : item.status !== 'Archived',
-            ),
-          );
+        if (version === this.version) this.items.set(items);
       } else if (tab === this.activityTab) {
         const [trades, sales] = await Promise.allSettled([this.api.profileTrades(), this.api.profileSales()]);
         if (version === this.version) {
@@ -489,7 +501,7 @@ export class Profile {
   }
 
   protected deadline(item: MarketplaceListing) {
-    return item.type === 'Sale' ? undefined : item.tradeExpiresAt;
+    return item.type === 'Sale' || item.archivedByTradeExpiry ? undefined : item.tradeExpiresAt;
   }
 
   constructor() {
@@ -497,20 +509,6 @@ export class Profile {
       if (this.tab() !== this.activityTab) return;
       const timer = setInterval(() => this.tradeClock.set(Date.now()), 10000);
       onCleanup(() => clearInterval(timer));
-    });
-    effect((onCleanup) => {
-      if (this.tab() !== 'Archived') return;
-      const expires = (item: MarketplaceListing) =>
-        Date.parse(this.deadline(item) ?? '') || Infinity;
-      const next = Math.min(...this.items().map(expires));
-      if (!Number.isFinite(next)) return;
-      const timer = setTimeout(
-        () => {
-          this.items.update((items) => items.filter((item) => expires(item) > Date.now()));
-        },
-        Math.min(2_147_483_647, Math.max(0, next - Date.now())),
-      );
-      onCleanup(() => clearTimeout(timer));
     });
     let previous = '';
     let revision = 0;

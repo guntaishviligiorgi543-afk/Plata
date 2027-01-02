@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 
 import { categories, CategoryId, ListingPhoto, MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
+import { liveTradeListings } from '../listing-deadline-clock';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { MarketplaceClient, MarketSnapshot } from '../marketplace-client';
 import { findProductListings } from '../listing-search';
@@ -42,7 +43,8 @@ export class Home {
   private readonly api = inject(MarketplaceClient);
   private readonly saleCatalog = signal<MarketplaceListing[]>([]);
   protected readonly featuredListings = computed(() => this.saleCatalog().slice(0, 4));
-  private readonly featuredTrades = signal<MarketplaceListing[]>([]);
+  private readonly tradeCatalog = signal<MarketplaceListing[]>([]);
+  private readonly featuredTrades = liveTradeListings(this.tradeCatalog);
   protected readonly featuredTradeSlides = computed(() => loopSlides(this.featuredTrades().slice(0, 10)));
   private readonly selectedTradePhotos = signal<Record<string, ListingPhoto>>({});
 
@@ -213,7 +215,7 @@ export class Home {
     ).finally(() => this.saleLoading.set(false));
     void this.api.ready.then(() => this.api.tradeListings()).then(
       (listings) => {
-        this.featuredTrades.set(listings);
+        this.tradeCatalog.set(listings);
         this.tradeStatus.set('');
       },
       () => this.tradeStatus.set('Trade offers could not be loaded.'),

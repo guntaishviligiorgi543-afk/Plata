@@ -31,6 +31,7 @@ interface ListingSeller {
 interface Listing {
   id: string;
   ownerId?: string;
+  archivedByTradeExpiry?: boolean;
   lastBuyPrice?: number;
   title: string;
   brand?: string;

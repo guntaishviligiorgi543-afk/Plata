@@ -210,6 +210,7 @@ export class Allproducts {
     const results = this.source().filter(
       (listing) =>
         (type === 'All' || listing.type === type) &&
+        (listing.type !== 'Trade' || !(activeTradeDeadline(listing) <= now)) &&
         (!f.category || listing.category === f.category) &&
         (!f.brand || listing.brand?.trim().toLowerCase() === f.brand.toLowerCase()) &&
         (!f.cosmetic || listing.cosmeticCondition === f.cosmetic) &&
