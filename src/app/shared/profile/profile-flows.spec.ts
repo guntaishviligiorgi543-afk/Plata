@@ -202,18 +202,21 @@ describe('Profile flows', () => {
     const { root, settle } = await setup('/profile', [
       expired,
       archived,
-      { ...expired, id: 'both', title: 'Still for sale', type: 'Both' },
+      { ...expired, id: 'both', title: 'Expired combined listing', type: 'Both' },
+      { ...expired, id: 'sale', title: 'Expired sale listing', type: 'Sale' },
     ]);
     expect(root.textContent).not.toContain(expired.title);
-    expect(root.textContent).toContain('Still for sale');
+    expect(root.textContent).not.toContain('Expired combined listing');
+    expect(root.textContent).not.toContain('Expired sale listing');
     expect(root.querySelector('a[href="/profile?tab=archived"]')).not.toBeNull();
     await TestBed.inject(Router).navigateByUrl('/profile?tab=archived');
     await settle();
     expect(root.textContent).toContain(expired.title);
     expect(root.textContent).toContain('Automatically archived listing');
-    expect(root.textContent).not.toContain('Still for sale');
-    expect(root.querySelectorAll('.productCard')).toHaveLength(2);
-    expect(root.textContent).toContain('Trade period ended');
+    expect(root.textContent).toContain('Expired combined listing');
+    expect(root.textContent).toContain('Expired sale listing');
+    expect(root.querySelectorAll('.productCard')).toHaveLength(4);
+    expect(root.textContent).toContain('Listing period ended');
     expect(root.textContent).not.toMatch(/Restore|Auto-deletes/);
   });
   it('ignores private tab names even on the signed-in user’s public URL', async () => {

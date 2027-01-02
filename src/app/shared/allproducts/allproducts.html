@@ -350,7 +350,7 @@
                 </span>
               </button>
             </div>
-            @if (listing.type !== 'Sale' && listing.status === 'Available' && listing.tradeExpiresAt) {
+            @if (listing.status === 'Available' && listing.tradeExpiresAt) {
               <app-trade-countdown [listing]="listing" [compact]="true" />
             }
           </li>

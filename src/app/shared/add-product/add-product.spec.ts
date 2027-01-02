@@ -49,6 +49,21 @@ describe('AddProduct', () => {
     expect(preview.textContent).toContain('Scratch on the back');
     expect(preview.querySelector('.previewPrice')?.textContent).toContain('125.50 GEL');
 
+    const duration = root.querySelector<HTMLSelectElement>('#listing-duration')!;
+    expect(Array.from(duration.options, option => option.textContent?.trim())).toEqual([
+      'Select a duration', '3 days', '7 days', '14 days', '30 days',
+    ]);
+    expect(preview.querySelector('.previewDuration')).toBeNull();
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(root.querySelector('#duration-error')?.textContent).toContain('Choose a listing duration');
+
+    duration.selectedIndex = 2;
+    duration.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+    expect(preview.querySelector('.previewDuration')?.textContent).toBe('7 days');
+    expect(root.querySelector('#duration-error')).toBeNull();
+
     await chooseMode('Both');
     enter('wanted', 'Pixel 8');
     await fixture.whenStable();
@@ -59,6 +74,7 @@ describe('AddProduct', () => {
     await chooseMode('Trade');
     expect(preview.querySelector('.previewPrice')).toBeNull();
     expect(preview.textContent).toContain('For trade');
+    expect(preview.querySelector('.previewDuration')?.textContent).toBe('7 days');
     root.querySelector<HTMLInputElement>('[formControlName="openToOffers"]')!.click();
     await fixture.whenStable();
     expect(preview.textContent).toContain('Open to offers');

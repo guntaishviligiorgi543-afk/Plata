@@ -262,12 +262,12 @@ export class Details {
       });
     });
     effect((onCleanup) => {
-      const expires = this.trade()?.expires;
+      const expires = Date.parse(this.listing()?.tradeExpiresAt ?? '');
       const browser = this.document.defaultView;
       if (!expires || !browser || expires <= this.clock()) return;
       const timer = browser.setTimeout(
         () => this.clock.set(Date.now()),
-        Math.max(0, Math.min(expires - Date.now(), 2_147_483_647)),
+        Math.max(0, Math.min(expires - Date.now() + 1, 2_147_483_647)),
       );
       onCleanup(() => browser.clearTimeout(timer));
     });
@@ -352,7 +352,8 @@ export class Details {
   protected readonly canPlaceBuyOrder = computed(() => {
     const item = this.listing();
     return !!item && isRemoteListing(item.id) && item.type !== 'Trade' &&
-      item.status === 'Available' && !this.ownListing();
+      item.status === 'Available' && !this.ownListing() &&
+      !(Date.parse(item.tradeExpiresAt ?? '') <= Math.max(this.clock(), Date.now()));
   });
 
   protected openBuyOrder(event: MouseEvent): void {

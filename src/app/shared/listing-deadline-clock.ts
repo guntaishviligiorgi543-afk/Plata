@@ -19,9 +19,8 @@ export function listingDeadlineClock(deadlines: () => readonly number[]) {
   return clock.asReadonly();
 }
 
-export function liveTradeListings(listings: () => readonly MarketplaceListing[]) {
-  const deadline = (listing: MarketplaceListing) =>
-    listing.type === 'Sale' ? NaN : Date.parse(listing.tradeExpiresAt ?? '');
+export function liveListings(listings: () => readonly MarketplaceListing[]) {
+  const deadline = (listing: MarketplaceListing) => Date.parse(listing.tradeExpiresAt ?? '');
   const clock = listingDeadlineClock(() => listings().map(deadline));
   return computed(() => {
     const now = Math.max(clock(), Date.now());

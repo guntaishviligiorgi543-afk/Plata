@@ -14,7 +14,7 @@ import { RouterLink } from '@angular/router';
 
 import { categories, CategoryId, ListingPhoto, MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
-import { liveTradeListings } from '../listing-deadline-clock';
+import { liveListings } from '../listing-deadline-clock';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { MarketplaceClient, MarketSnapshot } from '../marketplace-client';
 import { findProductListings } from '../listing-search';
@@ -42,9 +42,10 @@ import { loopSlides, ShelfScroll } from './shelf-scroll';
 export class Home {
   private readonly api = inject(MarketplaceClient);
   private readonly saleCatalog = signal<MarketplaceListing[]>([]);
-  protected readonly featuredListings = computed(() => this.saleCatalog().slice(0, 4));
+  private readonly liveSaleCatalog = liveListings(this.saleCatalog);
+  protected readonly featuredListings = computed(() => this.liveSaleCatalog().slice(0, 4));
   private readonly tradeCatalog = signal<MarketplaceListing[]>([]);
-  private readonly featuredTrades = liveTradeListings(this.tradeCatalog);
+  private readonly featuredTrades = liveListings(this.tradeCatalog);
   protected readonly featuredTradeSlides = computed(() => loopSlides(this.featuredTrades().slice(0, 10)));
   private readonly selectedTradePhotos = signal<Record<string, ListingPhoto>>({});
 
@@ -78,7 +79,7 @@ export class Home {
   );
 
   private shelfSlides(category: CategoryId) {
-    const listings = this.saleCatalog()
+    const listings = this.liveSaleCatalog()
       .filter((listing) => listing.category === category)
       .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
       .slice(0, 3);
@@ -123,7 +124,7 @@ export class Home {
   protected readonly homeSearchPending = computed(() => this.saleLoading() || this.tradeLoading());
   protected readonly homeSearchResults = computed(() => {
     const products = new Map<string, MarketplaceListing>();
-    for (const listing of [...this.saleCatalog(), ...this.featuredTrades()]) {
+    for (const listing of [...this.liveSaleCatalog(), ...this.featuredTrades()]) {
       products.set(listing.id, listing);
     }
     return findProductListings([...products.values()], this.homeSearchQuery())

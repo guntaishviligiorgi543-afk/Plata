@@ -502,7 +502,7 @@
                       }
                       @if (item.status === 'Archived') {
                         @if (item.archivedByTradeExpiry) {
-                          <small class="expiry">Trade period ended</small>
+                          <small class="expiry">Listing period ended</small>
                         } @else {
                           @if (deadline(item); as expiry) {
                             <small class="expiry">Auto-deletes {{ expiry | date: 'medium' }}</small>
@@ -556,7 +556,7 @@
                   } @else if (tab() === 'Favorites') {
                     <button (click)="saved.remove('favorites', item.id)">♥ Remove</button>
                   }
-                  @if (item.type !== 'Sale' && item.status === 'Available' && item.tradeExpiresAt) {
+                  @if (item.status === 'Available' && item.tradeExpiresAt) {
                     <app-trade-countdown [listing]="item" />
                   }
                 </article>

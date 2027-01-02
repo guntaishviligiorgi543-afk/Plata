@@ -241,17 +241,31 @@
                     }
                   </div>
                 }
-                <div class="field">
-                  <label for="listing-duration">Trade duration</label>
-                  <select id="listing-duration" formControlName="duration">
-                    @for (days of durations; track days) {
-                      <option [ngValue]="days">{{ days }} days</option>
-                    }
-                  </select>
-                </div>
               </div>
             </section>
           }
+
+          <section class="editorSection" aria-labelledby="listing-duration-title">
+            <h2 id="listing-duration-title">Listing duration</h2>
+            <div class="field">
+              <label for="listing-duration">How long should your listing stay live?</label>
+              <select
+                id="listing-duration"
+                formControlName="duration"
+                aria-required="true"
+                [attr.aria-invalid]="submitted() && !values().duration"
+                [attr.aria-describedby]="submitted() && !values().duration ? 'duration-error' : null"
+              >
+                <option [ngValue]="null" disabled>Select a duration</option>
+                @for (days of durations; track days) {
+                  <option [ngValue]="days">{{ days }} days</option>
+                }
+              </select>
+              @if (submitted() && !values().duration) {
+                <p class="error" id="duration-error">Choose a listing duration before publishing.</p>
+              }
+            </div>
+          </section>
 
           <section class="editorSection" aria-labelledby="listing-photos-title">
             <h2 id="listing-photos-title">Photos</h2>
@@ -383,7 +397,7 @@
               } @else {
                 <span>No photo</span>
               }
-              @if (tradeEnabled()) {
+              @if (terms().trade_duration_days) {
                 <div class="previewImageBadges">
                   <span class="previewDuration">{{ terms().trade_duration_days }} days</span>
                 </div>

@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
+  FormControl,
   NonNullableFormBuilder,
   ReactiveFormsModule,
   Validators,
@@ -99,7 +100,7 @@ export class AddProduct {
     price: [''],
     wanted: [''],
     openToOffers: [false],
-    duration: [7],
+    duration: new FormControl<number | null>(null),
   });
   protected readonly values = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
@@ -118,7 +119,7 @@ export class AddProduct {
       price_tetri: this.saleEnabled() ? priceInTetri(values.price ?? '') : null,
       wanted_device:
         this.tradeEnabled() && !values.openToOffers ? values.wanted?.trim() || null : null,
-      trade_duration_days: this.tradeEnabled() ? (values.duration ?? null) : null,
+      trade_duration_days: values.duration ?? null,
     };
   });
 
@@ -289,7 +290,7 @@ export class AddProduct {
         price: row.price_tetri ? String(row.price_tetri / 100) : '',
         wanted: row.wanted_device ?? '',
         openToOffers: !row.wanted_device,
-        duration: row.trade_duration_days ?? 7,
+        duration: row.trade_duration_days,
       });
       this.photos.set(
         photos.map((p) => ({ ...p, id: this.nextPhotoId++, url: URL.createObjectURL(p.file) })),
@@ -307,13 +308,15 @@ export class AddProduct {
     if (this.publishing() || this.resuming()) return;
     this.submitted.set(!draftOnly);
     this.form.markAllAsTouched();
-    if (this.form.invalid || (!draftOnly && this.photos().length < 2)) {
+    const durationMissing = !draftOnly && !this.durations.includes(this.form.controls.duration.value ?? 0);
+    if (this.form.invalid || durationMissing || (!draftOnly && this.photos().length < 2)) {
       this.status.set(draftOnly ? 'Complete the required fields before saving.' : '');
       const fields = Array.from(
         this.host.nativeElement.querySelectorAll<HTMLElement>('[formControlName]'),
       );
       const firstInvalid = fields.find(
-        (field) => this.form.get(field.getAttribute('formControlName') ?? '')?.invalid,
+        (field) => this.form.get(field.getAttribute('formControlName') ?? '')?.invalid ||
+          (durationMissing && field.id === 'listing-duration'),
       );
       (
         firstInvalid ?? this.host.nativeElement.querySelector<HTMLElement>('#add-listing-photos')

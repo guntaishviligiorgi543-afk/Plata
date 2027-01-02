@@ -32,6 +32,7 @@ interface Listing {
   id: string;
   ownerId?: string;
   archivedByTradeExpiry?: boolean;
+  tradeExpiresAt?: string;
   lastBuyPrice?: number;
   title: string;
   brand?: string;
@@ -56,8 +57,8 @@ interface Listing {
 export type MarketplaceListing = Listing &
   (
     | { type: 'Sale'; price: number }
-    | { type: 'Both'; price: number; wanted?: string; tradeExpiresAt?: string }
-    | { type: 'Trade'; wanted?: string; tradeExpiresAt?: string }
+    | { type: 'Both'; price: number; wanted?: string }
+    | { type: 'Trade'; wanted?: string }
   );
 
 export function listingOwnedBy(listing: MarketplaceListing, userId: string | undefined): boolean {

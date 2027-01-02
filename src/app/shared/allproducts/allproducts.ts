@@ -85,8 +85,8 @@ function readPrice(value: string): number | null {
   return Number.isFinite(price) ? price : null;
 }
 
-function activeTradeDeadline(listing: MarketplaceListing): number {
-  return listing.type !== 'Sale' && listing.status === 'Available'
+function activeListingDeadline(listing: MarketplaceListing): number {
+  return listing.status === 'Available'
     ? Date.parse(listing.tradeExpiresAt ?? '')
     : NaN;
 }
@@ -210,13 +210,13 @@ export class Allproducts {
     const results = this.source().filter(
       (listing) =>
         (type === 'All' || listing.type === type) &&
-        (listing.type !== 'Trade' || !(activeTradeDeadline(listing) <= now)) &&
+        !(activeListingDeadline(listing) <= now) &&
         (!f.category || listing.category === f.category) &&
         (!f.brand || listing.brand?.trim().toLowerCase() === f.brand.toLowerCase()) &&
         (!f.cosmetic || listing.cosmeticCondition === f.cosmetic) &&
         (!f.functional || listing.functionalCondition === f.functional) &&
         (!f.city || listing.city.trim().toLowerCase() === f.city.toLowerCase()) &&
-        (!f.trade || (listing.type === 'Both' && activeTradeDeadline(listing) > now)) &&
+        (!f.trade || (listing.type === 'Both' && activeListingDeadline(listing) > now)) &&
         (listing.type === 'Trade'
           ? min === null && max === null
           : listing.price >= (min ?? 0) && listing.price <= (max ?? Infinity)) &&
@@ -296,7 +296,7 @@ export class Allproducts {
       const now = Math.max(this.clock(), Date.now());
       const next = Math.min(
         ...this.source()
-          .map(activeTradeDeadline)
+          .map(activeListingDeadline)
           .filter((deadline) => deadline > now),
       );
       if (!Number.isFinite(next)) return;
@@ -322,7 +322,7 @@ export class Allproducts {
   }
 
   protected canOfferTrade(listing: MarketplaceListing): boolean {
-    return activeTradeDeadline(listing) > Math.max(this.clock(), Date.now());
+    return listing.type !== 'Sale' && activeListingDeadline(listing) > Math.max(this.clock(), Date.now());
   }
 
   protected toggleSaved(
