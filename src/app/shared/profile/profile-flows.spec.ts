@@ -195,9 +195,13 @@ describe('Profile flows', () => {
       type: 'Trade',
       tradeExpiresAt: new Date(Date.now() - 60000).toISOString(),
     };
+    const archived = {
+      ...expired, id: 'auto-archived', title: 'Automatically archived listing',
+      status: 'Archived', archivedByTradeExpiry: true,
+    };
     const { root, settle } = await setup('/profile', [
       expired,
-      { ...expired, id: 'auto-archived', title: 'Automatically archived listing', status: 'Archived', archivedByTradeExpiry: true },
+      archived,
       { ...expired, id: 'both', title: 'Still for sale', type: 'Both' },
     ]);
     expect(root.textContent).not.toContain(expired.title);
