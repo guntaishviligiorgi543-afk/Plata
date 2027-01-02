@@ -119,6 +119,7 @@ interface ListingRow extends ListingInput {
   buy_offer_prices?: { last_price_tetri: number } | null;
   listing_view_totals?: { view_count: number } | null;
   trade_expires_at: string | null;
+  trade_expiry_archived_at?: string | null;
   profiles: { display_name: string } | null;
   listing_images: {
     output_format: string;
@@ -1106,6 +1107,7 @@ export class MarketplaceClient {
         viewCount: row.listing_view_totals?.view_count,
         lastBuyPrice: row.buy_offer_prices ? Number(row.buy_offer_prices.last_price_tetri) / 100 : undefined,
         status: statuses[row.status],
+        archivedByTradeExpiry: row.status === 'archived' && !!row.trade_expiry_archived_at,
         description: row.description,
         condition: labels[row.cosmetic_condition],
         cosmeticCondition: labels[row.cosmetic_condition],

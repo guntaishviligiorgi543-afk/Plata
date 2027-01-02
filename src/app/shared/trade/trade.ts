@@ -4,6 +4,7 @@ import { MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
 import { MarketplaceClient } from '../marketplace-client';
+import { liveTradeListings } from '../listing-deadline-clock';
 
 @Component({
   imports: [ListingImage, ListingTypeBadge, RouterLink],
@@ -13,7 +14,8 @@ import { MarketplaceClient } from '../marketplace-client';
 })
 export class Trade {
   private readonly api = inject(MarketplaceClient);
-  protected readonly listings = signal<MarketplaceListing[]>([]);
+  private readonly catalog = signal<MarketplaceListing[]>([]);
+  protected readonly listings = liveTradeListings(this.catalog);
   protected readonly status = signal('Loading trade listings…');
 
   constructor() {
@@ -24,7 +26,7 @@ export class Trade {
     this.status.set('Loading trade listings…');
     try {
       await this.api.ready;
-      this.listings.set(await this.api.tradeListings());
+      this.catalog.set(await this.api.tradeListings());
       this.status.set('');
     } catch {
       this.status.set('Trade listings could not be loaded.');

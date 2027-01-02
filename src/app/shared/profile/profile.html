@@ -501,12 +501,16 @@
                         >
                       }
                       @if (item.status === 'Archived') {
-                        @if (deadline(item); as expiry) {
-                          <small class="expiry">Auto-deletes {{ expiry | date: 'medium' }}</small>
+                        @if (item.archivedByTradeExpiry) {
+                          <small class="expiry">Trade period ended</small>
+                        } @else {
+                          @if (deadline(item); as expiry) {
+                            <small class="expiry">Auto-deletes {{ expiry | date: 'medium' }}</small>
+                          }
+                          <button [disabled]="saving()" (click)="save('restore', item)">
+                            Restore
+                          </button>
                         }
-                        <button [disabled]="saving()" (click)="save('restore', item)">
-                          Restore
-                        </button>
                       }
                       @if (item.status === 'Available') {
                         <span class="listing-action">

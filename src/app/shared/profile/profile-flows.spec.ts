@@ -187,6 +187,30 @@ describe('Profile flows', () => {
     expect(root.querySelector('dialog')!.textContent).toContain('does not restart');
     expect(api.manageListing).not.toHaveBeenCalled();
   });
+  it('shows expired trade-only listings in Archived without a restore button', async () => {
+    const expired = {
+      ...listing,
+      id: 'expired-trade',
+      title: 'Expired trade-only listing',
+      type: 'Trade',
+      tradeExpiresAt: new Date(Date.now() - 60000).toISOString(),
+    };
+    const { root, settle } = await setup('/profile', [
+      expired,
+      { ...expired, id: 'auto-archived', title: 'Automatically archived listing', status: 'Archived', archivedByTradeExpiry: true },
+      { ...expired, id: 'both', title: 'Still for sale', type: 'Both' },
+    ]);
+    expect(root.textContent).not.toContain(expired.title);
+    expect(root.textContent).toContain('Still for sale');
+    root.querySelector<HTMLAnchorElement>('a[href="/profile?tab=archived"]')!.click();
+    await settle();
+    expect(root.textContent).toContain(expired.title);
+    expect(root.textContent).toContain('Automatically archived listing');
+    expect(root.textContent).not.toContain('Still for sale');
+    expect(root.querySelectorAll('.productCard')).toHaveLength(2);
+    expect(root.textContent).toContain('Trade period ended');
+    expect(root.textContent).not.toMatch(/Restore|Auto-deletes/);
+  });
   it('ignores private tab names even on the signed-in user’s public URL', async () => {
     const { api, root } = await setup('/profile/' + owner + '?tab=settings');
     expect(root.querySelectorAll('nav a')).toHaveLength(2);
