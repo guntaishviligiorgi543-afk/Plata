@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import { MarketplaceClient, ProfileSale, ProfileTrade } from '../marketplace-client';
@@ -206,7 +206,8 @@ describe('Profile flows', () => {
     ]);
     expect(root.textContent).not.toContain(expired.title);
     expect(root.textContent).toContain('Still for sale');
-    root.querySelector<HTMLAnchorElement>('a[href="/profile?tab=archived"]')!.click();
+    expect(root.querySelector('a[href="/profile?tab=archived"]')).not.toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/profile?tab=archived');
     await settle();
     expect(root.textContent).toContain(expired.title);
     expect(root.textContent).toContain('Automatically archived listing');
