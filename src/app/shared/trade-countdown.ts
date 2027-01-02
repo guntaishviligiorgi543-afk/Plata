@@ -14,7 +14,7 @@ const clock = timer(0, 1000).pipe(map(() => Date.now()), share());
   template: `
     @if (countdown(); as remaining) {
       @if (compact()) {
-        <button type="button" class="clock" [attr.aria-label]="'Trade ends in ' + remaining.label"
+        <button type="button" class="clock" [attr.aria-label]="(listing().type === 'Trade' ? 'Trade ends in ' : 'Listing ends in ') + remaining.label"
           #trigger (click)="trigger.focus()" (keydown.escape)="trigger.blur()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -24,7 +24,7 @@ const clock = timer(0, 1000).pipe(map(() => Date.now()), share());
         </button>
       }
       <div class="countdown">
-        <span>Trade ends in</span>
+        <span>{{ listing().type === 'Trade' ? 'Trade ends in' : 'Listing ends in' }}</span>
         <time [attr.datetime]="remaining.deadline">{{ remaining.label }}</time>
       </div>
     }
@@ -109,7 +109,7 @@ export class TradeCountdown {
 
   protected readonly countdown = computed(() => {
     const listing = this.listing();
-    if (listing.status !== 'Available' || listing.type === 'Sale' || !listing.tradeExpiresAt) {
+    if (listing.status !== 'Available' || !listing.tradeExpiresAt) {
       return null;
     }
 

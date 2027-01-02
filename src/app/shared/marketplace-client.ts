@@ -448,6 +448,7 @@ export class MarketplaceClient {
       .select(columns)
       .eq('status', 'active')
       .in('listing_type', ['sale', 'both'])
+      .or('trade_expires_at.is.null,trade_expires_at.gt.' + new Date().toISOString())
       .order('published_at', { ascending: false });
     if (includeViews && error?.code === 'PGRST200') return this.saleCatalog();
     if (error) throw error;
@@ -905,7 +906,7 @@ export class MarketplaceClient {
     if (!privateView)
       q = q
         .eq('status', 'active')
-        .or('listing_type.in.(sale,both),trade_expires_at.gt.' + new Date().toISOString());
+        .or('trade_expires_at.is.null,trade_expires_at.gt.' + new Date().toISOString());
     const { data, error } = await q;
     if (error) throw error;
     return this.mapListings(data as ListingRow[]);
@@ -1107,6 +1108,7 @@ export class MarketplaceClient {
         viewCount: row.listing_view_totals?.view_count,
         lastBuyPrice: row.buy_offer_prices ? Number(row.buy_offer_prices.last_price_tetri) / 100 : undefined,
         status: statuses[row.status],
+        tradeExpiresAt: row.trade_expires_at ?? undefined,
         archivedByTradeExpiry: row.status === 'archived' && !!row.trade_expiry_archived_at,
         description: row.description,
         condition: labels[row.cosmetic_condition],
@@ -1128,7 +1130,6 @@ export class MarketplaceClient {
       const price = Number(row.price_tetri) / 100;
       const trade = {
         wanted: row.wanted_device ?? undefined,
-        tradeExpiresAt: row.trade_expires_at ?? undefined,
       };
       if (row.listing_type === 'trade') return { ...listing, ...trade, type: 'Trade' };
       if (row.listing_type === 'both') return { ...listing, ...trade, type: 'Both', price };

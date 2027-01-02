@@ -171,7 +171,7 @@ export class Profile {
   protected user = computed(() => this.api.account()?.user.id);
   private readonly listingClock = listingDeadlineClock(() =>
     this.items().flatMap(item =>
-      item.status === 'Archived' || (item.type === 'Trade' && item.status === 'Available')
+      item.status === 'Archived' || (item.status === 'Available')
         ? [Date.parse(this.deadline(item) ?? '')] : [],
     ),
   );
@@ -179,7 +179,7 @@ export class Profile {
     const now = Math.max(this.listingClock(), Date.now());
     const archived = this.tab() === 'Archived';
     return this.items().map((item): MarketplaceListing => {
-      if (item.type === 'Trade' && item.status === 'Available' &&
+      if (item.status === 'Available' &&
           Date.parse(item.tradeExpiresAt ?? '') <= now) {
         return { ...item, status: 'Archived', archivedByTradeExpiry: true };
       }
@@ -501,7 +501,7 @@ export class Profile {
   }
 
   protected deadline(item: MarketplaceListing) {
-    return item.type === 'Sale' || item.archivedByTradeExpiry ? undefined : item.tradeExpiresAt;
+    return item.archivedByTradeExpiry ? undefined : item.tradeExpiresAt;
   }
 
   constructor() {
