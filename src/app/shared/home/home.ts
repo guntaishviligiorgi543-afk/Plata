@@ -1,9 +1,10 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -14,14 +15,14 @@ import { RouterLink } from '@angular/router';
 import { categories, CategoryId, ListingPhoto, MarketplaceListing } from '../listings';
 import { ListingImage } from '../listing-image';
 import { ListingTypeBadge } from '../listing-type-badge';
-import { MarketplaceClient } from '../marketplace-client';
+import { MarketplaceClient, MarketSnapshot } from '../marketplace-client';
 import { findProductListings } from '../listing-search';
 
 import { ScrollReveal } from './scroll-reveal';
 import { loopSlides, ShelfScroll } from './shelf-scroll';
 
 @Component({
-  imports: [DecimalPipe, ListingImage, ListingTypeBadge, NgTemplateOutlet, RouterLink, ScrollReveal, ShelfScroll],
+  imports: [DatePipe, DecimalPipe, ListingImage, ListingTypeBadge, NgTemplateOutlet, RouterLink, ScrollReveal, ShelfScroll],
   selector: 'app-home',
   styleUrls: [
     './home.css',
@@ -83,18 +84,37 @@ export class Home {
   }
   protected readonly markets = ['Georgia', 'Global'] as const;
   protected readonly market = signal<(typeof this.markets)[number]>('Georgia');
-  protected readonly marketTrends = {
-    Georgia: [
-      { category: 'Phones', growth: 18 },
-      { category: 'Laptops', growth: 12 },
-      { category: 'Home Appliances', growth: 8 },
-    ],
-    Global: [
-      { category: 'Laptops', growth: 21 },
-      { category: 'Accessories', growth: 15 },
-      { category: 'Phones', growth: 11 },
-    ],
-  };
+  protected readonly marketRegion = computed(() => this.market() === 'Georgia' ? 'georgia' : 'global');
+  private readonly weeklyMarketRows = signal<MarketSnapshot[]>([]);
+  protected readonly marketState = signal<'loading' | 'ready' | 'error'>('loading');
+  private readonly marketFormat = new Intl.NumberFormat('en', {
+    style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 1,
+  });
+  protected readonly marketSnapshot = computed(() => {
+    const rows = this.weeklyMarketRows();
+    const global = this.marketRegion() === 'global';
+    const metric = global ? 'wikipedia_article_views'
+      : rows.some(row => row.period_start === rows[0]?.period_start && row.metric === 'listing_views')
+        ? 'listing_views' : 'new_listings';
+    const label = {
+      wikipedia_article_views: 'English Wikipedia article views',
+      listing_views: 'Plata listing views',
+      new_listings: 'New Plata listings',
+    }[metric];
+    const latest = rows[0];
+    if (!latest) return { label, trends: [], end: null };
+    const previousEnd = new Date(Date.parse(latest.period_start) - 86_400_000).toISOString().slice(0, 10);
+    const trends = this.categories.flatMap(category => {
+      const matches = (row: MarketSnapshot) => row.metric === metric && row.category_slug === category.id;
+      const current = rows.find(row => matches(row) && row.period_start === latest.period_start)?.value;
+      const previous = rows.find(row => matches(row) && row.period_end === previousEnd)?.value;
+      if (current == null || !Number.isFinite(current) || current <= 0) return [];
+      const change = previous != null && previous > 0
+        ? this.marketFormat.format((current - previous) / previous) : '';
+      return [{ category: category.title, value: current, change }];
+    }).sort((a, b) => b.value - a.value).slice(0, 3);
+    return { label, trends, end: latest.period_end };
+  });
 
   protected readonly homeSearchQuery = signal('');
   protected readonly homeSearchOpen = signal(false);
@@ -169,6 +189,21 @@ export class Home {
   private wheelHandled = false;
 
   constructor() {
+    effect((onCleanup) => {
+      const region = this.marketRegion();
+      let active = true;
+      onCleanup(() => { active = false; });
+      this.weeklyMarketRows.set([]);
+      this.marketState.set('loading');
+      void this.api.marketSnapshots(region, 'week', false).then(
+        rows => {
+          if (!active) return;
+          this.weeklyMarketRows.set(rows);
+          this.marketState.set('ready');
+        },
+        () => { if (active) this.marketState.set('error'); },
+      );
+    });
     void this.api.ready.then(() => this.api.saleCatalog(true)).then(
       (listings) => {
         this.saleCatalog.set(listings);

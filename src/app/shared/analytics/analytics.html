@@ -45,7 +45,7 @@
 
   <section class="market-results" aria-labelledby="market-results-title" [attr.aria-busy]="state() === 'loading'">
     <div class="section-heading">
-      <h2 id="market-results-title">{{ market() === 'georgia' ? 'On Plata in Georgia' : 'Global market research' }}</h2>
+      <h2 id="market-results-title">{{ market() === 'georgia' ? 'On Plata in Georgia' : 'Global tech interest' }}</h2>
       @if (state() === 'ready' && hasData() && market() === 'georgia') {
         @if (window(); as reportingWindow) {
           <p class="market-meta">{{ dateRange(reportingWindow) }}</p>
@@ -66,6 +66,9 @@
       </div>
     } @else {
       @if (market() === 'georgia') {
+        @if (kpis()[0].value === null) {
+          <p class="market-meta">Daily listing view tracking is new. Totals appear once the selected period has complete coverage.</p>
+        }
         <div class="market-kpis">
           @for (kpi of kpis(); track kpi.id) {
             <article class="market-card kpi">
@@ -130,7 +133,7 @@
               </table>
             </details>
           } @else {
-            <p class="market-meta">Not enough data yet</p>
+            <p class="market-meta">{{ period() === 'day' ? 'Select Week or Month to see a daily trend.' : 'Not enough data yet' }}</p>
           }
         </section>
 
@@ -162,6 +165,7 @@
           </section>
         </div>
       } @else {
+        <p class="market-meta">Each category tracks a representative article on English Wikipedia. Counts reflect readership, measured in UTC.</p>
         <div class="market-research">
           @for (row of research(); track row.id) {
             <article class="market-card research">
