@@ -417,7 +417,7 @@
   <section appScrollReveal class="featured listings market" aria-labelledby="market-title">
     <header class="featuredHeading">
       <h2 id="market-title">Market snapshot</h2>
-      <a routerLink="/analytics">View market analytics</a>
+      <a routerLink="/analytics" [queryParams]="{ market: marketRegion(), period: 'week' }">View market analytics</a>
     </header>
     <div class="marketTabs" role="group" aria-label="Market region">
       @for (region of markets; track region) {
@@ -430,16 +430,30 @@
         </button>
       }
     </div>
-    <p class="demoLabel">Demo data</p>
     <div aria-live="polite">
-      <p>Trending categories this week · Change in listing views vs. last week</p>
-      <ul class="trendGrid">
-        @for (trend of marketTrends[market()]; track trend.category) {
-          <li>
-            <strong>{{ trend.category }}</strong><span>+{{ trend.growth }}%</span>
-          </li>
+      @if (marketState() === 'loading') {
+        <p>Loading market data…</p>
+      } @else if (marketState() === 'error') {
+        <p>Market data is temporarily unavailable.</p>
+      } @else if (marketSnapshot(); as snapshot) {
+        @if (snapshot.end) {
+          <p>{{ snapshot.label }} · 7 days ending {{ snapshot.end | date: 'mediumDate' }}</p>
+          @if (snapshot.trends.length) {
+            <ul class="trendGrid">
+              @for (trend of snapshot.trends; track trend.category) {
+                <li>
+                  <strong>{{ trend.category }}</strong>
+                  <span>{{ trend.value | number }} @if (trend.change) { ({{ trend.change }} vs. prior week) }</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>No activity recorded for this period.</p>
+          }
+        } @else {
+          <p>No published market data yet.</p>
         }
-      </ul>
+      }
     </div>
   </section>
 </main>

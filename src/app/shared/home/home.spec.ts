@@ -21,6 +21,7 @@ describe('Home', () => {
           useValue: {
             account: () => null,
             ready: Promise.resolve(),
+            marketSnapshots: async () => [],
             saleCatalog,
             tradeListings,
           },

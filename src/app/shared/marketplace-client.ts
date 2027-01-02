@@ -184,11 +184,12 @@ export class MarketplaceClient {
   async marketSnapshots(
     market: 'georgia' | 'global',
     period: SnapshotPeriod,
+    includeDaily = true,
   ): Promise<MarketSnapshot[]> {
     const client = await this.client;
     const rows: MarketSnapshot[] = [];
     const pageSize = 200;
-    const periods = market === 'georgia' && period !== 'day' ? [period, 'day'] : [period];
+    const periods = includeDaily && market === 'georgia' && period !== 'day' ? [period, 'day'] : [period];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await client
         .from('market_snapshots')

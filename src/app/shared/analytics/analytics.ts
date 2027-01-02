@@ -189,6 +189,7 @@ export class Analytics implements OnInit, OnDestroy {
   }
 
   protected metricLabel(metric: string): string {
+    if (metric === 'wikipedia_article_views') return 'Wikipedia article views';
     return metric.replace(/_(pct|gel|index|units)$/, '').replaceAll('_', ' ').replace(/^./, letter => letter.toUpperCase());
   }
 
